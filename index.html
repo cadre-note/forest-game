@@ -326,6 +326,10 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
 .scene-img { background-position: center bottom; background-size: cover; background-repeat: no-repeat; }
 .scene-img.bg-camp   { background-image: url("./assets/bg_camp.png"); }
 .scene-img.bg-map    { background-image: url("./assets/bg_map.png"); background-position: center; }
+.scene-img.bg-map.map-blur { display: none; filter: blur(14px) brightness(.9); transform: scale(1.1); }
+#screen-adventure.map-shrunk .scene-img.bg-map.map-blur { display: block; }
+#screen-adventure .scene-img.bg-map:not(.map-blur) { background-repeat: no-repeat; }
+#screen-adventure.map-shrunk .scene-img.bg-map:not(.map-blur) { -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(180deg, transparent, #000 4%, #000 96%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(180deg, transparent, #000 4%, #000 96%, transparent); mask-composite: intersect; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 .scene-img.bg-battle { background-image: url("./assets/bg_battle.png"); background-position: center; }
 
 /* 戰場後備：草地條紋＋邊緣樹影 */
@@ -431,7 +435,9 @@ button.bond-story:active { transform: scale(.95); }
   width: 40px; height: 40px; font-size: 40px;
   filter: drop-shadow(0 2px 0 rgba(40,25,10,.4));
 }
-.hud-pill .pill-val { flex: 1; text-align: center; text-shadow: 0 1.5px 0 rgba(0,0,0,.35); }
+.hud-pill .pill-val { flex: 1; text-align: center; white-space: nowrap; text-shadow: 0 1.5px 0 rgba(0,0,0,.35); }
+.hud-pill { flex: none; }
+@media (max-width: 400px) { .hud { gap: 6px; padding-left: 10px; padding-right: 10px; } .hud-pill { min-width: 84px; padding: 0 30px 0 30px; font-size: 14.5px; } .hud-pill .pill-ico { width: 36px; height: 36px; font-size: 36px; left: -6px; } .hud .btn-round { width: 38px; height: 38px; } }
 .hud-pill .pill-plus {
   position: absolute; right: 2px; top: 50%; transform: translateY(-50%);
   width: 26px; height: 26px; border-radius: 50%;
@@ -557,6 +563,7 @@ button.bond-story:active { transform: scale(.95); }
 .hotspot-shadow { width: 34px; height: 8px; border-radius: 50%; background: rgba(50,60,30,.25); margin-top: -2px; }
 .hotspot:active .hotspot-sign { transform: scale(.9) translateY(3px); }
 .hotspot.dot-host::after { top: -6px; right: -6px; }
+.hotspot::before { content: ""; position: absolute; inset: -9px -4px; }
 .hotspot-area { position: absolute; z-index: 1; left: var(--x); top: var(--y); width: var(--w); height: var(--h); background: none; border: 0; padding: 0; pointer-events: auto; -webkit-tap-highlight-color: transparent; border-radius: 30%; }
 .hotspot-area:active { background: radial-gradient(closest-side, rgba(255,246,214,.35), transparent); }
 
@@ -1090,6 +1097,7 @@ button.bond-story:active { transform: scale(.95); }
   animation: popUp .3s var(--spring);
 }
 @keyframes popUp { from { opacity: 0; scale: .6; } to { opacity: 1; scale: 1; } }
+.unit-actions .chip { white-space: nowrap; }
 .unit-actions .btn { min-height: 36px; padding: 0 12px 2px; font-size: 13px; }
 
 /* 底部部署列 */
@@ -1114,10 +1122,11 @@ button.bond-story:active { transform: scale(.95); }
 .energy-orb::before { content: ""; position: absolute; left: 18%; top: 10%; width: 36%; height: 22%; border-radius: 50%; background: rgba(255,255,255,.55); filter: blur(1px); }
 .energy-orb b { position: relative; font-size: 26px; color: #FFF; text-shadow: 0 2px 0 var(--dew-dd), 1.5px 0 0 var(--dew-dd), -1.5px 0 0 var(--dew-dd), 0 -1.5px 0 var(--dew-dd); }
 .energy-orb small { position: absolute; bottom: 9px; font-size: 10px; color: #E8F4F8; }
-.deploy-bar { flex: 1; display: flex; gap: 8px; overflow-x: auto; padding: 14px 2px 4px; }
+.deploy-bar { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; padding: 14px 2px 4px; }
+@media (max-width: 380px) { .deploy-dock { gap: 8px; padding-left: 8px; padding-right: 8px; } .energy-orb { width: 64px; height: 64px; } .energy-orb b { font-size: 22px; } .energy-orb small { bottom: 6px; } .deploy-bar { gap: 6px; } }
 .deploy-card {
   --el: var(--el-grass); --cd: 0;
-  position: relative; flex: none;
+  position: relative; flex: 0 1 62px; min-width: 50px;
   width: 62px; height: 78px; border-radius: 16px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--el) 30%, #FFF8EA), color-mix(in srgb, var(--el) 70%, #E3D2AF));
   border: 3px solid #F2E2C2;
@@ -1150,7 +1159,7 @@ button.bond-story:active { transform: scale(.95); }
 .deploy-card.is-deployed { opacity: .45; }
 .deploy-card.is-selected { transform: translateY(-12px) scale(1.06); box-shadow: 0 4px 0 rgba(40,25,10,.55), 0 0 0 4px rgba(255,236,160,.9), 0 0 18px rgba(255,236,160,.9); }
 .deploy-card:active { transform: scale(.94); }
-.dock-hint { position: absolute; z-index: 21; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + 112px); max-width: calc(100% - 32px); width: max-content; text-align: center; font-size: 12.5px; line-height: 1.35; padding: 4px 12px; border-radius: 12px; background: rgba(52,40,26,.68); color: #FFF7E4; pointer-events: none; }
+.dock-hint { position: absolute; z-index: 21; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + 122px); max-width: calc(100% - 32px); width: max-content; text-align: center; font-size: 12.5px; line-height: 1.35; padding: 4px 12px; border-radius: 12px; background: rgba(52,40,26,.68); color: #FFF7E4; pointer-events: none; }
 
 /* ---------- 11-2 森林奇遇步道 ---------- */
 #screen-trail { background: #A9C291; }
@@ -1199,8 +1208,8 @@ button.bond-story:active { transform: scale(.95); }
  * ===================================================================== */
 .modal-wrap {
   position: absolute; inset: 0; z-index: 100;
-  display: grid; place-items: center;
-  padding: calc(var(--safe-t) + 16px) 16px calc(var(--safe-b) + 16px);
+  display: grid; place-items: center; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr);
+  padding: calc(var(--safe-t) + 22px) 16px calc(var(--safe-b) + 16px);
   visibility: hidden; pointer-events: none;
 }
 .modal-wrap.is-open { visibility: visible; pointer-events: auto; }
@@ -1288,6 +1297,7 @@ button.bond-story:active { transform: scale(.95); }
 }
 .reward-chip .ico, .reward-chip .art { width: 34px; height: 34px; font-size: 34px; }
 .reward-chip .art.is-fallback { font-size: 18px; }
+#stageRewards { padding-top: 8px; }
 .reward-chip .rc-tag { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); font-size: 10px; padding: 0 6px; border-radius: 8px; background: var(--honey-d); color: #fff; white-space: nowrap; }
 @keyframes rewardPop { from { opacity: 0; transform: scale(.4) translateY(10px); } to { opacity: 1; transform: none; } }
 
@@ -1511,7 +1521,7 @@ button.bond-story:active { transform: scale(.95); }
 .speech.is-gift { border-color: var(--honey-d); background: #FFF8E3; }
 
 /* ---- Toast ---- */
-.toast-layer { position: absolute; z-index: 200; left: 0; right: 0; top: calc(var(--hud-h) + 10px); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.toast-layer { position: absolute; z-index: 200; left: 0; right: 0; top: calc(var(--hud-h) + 76px); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 .toast {
   padding: 9px 18px 10px; border-radius: 20px; font-size: 14px; color: #FFF8EA;
   background: rgba(75,58,40,.92); border: 2px solid rgba(255,240,210,.8);
@@ -1873,6 +1883,7 @@ button.bond-story:active { transform: scale(.95); }
           <g transform="translate(370 820)" opacity=".7"><circle r="26" fill="none" stroke="#A98B62" stroke-width="2.5"/><path d="M0-22 5 0 0 22-5 0Z" fill="#C97A72"/><path d="M0 0 5 0 0 22-5 0Z" fill="#A98B62"/><text y="-30" text-anchor="middle" font-size="12" fill="#8B6F4A" font-weight="800">N</text></g>
           <rect width="430" height="932" fill="none" stroke="#B49B70" stroke-width="10" opacity=".35"/>
         </svg>
+        <div class="scene-img bg-map map-blur"></div>
         <div class="scene-img bg-map"></div>
       </div>
 
@@ -2688,7 +2699,7 @@ button.bond-story:active { transform: scale(.95); }
   window.UI = UI;
 })();
 </script>
-<script src="data.js?v=5"></script>
-<script src="game.js?v=5"></script>
+<script src="data.js?v=6"></script>
+<script src="game.js?v=6"></script>
 </body>
 </html>

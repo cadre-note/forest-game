@@ -1153,13 +1153,31 @@
    * ================================================================= */
   var mapChapter = 0, mapRatio = null;
   (function probeMapBg() { var im = new Image(); im.onload = function () { mapRatio = im.naturalWidth / im.naturalHeight; if (S) renderMap(); }; im.src = D.ASSETS.backgrounds.map; })();
-  function mapPoint(pos) {                         // bg_map.png 百分比 → #mapStage 內的像素座標（背景為 cover 置中）
-    var scr = $('#screen-adventure'), stg = $('#mapStage');
-    var W = scr.clientWidth, H = scr.clientHeight;
-    if (!mapRatio || !W) return null;
+  var mapLay = null;
+  function mapLayout(stList) {                     // 背景位置與大小：節點一定落在章節標題與底部按鈕之間
+    var scr = $('#screen-adventure'), W = scr.clientWidth, H = scr.clientHeight;
+    if (!mapRatio || !W) return (mapLay = null);
     var w = W, h = W / mapRatio; if (h < H) { h = H; w = H * mapRatio; }
-    var ox = (W - w) / 2, oy = (H - h) / 2;
-    return { x: ox + pos.x / 100 * w - stg.offsetLeft, y: oy + pos.y / 100 * h - stg.offsetTop };
+    var ys = stList.map(function (s) { return s.pos.y; }), y0 = Math.min.apply(null, ys) / 100, y1 = Math.max.apply(null, ys) / 100;
+    var sr = scr.getBoundingClientRect(), hd = $('.map-header').getBoundingClientRect(), ft = $('.map-footer').getBoundingClientRect();
+    var top = hd.bottom - sr.top + 50, bot = ft.top - sr.top - 64;
+    if (!hd.height || !ft.height || bot - top < 120) { top = H * 0.2; bot = H * 0.8; }
+    if ((y1 - y0) * h > bot - top && y1 > y0) { h = (bot - top) / (y1 - y0); w = h * mapRatio; }
+    var oy = (top + bot) / 2 - (y0 + y1) / 2 * h;
+    if (h >= H) { var oc = clamp(oy, H - h, 0); if (oc + y0 * h >= top - 1 && oc + y1 * h <= bot + 1) oy = oc; }
+    mapLay = { w: w, h: h, ox: (W - w) / 2, oy: oy };
+    var bg = $('#screen-adventure .scene-img.bg-map:not(.map-blur)');
+    if (bg) {
+      var sz = w + 'px ' + h + 'px', ps = mapLay.ox + 'px ' + oy + 'px';
+      bg.style.backgroundSize = sz; bg.style.backgroundPosition = ps;
+      bg.style.webkitMaskSize = sz + ',' + sz; bg.style.maskSize = sz + ',' + sz; bg.style.webkitMaskPosition = ps + ',' + ps; bg.style.maskPosition = ps + ',' + ps;
+    }
+    $('#screen-adventure').classList.toggle('map-shrunk', w < W - 1 || oy > 1 || oy + h < H - 1);
+    return mapLay;
+  }
+  function mapPoint(pos) {                         // bg_map.png 百分比 → #mapStage 內的像素座標
+    var stg = $('#mapStage'), L = mapLay; if (!L) return null;
+    return { x: L.ox + pos.x / 100 * L.w - stg.offsetLeft, y: L.oy + pos.y / 100 * L.h - stg.offsetTop };
   }
   var stageSel = { id: '1-1', diff: 'normal' };
   function stageRec(id, diff) { var r = S.stages[id]; return (r && r[diff]) || { clear: false, stars: 0, best: 0 }; }
@@ -1175,6 +1193,7 @@
     var nodes = $('#mapNodes'); nodes.innerHTML = '';
     var stars = 0, lastDone = -1;
     var stList = STAGES.filter(function (s) { return s.ci === mapChapter; });
+    mapLayout(stList);
     var current = stList.find(function (s) { return stageUnlocked(s) && !stageCleared(s.id); });
     stList.forEach(function (st, i) {
       var n = UI.tpl('stage-node'), rec = stageRec(st.id, 'normal'), hrec = stageRec(st.id, 'hard');
@@ -1484,7 +1503,7 @@
     en.dom = makeUnitDom(D.ASSETS.enemies[en.id], E.fallback, size, 'enemy' + (en.elite ? ' elite' : '') + (en.boss ? ' boss' : '') + (en.flying ? ' flying' : '') + (en.shield ? ' has-shield' : '') + ' is-spawn');
     if (VR) {
       en.dom.querySelector('.art').style.filter = VR.filter;
-      if (!B.variantShown) { B.variantShown = true; UI.toast(VR.tip); }
+      if (S.variantTip !== seasonNow().key) { S.variantTip = seasonNow().key; markDirty(); UI.toast(VR.tip); }   // 每季只提示一次
     }
     B.enemies.push(en);
     var p = enemyPos(en); en.x = p.x; en.y = p.y;
@@ -1577,6 +1596,7 @@
     r.addEventListener('click', function (ev) { ev.stopPropagation(); retreat(u); closeUnitActions(); });
     box.appendChild(r);
     $('#battleFx').appendChild(box);
+    var bw = box.offsetWidth / 2 + 6; box.style.left = clamp(u.x, bw, B.W - bw) + 'px';
     showRange(u);
   }
   function closeUnitActions() { $$('.unit-actions, .bf-range', $('#bfield')).forEach(function (e) { e.remove(); }); }
@@ -2525,8 +2545,9 @@
     var cc = $('#btnClassChange');
     cc.style.display = nx ? '' : 'none';
     if (nx) {
-      cc.textContent = nx.stage === 1 ? '一階進化' : '二階進化';
-      cc.disabled = !lvOk || (nx.stage === 1 && pickBranch == null) || !canPay(cost);
+      var needBr = nx.stage === 1 && pickBranch == null, pay = canPay(cost);
+      cc.textContent = !lvOk ? 'Lv.' + nx.lv + ' 才能進化' : !pay ? '素材不足' : needBr ? '先點上方選一條路線' : (nx.stage === 1 ? '一階進化' : '二階進化');
+      cc.disabled = !lvOk || needBr || !pay;
     }
     // 裝備頁
     $$('#equipSlots .equip-slot').forEach(function (s) {
@@ -2604,6 +2625,7 @@
     var id = evoQueue.shift(), st = S.pets[id], nx = evoNext(id);
     if (!st || !nx || st.lv < nx.lv) return tryShowEvo();
     st.evoPrompted = nx.stage; markDirty();
+    evoQueue.length = 0;                              // 一次只跳一隻，其他精靈留紅點，不連續打擾
     openEvo(id);
   }
   function openEvo(id) {
