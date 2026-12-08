@@ -624,6 +624,20 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
 .chapter-stars { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 16px; background: rgba(75,55,35,.6); color: #FFF7E4; font-size: 14px; }
 .chapter-stars .ico { font-size: 18px; color: #F2C14E; }
 
+
+/* 通用小卡：睡前提示、每週回顧 */
+.note-body { text-align: center; font-size: 15px; line-height: 1.7; margin: 6px 0 2px; }
+.note-body .note-big { font-size: 34px; font-weight: 800; color: var(--sage-dd); line-height: 1.1; }
+.note-body .note-sub { font-size: 12px; color: var(--ink-soft); }
+.note-body .wk-bars { display: flex; align-items: flex-end; justify-content: center; gap: 8px; height: 72px; margin: 12px 0 4px; }
+.note-body .wk-bar { width: 26px; border-radius: 8px 8px 3px 3px; background: linear-gradient(180deg, #B8D39C, #8FA977); min-height: 5px; }
+.note-body .wk-bar.is-zero { background: #E8D7B5; }
+.note-body .wk-days { display: flex; justify-content: center; gap: 8px; font-size: 11px; color: var(--ink-soft); }
+.note-body .wk-days span { width: 26px; }
+.note-body .wk-row { display: flex; justify-content: center; gap: 18px; margin: 8px 0; }
+.note-body .wk-row b { display: block; font-size: 18px; color: var(--ink); }
+.note-body .wk-row small { font-size: 11px; color: var(--ink-soft); }
+
 /* ---------- 10-3 探索：森林奇遇步道入口＋鍛造工坊 ---------- */
 .explore-head { display: flex; justify-content: center; margin: 4px 0 14px; }
 .subview { display: none; }
@@ -1976,7 +1990,8 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
             <div class="mt-fill"></div>
             <!-- game.js 依 STEP_MILESTONES.daily 產生 .mt-node -->
           </div>
-          <div class="t-small t-soft" style="text-align:center;margin-top:4px">今日已記錄 <span class="t-num" id="stepTodayTotal">0</span> 步 · 每日上限 30,000 步</div>
+          <div class="t-small t-soft" style="text-align:center;margin-top:4px">今日已記錄 <span class="t-num" id="stepTodayTotal">0</span> 步<br><span id="stepRuleText">8,000 步內全額，之後減半，12,000 步封頂</span></div>
+          <div style="text-align:center;margin-top:6px"><button class="btn btn-cream btn-sm" id="btnWeekReview">看看上週的散步</button></div>
         </div>
         <div class="modal-foot">
           <button class="btn btn-sage btn-lg" id="btnStepConfirm"><svg class="ico"><use href="#i-dew"/></svg>存入露水</button>
@@ -2168,6 +2183,21 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
       <div class="paper">
         <div class="reward-row" id="rewardList"></div>
         <div class="modal-foot"><button class="btn btn-sage btn-block" data-close>好的</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通用小卡：睡前提示、每週回顧 -->
+  <div class="modal-wrap" id="modalNote" role="dialog" aria-label="小卡">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal" style="max-width:330px">
+      <div class="ribbon t-outline modal-title" id="noteTitle">小卡</div>
+      <div class="paper">
+        <div id="noteBody" class="note-body"></div>
+        <div class="modal-foot">
+          <button class="btn btn-cream" data-close id="btnNoteLater">關閉</button>
+          <button class="btn btn-sage" id="btnNoteOk">好</button>
+        </div>
       </div>
     </div>
   </div>

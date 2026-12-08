@@ -140,7 +140,9 @@
    * --------------------------------------------------------------- */
   const ECONOMY = {
     stepsPerDew: 100,          // 100 步 = 1 森林露水
-    dailyStepCap: 30000,       // 每日最多轉換 30,000 步（= 300 露水，未含營火加成）
+    dailyStepCap: 12000,       // 每日最多記錄 12,000 步
+    stepFullCap: 8000,         // 8,000 步內全額換露水；8,000～12,000 步只算一半（紓壓優先，不鼓勵走過頭）
+    stepOverRate: 0.5,
     dewToExp: 30,              // 餵養：1 露水 = 30 經驗（只能餵給已擁有的精靈）
     retreatRefundPct: 50,      // 戰鬥中撤退返還 50% 部署費用
     equipSalvageReturnPct: 40, // 分解裝備返還 40% 素材（無條件捨去）
@@ -1517,6 +1519,24 @@
   const SWEEP = { costDew: 3 };
 
   // 營地奇遇與上班族貼心功能
+  /* 舒壓守則：睡前提示、每週回顧卡 */
+  const WELLBEING = {
+    sleep: {
+      fromHour: 23, toHour: 4,     // 23:00～04:00 之間，每天（以 04:00 為界）只提示一次
+      title: '今天夠了',
+      lines: ['今天辛苦了，露水明天還會在這裡。', '精靈們都想睡了，明天再一起散步吧。', '營火慢慢暗下來，好好休息，晚安。'],
+      later: '再玩一下', rest: '晚安，靜心'
+    },
+    weekly: {
+      title: '上週的散步',
+      same: '和前一週差不多，穩穩的就很好。',
+      up: '比前一週多走了一些，身體會記得。',
+      down: '這週休息得比較多，也是照顧自己。',
+      none: '上週沒有記錄，沒關係，今天輕輕開始就好。',
+      note: '不排名、不比較快慢，只是讓你看看自己的節奏。'
+    }
+  };
+
   const CAMP_EVENTS = {
     // 記步數兌換露水時，隨機一隻營地精靈冒泡回饋
     walkFeedback: {
@@ -1688,16 +1708,11 @@
    * 11. DAILY_QUESTS — 每日任務（04:00 重置）＋活躍度寶箱
    * --------------------------------------------------------------- */
   const DAILY_QUESTS = [
-    { id: 'dq_steps',   name: '晨間散步',   desc: '今日輸入步數達 3,000 步', type: 'stepsInput',    target: 3000, activity: 20, rewards: { dew: 3 } },
-    { id: 'dq_battle',  name: '守護泉水',   desc: '完成 3 場關卡戰鬥（勝利）', type: 'battleWin',   target: 3,    activity: 20, rewards: { coins: 200 } },
-    { id: 'dq_summon',  name: '召喚新夥伴', desc: '進行 1 次召喚',           type: 'summon',        target: 1,    activity: 10, rewards: { coins: 100 } },
-    { id: 'dq_feed',    name: '露水餵養',   desc: '餵養精靈 1 次',           type: 'feed',          target: 1,    activity: 10, rewards: { coins: 100 } },
-    { id: 'dq_craft',   name: '工坊時光',   desc: '合成 1 件裝備',           type: 'craft',         target: 1,    activity: 15, rewards: { mats: { mat_01: 2, mat_02: 2 } } },
-    { id: 'dq_trail',   name: '林間散步',   desc: '走完 1 次森林奇遇步道',   type: 'trailRun',      target: 1,    activity: 15, rewards: { mats: { mat_03: 1 }, coins: 100 } },
-    { id: 'dq_skill',   name: '技能大師',   desc: '戰鬥中施放技能 10 次',    type: 'skillCast',     target: 10,   activity: 10, rewards: { coins: 150 } },
-    { id: 'dq_endless', name: '霧中試煉',   desc: '無盡模式抵達第 5 波',     type: 'endlessWave',   target: 5,    activity: 10, rewards: { dew: 2 }, unlock: { stageClear: '3-5' } }
+    { id: 'dq_steps',   name: '晨間散步',   desc: '今日輸入步數達 3,000 步', type: 'stepsInput',    target: 3000, activity: 30, rewards: { dew: 3 } },
+    { id: 'dq_battle',  name: '守護泉水',   desc: '完成 3 場關卡戰鬥（勝利）', type: 'battleWin',   target: 3,    activity: 30, rewards: { coins: 200 } },
+    { id: 'dq_trail',   name: '林間散步',   desc: '走完 1 次森林奇遇步道',   type: 'trailRun',      target: 1,    activity: 40, rewards: { mats: { mat_03: 1 }, coins: 100 } }
   ];
-  // 活躍度上限 = 110（全部完成）；未解鎖無盡模式時最高 100，三個寶箱皆可拿到
+  // 每日只有 3 個任務，活躍度上限 = 100（全部完成），三個寶箱皆可拿到；其餘玩法不設每日待辦
   const DAILY_ACTIVITY_CHESTS = [
     { need: 40,  rewards: { dew: 3, coins: 200 } },
     { need: 70,  rewards: { dew: 5, mats: { mat_01: 2, mat_02: 2, mat_03: 1 } } },
@@ -1746,7 +1761,7 @@
     TRAIL, SWEEP, CAMP_EVENTS,
     EQUIP_SLOTS, CRAFT_QUALITIES, SUBSTAT_POOL, CRAFT_RECIPES,
     CAMP_BUILDINGS,
-    DAILY_QUESTS, DAILY_ACTIVITY_CHESTS,
+    DAILY_QUESTS, DAILY_ACTIVITY_CHESTS, WELLBEING,
     STEP_MILESTONES
   });
 
