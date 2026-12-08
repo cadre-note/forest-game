@@ -1635,8 +1635,10 @@
     }
     en.hp -= dmg;
     floatNum(en.x, en.y - B.W * 0.09, dmg, cls);
-    fxHit(en.x, en.y - B.W * 0.05);
-    pulse(en.dom, 'is-hit');
+    fxHit(en.x, en.y - B.W * 0.05, false, src && src.role === 'guardian', r.crit);
+    if (src && src.x != null) { en.dom.style.setProperty('--kx', (en.x >= src.x ? 1 : -1) * 7 + '%'); }
+    pulse(en.dom, 'is-hit', 260);
+    if (r.crit) pulse($('#bfield'), 'is-shake', 220);
     if (en.hp <= 0) killEnemy(en, src);
   }
   function killEnemy(en, src) {
@@ -1791,7 +1793,7 @@
       }
       if (!targets.length) { u.atkT = 0.15; return; }
       u.atkT = u.st.aspd;
-      pulse(u.dom, 'is-attacking');
+      lunge(u, targets[0], u.role === 'guardian' ? 0.32 : -0.08);
       var mul = targets.length > 1 && u.passive && u.passive.dmgPct ? u.passive.dmgPct / 100 : 1;
       targets.forEach(function (en) {
         var res = calcDmg(u.st.atk, enemyDef(en), u.el, en.el, u.st.critRate, u.st.critDmg, mul);
@@ -1846,7 +1848,7 @@
         if (en.atkT <= 0) {
           en.atkT = en.atkInt;
           var r = calcDmg(en.atk, effDef(bl), en.el, bl.el, 0, 100);
-          pulse(en.dom, 'is-attacking');
+          lunge(en, bl, 0.25);
           hitPet(bl, r.dmg);
           if (bl.passive && bl.passive.type === 'reflect' && !en.dead) hitEnemy(en, { dmg: Math.max(1, Math.round(r.dmg * bl.passive.pct / 100)), crit: false, em: 1 }, bl);
         }
@@ -1865,9 +1867,10 @@
           if (p.dead || p.role !== 'guardian' || p.stunT > 0) return;
           var sp2 = p.spot.progs && p.spot.progs[en.path];
           if (sp2 == null) return;
-          if (sp2 > en.prog - 0.002 && sp2 <= np + 0.004 && p.blocking.length < effBlock(p) && (!g || sp2 < gp)) { g = p; gp = sp2; }
+          var gp2 = sp2 - B.W * (0.1 + 0.06 * p.blocking.length) / P.total;   // 停在守護精靈前方一小段，不疊在一起
+          if (sp2 > en.prog - 0.002 && gp2 <= np + 0.004 && p.blocking.length < effBlock(p) && (!g || gp2 < gp)) { g = p; gp = gp2; }
         });
-        if (g) { en.prog = Math.min(np, gp - 0.006); en.blockedBy = g; g.blocking.push(en); en.atkT = Math.min(en.atkT, 0.6); return; }
+        if (g) { en.prog = Math.max(en.prog, Math.min(np, gp)); en.blockedBy = g; g.blocking.push(en); en.atkT = Math.min(en.atkT, 0.6); return; }
       }
       en.prog = np;
       if (en.prog >= 1) {
@@ -1893,6 +1896,9 @@
       d.style.zIndex = Math.round(en.y) + (en.flying ? 400 : 0);
       d.style.setProperty('--hp', clamp(en.hp / en.maxHp * 100, 0, 100) + '%');
       d.classList.toggle('is-blocked', !!en.blockedBy);
+      var free = !en.blockedBy && (en.flying || !B.pets.some(function (p) { var s = !p.dead && p.role === 'guardian' && p.spot.progs && p.spot.progs[en.path]; return s != null && s !== false && s > en.prog; }));
+      d.classList.toggle('is-leak', free && en.prog > 0.12);
+      d.classList.toggle('is-near-exit', free && en.prog > 0.8);
       d.classList.toggle('is-stunned', en.stunT > 0);
       d.classList.toggle('is-slowed', en.slowPct > 0);
       d.classList.toggle('is-defdown', en.defDownT > 0);
@@ -1939,16 +1945,32 @@
     var f = el('div', 'fx-num ' + (cls || '')); f.textContent = t; f.style.left = x + 'px'; f.style.top = y + 'px';
     $('#battleFx').appendChild(f); setTimeout(function () { f.remove(); }, 1000);
   }
-  function fxHit(x, y, heal) { var h = el('div', 'fx-hit' + (heal ? ' is-heal' : '')); h.style.left = x + 'px'; h.style.top = y + 'px'; $('#battleFx').appendChild(h); setTimeout(function () { h.remove(); }, 380); }
+  function fxHit(x, y, heal, melee, crit) {
+    var h = el('div', 'fx-hit' + (heal ? ' is-heal' : '') + (crit ? ' is-crit' : '')); h.style.left = x + 'px'; h.style.top = y + 'px'; $('#battleFx').appendChild(h); setTimeout(function () { h.remove(); }, 420);
+    if (heal) return;
+    if (melee) { var s = el('div', 'fx-slash'); s.style.left = x + 'px'; s.style.top = y + 'px'; s.style.setProperty('--r', rand(-40, 40) + 'deg'); $('#battleFx').appendChild(s); setTimeout(function () { s.remove(); }, 320); }
+    for (var i = 0; i < (crit ? 7 : 4); i++) {         // 四散小星點
+      var k = el('i', 'fx-spark'), a = rand(0, 6.28), d = B.W * rand(0.04, crit ? 0.11 : 0.075);
+      k.style.left = x + 'px'; k.style.top = y + 'px'; k.style.setProperty('--dx', Math.cos(a) * d + 'px'); k.style.setProperty('--dy', Math.sin(a) * d + 'px');
+      $('#battleFx').appendChild(k); setTimeout(function (n) { return function () { n.remove(); }; }(k), 420);
+    }
+  }
+  function lunge(a, b, amt) {                         // 攻擊時朝目標衝一下（負值＝遠程後座）
+    if (!a.dom || !b) return;
+    var dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+    a.dom.style.setProperty('--ax', (dx / d * amt * 100) + '%'); a.dom.style.setProperty('--ay', (dy / d * amt * 100) + '%');
+    pulse(a.dom, 'is-attacking', 280);
+  }
   function fxRing(x, y, d, skill) { var r = el('div', 'fx-shock' + (skill ? ' is-skill' : '')); r.style.left = x + 'px'; r.style.top = (y - B.W * 0.04) + 'px'; r.style.setProperty('--d', d + 'px'); $('#battleFx').appendChild(r); setTimeout(function () { r.remove(); }, 720); }
   function shootProj(from, to, cb) {
     var p = el('div', 'fx-projectile'); p.dataset.el = from.el;
     var t = clamp(dist(from, to) / (B.W * 1.6), 0.12, 0.4);
     p.style.setProperty('--t', (t / B.speed) + 's');
     var sy = from.y - B.W * 0.08, ty = to.y - B.W * (to.flying ? 0.12 : 0.06);
-    p.style.transform = 'translate(' + from.x + 'px,' + sy + 'px)';
+    var ang = Math.atan2(ty - sy, to.x - from.x) * 180 / Math.PI;
+    p.style.transform = 'translate(' + from.x + 'px,' + sy + 'px) rotate(' + ang + 'deg)';
     $('#battleFx').appendChild(p);
-    requestAnimationFrame(function () { requestAnimationFrame(function () { p.style.transform = 'translate(' + to.x + 'px,' + ty + 'px)'; }); });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { p.style.transform = 'translate(' + to.x + 'px,' + ty + 'px) rotate(' + ang + 'deg)'; }); });
     B.projs.push({ t: t, cb: function () { p.remove(); cb(); } });
   }
   function banner(text, boss) {
@@ -2936,6 +2958,7 @@
    * 21. 啟動
    * ================================================================= */
   function renderAll() {
+    $$('.build-tag').forEach(function (b) { b.textContent = '版本：' + (D.META.build || D.META.dataVersion); });
     refreshHUD(); refreshBuildingLabels(); refreshDots();
     renderMap(); renderTrailEntrance(); renderForge(); renderPets();
   }
