@@ -1245,9 +1245,10 @@
   }
   /* ---------- 從 iPhone 捷徑帶入健康 App 步數：網址加 ?steps=數字 ---------- */
   function stepsFromUrl() {
-    var m = /[?&#]steps=(\d{1,6})/.exec(location.search + location.hash); if (!m) return null;
+    var m = /[?&#]steps=([0-9.,%C\s]+)/i.exec(location.search + location.hash); if (!m) return null;
     try { history.replaceState(null, '', location.pathname); } catch (e) { }   // 重新整理不會重複帶入
-    return parseInt(m[1], 10);
+    var n = Math.round(parseFloat(decodeURIComponent(m[1]).replace(/[,\s]/g, '')));   // 容許 7,350、7350.0 等格式
+    return isFinite(n) && n > 0 ? n : null;
   }
   function openStepsPrefill(n) {
     checkDay();
