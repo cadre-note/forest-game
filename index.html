@@ -364,6 +364,42 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
 }
 @keyframes beam { from { opacity: .6; } to { opacity: 1; } }
 
+
+/* ---------- 營地：四季色調、時段光線、晨霧 ---------- */
+.camp-tone { position: absolute; inset: 0; pointer-events: none; transition: background 1.2s ease; }
+#screen-camp .scene-img.bg-camp, #screen-camp .scene-fallback { transition: filter 1.2s ease; }
+#screen-camp[data-season="spring"] .scene-img.bg-camp, #screen-camp[data-season="spring"] .scene-fallback { filter: hue-rotate(-12deg) saturate(1.08) brightness(1.05); }
+#screen-camp[data-season="summer"] .scene-img.bg-camp, #screen-camp[data-season="summer"] .scene-fallback { filter: saturate(1.18) brightness(.99); }
+#screen-camp[data-season="autumn"] .scene-img.bg-camp, #screen-camp[data-season="autumn"] .scene-fallback { filter: sepia(.62) hue-rotate(-32deg) saturate(1.55) brightness(1.02); }
+#screen-camp[data-season="winter"] .scene-img.bg-camp, #screen-camp[data-season="winter"] .scene-fallback { filter: saturate(.32) brightness(1.1) contrast(.96); }
+#screen-camp[data-season="spring"] .camp-tone-season { background: radial-gradient(ellipse 70% 40% at 20% 0%, rgba(255,205,222,.30), transparent 70%); }
+#screen-camp[data-season="summer"] .camp-tone-season { background: radial-gradient(ellipse 70% 40% at 80% 0%, rgba(255,240,170,.26), transparent 70%); }
+#screen-camp[data-season="autumn"] .camp-tone-season { background: linear-gradient(180deg, rgba(255,170,80,.12), rgba(200,90,40,.12)); }
+#screen-camp[data-season="winter"] .camp-tone-season { background: linear-gradient(180deg, rgba(226,240,255,.36), rgba(196,220,246,.30)); }
+#screen-camp[data-period="dawn"] .camp-tone-period { background: linear-gradient(180deg, rgba(255,214,200,.30), rgba(255,240,222,.12) 55%, transparent); }
+#screen-camp[data-period="dusk"] .camp-tone-period { background: linear-gradient(180deg, rgba(255,150,80,.30), rgba(238,120,92,.20)); }
+#screen-camp[data-period="night"] .camp-tone-period { background: rgba(26,38,92,.58); mix-blend-mode: multiply; }
+.camp-mist { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 1.4s; }
+#screen-camp[data-period="dawn"] .camp-mist { opacity: 1; }
+.camp-mist i { position: absolute; width: 90%; height: 22%; border-radius: 50%; background: radial-gradient(ellipse, rgba(255,255,255,.62), rgba(255,255,255,0) 70%); filter: blur(10px); animation: mistDrift 26s ease-in-out infinite alternate; }
+.camp-mist i:nth-child(1) { left: -20%; top: 38%; }
+.camp-mist i:nth-child(2) { left: 30%; top: 56%; animation-duration: 32s; animation-delay: -9s; }
+.camp-mist i:nth-child(3) { left: -10%; top: 74%; animation-duration: 38s; animation-delay: -17s; opacity: .8; }
+@keyframes mistDrift { from { transform: translateX(-8%); } to { transform: translateX(14%); } }
+@media (prefers-reduced-motion: reduce) { .camp-mist i { animation: none; } }
+
+/* ---------- 精靈好感度 ---------- */
+.bond-card { margin: 8px 0 10px; padding: 8px 12px; border-radius: 14px; background: rgba(255,249,236,.7); border: 2px solid #E6D3AC; }
+.bond-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bond-hearts { letter-spacing: 2px; font-size: 18px; color: #D9CDB6; white-space: nowrap; }
+.bond-hearts .on { color: #E9776B; }
+.bond-txt { font-size: 12px; color: var(--ink-soft); text-align: right; min-width: 0; }
+.bond-sub { font-size: 12px; color: var(--ink-soft); margin: 2px 0 6px; }
+.bond-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.bond-story { font: inherit; font-size: 12px; padding: 3px 10px; border-radius: 12px; border: 2px solid #D8C29C; background: #FFF3D6; color: var(--ink); }
+button.bond-story:active { transform: scale(.95); }
+.bond-story.is-lock { border-style: dashed; background: transparent; color: var(--ink-soft); opacity: .75; }
+
 /* =====================================================================
  * 8. HUD（頂部固定）
  * ===================================================================== */
@@ -1729,6 +1765,9 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
         </svg>
         <div class="scene-img bg-camp"></div>
         <div class="sunbeam"></div>
+        <div class="camp-tone camp-tone-season"></div>
+        <div class="camp-tone camp-tone-period"></div>
+        <div class="camp-mist" aria-hidden="true"><i></i><i></i><i></i></div>
       </div>
 
       <!-- 營地畫布：精靈散步（game.js 繪製） -->
@@ -2268,6 +2307,7 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
               <span class="lv-num t-outline">Lv.<span class="t-num" id="petLv">1</span></span>
               <div class="bar is-dew" id="petExpBar" style="--pct:0%"><i></i><span class="t-num" id="petExpText">0 / 80</span></div>
             </div>
+            <div class="bond-card" id="petBond"></div>
             <div class="feed-row">
               <button class="btn btn-dew btn-sm" data-feed="1"><svg class="ico"><use href="#i-dew"/></svg>餵 1</button>
               <button class="btn btn-dew btn-sm" data-feed="10"><svg class="ico"><use href="#i-dew"/></svg>餵 10</button>
