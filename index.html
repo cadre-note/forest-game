@@ -87,6 +87,7 @@ body {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   display: flex; justify-content: center; align-items: stretch;
+  position: fixed; inset: 0;
   background:
     radial-gradient(120% 80% at 50% 0%, #4C5B42 0%, #2E3829 70%);
 }
@@ -104,8 +105,7 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
   position: relative;
   width: 100%;
   max-width: 430px;
-  height: 100vh;
-  height: 100dvh;
+  height: 100%;
   overflow: hidden;
   overflow: clip;            /* 禁止任何程式性捲動把整個遊戲框推走 */
   background: var(--cream);
@@ -190,6 +190,7 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
 /* 圓形圖示按鈕 */
 .btn-round {
   min-height: 0; width: 46px; height: 46px; padding: 0; border-radius: 50%;
+  flex: none; aspect-ratio: 1;
 }
 .btn-round.btn-sm { width: 38px; height: 38px; }
 .btn-round::before { left: 18%; right: 18%; border-radius: 50% 50% 40% 40%; }
@@ -409,7 +410,7 @@ button.bond-story:active { transform: scale(.95); }
   padding: calc(var(--safe-t) + 10px) 12px 0;
   display: flex; align-items: flex-start; gap: 8px;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(40,48,34,.35), rgba(40,48,34,0));
+  background: linear-gradient(180deg, rgba(40,48,34,.16), rgba(40,48,34,0));
 }
 .hud > * { pointer-events: auto; }
 .hud-pill {
@@ -897,13 +898,15 @@ button.bond-story:active { transform: scale(.95); }
 .battle-top .hud-spacer { flex: 1; }
 .battle-top .btn-round { width: 42px; height: 42px; }
 .speed-label { font-size: 15px; font-weight: 900; }
-@media (max-width: 380px) {
+.build-tag { text-align: center; font-size: 11px; color: var(--ink-soft); opacity: .8; margin: 6px 0 0; }
+.build-tag:empty { display: none; }
+@media (max-width: 440px) {
   .battle-top { gap: 5px; padding-left: 8px; padding-right: 8px; }
   .battle-top .btn-round { width: 38px; height: 38px; }
   .lives { padding: 4px 6px; gap: 0; }
   .lives .ico { font-size: 17px; }
   .wave-pill { padding: 5px 9px; font-size: 13px; }
-  .battle-top .btn-auto { min-width: 50px; height: 38px; font-size: 13px; padding: 0 8px 2px; }
+  .battle-top .btn-auto { min-width: 50px; min-height: 0; height: 38px; font-size: 13px; padding: 0 8px 2px; }
 }
 
 .bf-wrap { /* 戰場可用區域：上方狀態列與下方部署列之間 */
@@ -964,8 +967,9 @@ button.bond-story:active { transform: scale(.95); }
 .unit.enemy .u-body { animation: walk .6s ease-in-out infinite; }
 .unit.is-flip .u-body .art { transform: scaleX(-1); }
 .unit.is-blocked .u-body { animation: idle 1s ease-in-out infinite; }
-.unit.is-attacking .u-body { animation: attack .3s ease; }
-.unit.is-hit .u-body { animation: hit .25s ease; filter: brightness(1.5) saturate(.6); }
+.unit.is-attacking .u-body { animation: attack .28s cubic-bezier(.2,.8,.3,1); }
+.unit.is-hit .u-body { animation: hit .26s ease; filter: brightness(2.1) saturate(.4); }
+.unit:not(.enemy).is-hit .u-body { filter: brightness(1.3) sepia(.5) hue-rotate(-30deg) saturate(2.2); }
 .unit.is-stunned .u-body { animation: none; filter: grayscale(.4); }
 .unit.is-stunned::after { content: "✦ ✦"; position: absolute; left: 50%; top: -12px; transform: translateX(-50%); font-size: 12px; color: #F2C14E; }
 .unit.is-slowed .u-body { filter: saturate(.7) brightness(.95) drop-shadow(0 0 4px rgba(146,196,212,.9)); }
@@ -976,8 +980,8 @@ button.bond-story:active { transform: scale(.95); }
 @keyframes spawnIn { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes idle { 0%,100% { transform: scale(1, 1); } 50% { transform: scale(1.04, .96); } }
 @keyframes walk { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-7%) rotate(3deg); } }
-@keyframes attack { 0% { transform: none; } 40% { transform: translateY(-10%) scale(1.1); } 100% { transform: none; } }
-@keyframes hit { 0%,100% { transform: none; } 30% { transform: translateX(-6%); } 60% { transform: translateX(5%); } }
+@keyframes attack { 0% { transform: none; } 35% { transform: translate(var(--ax, 0), calc(var(--ay, 0) - 6%)) scale(1.12, .92); } 100% { transform: none; } }
+@keyframes hit { 0%,100% { transform: none; } 25% { transform: translateX(var(--kx, 6%)) scale(.94, 1.05); } 60% { transform: translateX(calc(var(--kx, 6%) * -.4)); } }
 
 .u-hp { position: absolute; left: 14%; right: 14%; top: -10%; height: 6px; border-radius: 4px; background: rgba(60,45,30,.55); border: 1.5px solid rgba(255,255,255,.85); overflow: hidden; }
 .u-hp > i { position: absolute; inset: 0 auto 0 0; width: var(--hp); background: linear-gradient(180deg, #CFE3B6, #86A86C); transition: width .2s; }
@@ -1003,6 +1007,11 @@ button.bond-story:active { transform: scale(.95); }
 @keyframes ringSpin { to { transform: rotate(360deg); } }
 .unit.is-casting .u-body { animation: cast .6s var(--spring); }
 @keyframes cast { 0% { transform: scale(1); } 40% { transform: scale(1.3) translateY(-10%); } 100% { transform: scale(1); } }
+.unit.enemy .u-shadow { background: rgba(170,60,50,.38); }
+.unit.enemy.is-leak .u-shadow { background: rgba(233,96,79,.5); box-shadow: 0 0 0 2px rgba(255,220,210,.9), 0 0 10px rgba(233,96,79,.9); animation: leakPulse .9s ease-in-out infinite; }
+.unit.enemy.is-leak::after { content: "!"; position: absolute; left: 50%; top: -34%; transform: translateX(-50%); width: 16px; height: 16px; border-radius: 50%; background: #E9604F; color: #fff; font-size: 12px; font-weight: 900; line-height: 16px; text-align: center; border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.unit.enemy.is-near-exit::after { animation: leakPulse .45s ease-in-out infinite; }
+@keyframes leakPulse { 50% { opacity: .55; scale: 1.15; } }
 .unit.is-selected .u-shadow { background: rgba(255,236,160,.8); box-shadow: 0 0 10px rgba(255,236,160,.9); }
 .unit.buff-def .u-shadow { box-shadow: 0 0 0 3px rgba(163,186,140,.9); }
 
@@ -1028,8 +1037,15 @@ button.bond-story:active { transform: scale(.95); }
   position: absolute; width: calc(var(--bw) * .11); height: calc(var(--bw) * .11); transform: translate(-50%, -50%);
   border-radius: 50%;
   background: radial-gradient(circle, rgba(255,255,255,.95) 0 15%, rgba(255,240,190,.7) 30%, transparent 62%);
-  animation: hitBurst .35s ease-out forwards;
+  animation: hitBurst .38s ease-out forwards;
 }
+.fx-hit.is-crit { width: calc(var(--bw) * .17); height: calc(var(--bw) * .17); background: radial-gradient(circle, #FFF 0 16%, rgba(255,214,120,.85) 34%, transparent 64%); }
+.fx-slash { position: absolute; width: calc(var(--bw) * .16); height: 5px; margin: -2.5px 0 0 calc(var(--bw) * -.08); border-radius: 50%; background: linear-gradient(90deg, transparent, #FFFDF2 45%, #FFF 55%, transparent); box-shadow: 0 0 8px rgba(255,246,210,.95); transform: rotate(var(--r, -30deg)); animation: slash .3s ease-out forwards; }
+@keyframes slash { from { opacity: 1; scale: .3 1; } 50% { opacity: 1; scale: 1.1 1; } to { opacity: 0; scale: 1.2 .4; } }
+.fx-spark { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #FFF6D2; box-shadow: 0 0 6px #FFE8A0; animation: spark .4s ease-out forwards; }
+@keyframes spark { to { transform: translate(var(--dx), var(--dy)); opacity: 0; scale: .3; } }
+.bf.is-shake { animation: bfShake .22s linear; }
+@keyframes bfShake { 25% { translate: 2px -1px; } 50% { translate: -2px 1px; } 75% { translate: 1px 1px; } }
 .fx-hit.is-heal { background: radial-gradient(circle, rgba(255,255,255,.9) 0 12%, rgba(200,230,170,.75) 32%, transparent 64%); }
 @keyframes hitBurst { from { scale: .3; opacity: 1; } to { scale: 1.4; opacity: 0; } }
 .fx-shock {
@@ -1041,7 +1057,7 @@ button.bond-story:active { transform: scale(.95); }
 .fx-shock.is-skill { border-color: rgba(220,245,200,.95); box-shadow: 0 0 20px rgba(200,235,170,.9), inset 0 0 26px rgba(200,235,170,.7); }
 @keyframes shock { from { scale: .2; opacity: 1; } to { scale: 1; opacity: 0; } }
 .fx-projectile {
-  position: absolute; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+  position: absolute; left: 0; top: 0; width: 26px; height: 12px; margin: -6px 0 0 -20px; border-radius: 50% 60% 60% 50% / 50%;
   background: radial-gradient(circle at 35% 35%, #FFFFFF, #FFE7A0 50%, rgba(242,193,78,0) 72%);
   box-shadow: 0 0 8px rgba(255,236,160,.9);
   transition: transform var(--t, .25s) cubic-bezier(.3,.1,.6,1);
@@ -2097,6 +2113,7 @@ button.bond-story:active { transform: scale(.95); }
             <div class="chip" style="margin:0 auto 10px;display:flex;width:max-content">累積 <b class="t-num" id="stepLifetime">0</b> 步</div>
             <div class="quest-list" id="stepLifetimeList"></div>
           </div>
+          <p class="build-tag"></p>
         </div>
       </div>
     </div>
@@ -2200,6 +2217,7 @@ button.bond-story:active { transform: scale(.95); }
         <button class="btn btn-wood btn-block" id="btnBattleRetry">重新開始</button>
         <button class="btn btn-rose btn-block" id="btnBattleQuit">離開關卡</button>
         <p class="t-small t-soft" style="text-align:center">離開不會扣除任何資源</p>
+        <p class="build-tag"></p>
       </div>
     </div>
   </div>
@@ -2664,7 +2682,7 @@ button.bond-story:active { transform: scale(.95); }
   window.UI = UI;
 })();
 </script>
-<script src="data.js"></script>
-<script src="game.js"></script>
+<script src="data.js?v=4"></script>
+<script src="game.js?v=4"></script>
 </body>
 </html>
