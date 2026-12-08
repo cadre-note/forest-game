@@ -215,7 +215,7 @@
     S = migrate(raw); return false;
   }
   function save() {
-    if (!S) return;
+    if (!S || saveLocked) return;
     S.lastSeen = now();
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { console.warn('[晨露森旅] 存檔失敗', e); }
   }
@@ -583,13 +583,60 @@
     UI.setDot('adventure', !!next);
   }
 
+  /* ---------- 靜心白噪音：營火聲、雨聲（程式即時合成，不需音檔） ---------- */
+  var Ambient = {
+    kind: null, out: null, srcs: [], timer: null, bufs: {},
+    ctx: function () {
+      if (!Sound.ctx) { var on = Sound.on, un = Sound.unlocked; Sound.on = true; Sound.unlocked = true; Sound.ensure(); Sound.on = on; Sound.unlocked = un; }
+      var c = Sound.ctx; if (c && c.state === 'suspended') c.resume(); return c;
+    },
+    buf: function (c, type) {
+      if (this.bufs[type]) return this.bufs[type];
+      var len = c.sampleRate * 4, b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0), last = 0;
+      for (var i = 0; i < len; i++) { var w = Math.random() * 2 - 1; if (type === 'brown') { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w; }
+      return (this.bufs[type] = b);
+    },
+    loop: function (c, type, filters, vol) {
+      var s = c.createBufferSource(); s.buffer = this.buf(c, type); s.loop = true;
+      var node = s; filters.forEach(function (f) { var bq = c.createBiquadFilter(); bq.type = f[0]; bq.frequency.value = f[1]; if (f[2]) bq.Q.value = f[2]; node.connect(bq); node = bq; });
+      var g = c.createGain(); g.gain.value = vol; node.connect(g); g.connect(this.out); s.start(); this.srcs.push(s);
+    },
+    tick: function (c, f0, f1, v0, v1, dec) {
+      var s = c.createBufferSource(); s.buffer = this.buf(c, 'white');
+      var bq = c.createBiquadFilter(); bq.type = 'bandpass'; bq.frequency.value = rand(f0, f1); bq.Q.value = 1.2;
+      var g = c.createGain(), t = c.currentTime; g.gain.setValueAtTime(rand(v0, v1), t); g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+      s.connect(bq); bq.connect(g); g.connect(this.out); s.start(t, rand(0, 3), dec + 0.02);
+    },
+    start: function (kind) {
+      this.stop(true); var c = this.ctx(); if (!c) return;
+      this.kind = kind; this.out = c.createGain(); this.out.gain.setValueAtTime(0.0001, c.currentTime); this.out.gain.exponentialRampToValueAtTime(0.7, c.currentTime + 1.5); this.out.connect(c.destination);
+      var self = this;
+      if (kind === 'fire') {
+        this.loop(c, 'brown', [['lowpass', 600]], 0.55);
+        (function crackle() { if (self.kind !== 'fire') return; self.tick(c, 1800, 4800, 0.04, Math.random() < 0.15 ? 0.3 : 0.12, rand(0.02, 0.07)); self.timer = setTimeout(crackle, rand(60, 380)); })();
+      } else {
+        this.loop(c, 'white', [['highpass', 900], ['lowpass', 6500]], 0.16);
+        this.loop(c, 'brown', [['lowpass', 320]], 0.3);
+        (function drop() { if (self.kind !== 'rain') return; self.tick(c, 2600, 6000, 0.02, 0.07, 0.025); self.timer = setTimeout(drop, rand(30, 140)); })();
+      }
+    },
+    stop: function (now) {
+      clearTimeout(this.timer); this.kind = null;
+      var c = Sound.ctx, out = this.out, srcs = this.srcs; this.srcs = []; this.out = null;
+      if (!c || !out) return;
+      var t = c.currentTime;
+      try { out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(Math.max(0.0001, out.gain.value), t); out.gain.exponentialRampToValueAtTime(0.0001, t + (now ? 0.15 : 1)); } catch (e) { }
+      setTimeout(function () { srcs.forEach(function (s) { try { s.stop(); } catch (e) { } }); try { out.disconnect(); } catch (e) { } }, now ? 200 : 1100);
+    }
+  };
+
   /* =================================================================
    * 9. 營地（精靈散步、點擊跳躍冒愛心、散步回饋、漂流信瓶、下班收成籃、靜心模式）
    * ================================================================= */
   var Camp = {
     canvas: null, ctx: null, pets: [], hearts: [], sparks: [], imgs: {}, ratio: null, running: false, last: 0, W: 0, H: 0, dpr: 1, talkT: 0,
     bottleT: 0, bottleOn: false, bottleXY: null,
-    amb: { season: 'summer', period: 'day' }, ambT: 0, fx: [], force: null, reduceMotion: false,
+    amb: { season: 'summer', period: 'day' }, ambT: 0, breath: 0, fx: [], force: null, reduceMotion: false,
     FIRE: { x: 51.8, y: 34.4 },                        // 營火在 bg_camp.png 的百分比位置
     AREA: { x0: 18, x1: 82, y0: 52, y1: 82 },          // 散步範圍：bg_camp.png 的百分比座標
     LINES: ['今天也一起散步吧！', '露水亮晶晶的～', '呼～草地好軟', '要去冒險了嗎？', '走了好多步，好厲害！', '營火暖暖的', '肚子有點餓了…', '嘿嘿，抓不到我～'],
@@ -699,29 +746,93 @@
       });
       this.placeHotspots();
     },
+    /* ---------- 營地生活感：依時段、季節、天氣做不同的事（只用動作與小符號，不需新圖） ---------- */
+    SLEEP_SLOTS: [[40, 52], [64, 52], [33, 56], [71, 56], [44, 58], [60, 58], [52, 61], [37, 61], [67, 61], [47, 65], [57, 65], [30, 64], [74, 64], [52, 69], [40, 68], [64, 68], [52, 74]],   // 圍在營火下方，避開名牌
+    lifeT: 3,
+    emote: function (p, ch, life) { p.emote = { ch: ch, t: 0, life: life || 1.8 }; },
+    nextMove: function (p) {                          // 決定下一步要去哪裡
+      var A = this.AREA, a = this.amb, tx, ty;
+      p.goal = null;
+      if (a.rain && a.period !== 'night') {            // 下雨：往帳篷邊靠
+        tx = rand(64, A.x1); ty = rand(A.y0, A.y0 + 7); p.goal = 'shelter';
+      } else if (a.period === 'dusk') {                // 傍晚：慢慢往營火靠近
+        tx = clamp(52 + rand(-20, 20), A.x0, A.x1); ty = rand(A.y0, A.y0 + 12);
+      } else {
+        tx = clamp(p.x + rand(-22, 22), A.x0, A.x1); ty = clamp(p.y + rand(-12, 12), A.y0, A.y1);
+      }
+      p.tx = tx; p.ty = ty; p.walking = true;
+    },
+    lifeTick: function (dt) {
+      var a = this.amb, self = this, pets = this.pets;
+      // 夜晚：大家圍著營火睡覺
+      if (a.period === 'night') {
+        pets.forEach(function (p, i) {
+          if (p.goal === 'sleep') return;
+          var s = self.SLEEP_SLOTS[i % self.SLEEP_SLOTS.length];
+          p.goal = 'sleep'; p.asleep = false; p.act = null; p.tx = s[0] + rand(-1.5, 1.5); p.ty = s[1] + rand(-1, 1); p.walking = true;
+        });
+        return;
+      }
+      pets.forEach(function (p) { if (p.goal === 'sleep') { p.goal = null; p.asleep = false; p.wait = rand(0.5, 2); self.emote(p, '～', 1.6); } });
+      this.lifeT -= dt; if (this.lifeT > 0 || !pets.length) return;
+      this.lifeT = rand(2.5, 5);
+      var idle = pets.filter(function (p) { return !p.walking && !p.act && p.jump <= 0; });
+      if (!idle.length) return;
+      var p = pick(idle), r = Math.random();
+      if (a.period === 'dawn' && r < 0.6) { p.act = { k: 'stretch', t: 1.4, d: 1.4 }; this.emote(p, '～', 1.6); return; }
+      if (a.season === 'winter' && !a.rain && r < 0.35) { p.act = { k: 'shiver', t: 1.3, d: 1.3 }; this.emote(p, '❄', 1.6); return; }
+      if (a.season === 'winter' && r < 0.55) { this.hop(p, 0); setTimeout(function () { self.hop(p, 0); }, 420); this.emote(p, '♪', 1.6); return; }
+      if (a.rain && r < 0.4) { this.emote(p, '☂', 2); return; }
+      var friend = pets.filter(function (q) { return q !== p && !q.walking && !q.asleep && Math.abs(q.x - p.x) < 22 && Math.abs(q.y - p.y) < 10; })[0];
+      if (friend && r < 0.7) {                          // 兩隻聊聊天
+        p.face = friend.x > p.x ? 1 : -1; friend.face = -p.face;
+        p.act = { k: 'chat', t: 4, d: 4 }; friend.act = { k: 'chat', t: 4, d: 4 };
+        var seq = [['♪', p], ['…', friend], ['！', p], ['♪', friend]];
+        seq.forEach(function (s, i) { setTimeout(function () { if (s[1].act) self.emote(s[1], s[0], 1.2); }, i * 950); });
+        return;
+      }
+      if (r < 0.85) { p.act = { k: 'sit', t: rand(4, 7), d: 0 }; this.emote(p, pick(['♪', '…', '♡']), 1.8); }
+    },
     /* ---------- 四季、時段氛圍：只靠色調與粒子，不需新圖 ---------- */
     ambienceNow: function () {
       if (this.force) return this.force;
       var d = new Date(now()), m = d.getMonth() + 1, h = d.getHours() + d.getMinutes() / 60;
       var ss = D.SEASONS.list.find(function (x) { return x.months.indexOf(m) >= 0; });
       var period = h >= 5 && h < 8 ? 'dawn' : h >= 8 && h < 16 ? 'day' : h >= 16 && h < 18.5 ? 'dusk' : 'night';
-      return { season: ss.id, period: period };
+      return { season: ss.id, period: period, rain: ss.id !== 'winter' && this.rainAt(d) };
+    },
+    rainAt: function (d) {                             // 依日期決定：約 1/4 的日子，某 2～3 小時下小雨（冬天下雪不下雨）
+      var key = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(), hsh = 2166136261;
+      for (var i = 0; i < key.length; i++) { hsh ^= key.charCodeAt(i); hsh = Math.imul(hsh, 16777619) >>> 0; }
+      if (hsh % 100 >= 25) return false;
+      var start = 7 + (hsh >>> 8) % 13, dur = 2 + (hsh >>> 16) % 2, h = d.getHours();
+      return h >= start && h < start + dur;
     },
     applyAmbience: function () {
       var a = this.ambienceNow(), sc = $('#screen-camp');
-      if (a.season !== this.amb.season || a.period !== this.amb.period || !this.fx.length) { this.amb = a; this.fxBuild(); }
-      sc.dataset.season = a.season; sc.dataset.period = a.period;
+      if (a.season !== this.amb.season || a.period !== this.amb.period || a.rain !== this.amb.rain || !this.fx.length) {
+        var was = this.amb.rain; this.amb = a; this.fxBuild();
+        if (a.rain && !was) this.pets.forEach(function (p) { if (!p.asleep) { p.wait = rand(0.2, 1.5); p.walking = false; p.act = null; } });
+      }
+      sc.dataset.season = a.season; sc.dataset.period = a.period; sc.dataset.rain = a.rain ? '1' : '';
     },
-    setAmbience: function (season, period) { this.force = season ? { season: season, period: period || 'day' } : null; this.applyAmbience(); },
+    setAmbience: function (season, period, rain) { this.force = season ? { season: season, period: period || 'day', rain: !!rain } : null; this.applyAmbience(); },
     fxBuild: function () {
       var a = this.amb, n = 0;
       if (a.season === 'spring') n = 16;
       else if (a.season === 'summer') n = a.period === 'day' ? 4 : a.period === 'dawn' ? 6 : 14;
       else if (a.season === 'autumn') n = 15;
       else n = 30;
+      if (a.rain) n = Math.round(n / 2);
       if (this.reduceMotion) n = Math.round(n / 3);
       this.fx = [];
       for (var i = 0; i < n; i++) this.fx.push(this.fxNew(true));
+      this.drops = []; this.splash = [];
+      if (a.rain) { var m = this.reduceMotion ? 22 : 64; for (var j = 0; j < m; j++) this.drops.push(this.dropNew(true)); }
+    },
+    dropNew: function (anywhere) {
+      var W = this.W || 400, H = this.H || 800;
+      return { x: rand(-40, W), y: anywhere ? rand(-H * 0.1, H) : rand(-60, -10), v: rand(520, 700), len: rand(10, 18), end: rand(H * 0.42, H * 0.98) };
     },
     fxNew: function (anywhere) {
       var a = this.amb, W = this.W || 400, H = this.H || 800, o = { x: Math.random() * W, y: anywhere ? Math.random() * H : -12, ph: rand(0, 6.28), sp: rand(0.7, 1.3), s: rand(0.7, 1.2) };
@@ -731,6 +842,11 @@
     },
     fxUpdate: function (dt) {
       var a = this.amb, W = this.W, H = this.H;
+      if (this.drops) for (var q = 0; q < this.drops.length; q++) {
+        var dr = this.drops[q]; dr.y += dr.v * dt; dr.x += dr.v * 0.18 * dt;
+        if (dr.y >= dr.end) { if (this.splash.length < 40) this.splash.push({ x: dr.x, y: dr.end, t: 0 }); this.drops[q] = this.dropNew(false); }
+      }
+      if (this.splash) this.splash = this.splash.filter(function (s) { s.t += dt; return s.t < 0.35; });
       for (var i = 0; i < this.fx.length; i++) {
         var f = this.fx[i]; f.ph += dt * f.sp * 2;
         if (a.season === 'spring') { f.y += dt * 26 * f.sp; f.x += Math.sin(f.ph) * dt * 22 + dt * 8; }
@@ -742,6 +858,13 @@
     },
     fxDraw: function (c, t) {
       var a = this.amb;
+      if (this.drops && this.drops.length) {
+        c.save(); c.strokeStyle = 'rgba(232,242,252,.72)'; c.lineWidth = 1.6; c.lineCap = 'round'; c.beginPath();
+        this.drops.forEach(function (d) { c.moveTo(d.x, d.y); c.lineTo(d.x - d.len * 0.18, d.y - d.len); }); c.stroke();
+        c.strokeStyle = 'rgba(230,242,252,.6)'; c.lineWidth = 1;
+        this.splash.forEach(function (s) { var k = s.t / 0.35; c.globalAlpha = 1 - k; c.beginPath(); c.ellipse(s.x, s.y, 2 + k * 7, 1 + k * 2.2, 0, 0, 7); c.stroke(); });
+        c.restore();
+      }
       for (var i = 0; i < this.fx.length; i++) {
         var f = this.fx[i];
         if (a.season === 'spring') {
@@ -765,7 +888,9 @@
       }
     },
     fireGlow: function (c, t) {
-      var k = { dawn: 0.18, day: this.amb.season === 'winter' ? 0.34 : 0, dusk: 0.36, night: 0.62 }[this.amb.period]; if (!k) return;
+      var k = { dawn: 0.18, day: this.amb.season === 'winter' ? 0.34 : 0, dusk: 0.36, night: 0.62 }[this.amb.period];
+      if (this.breath) k = Math.max(k, 0.15) + this.breath * 0.5;
+      if (!k) return;
       var R = this.rect(), p = this.toPx(this.FIRE.x, this.FIRE.y), r = R.w * (this.amb.period === 'night' ? 0.46 : 0.3);
       var fl = 0.88 + 0.12 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1);
       var g = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], r * fl);
@@ -780,22 +905,32 @@
       this.update(dt); this.draw(t / 1000);
     },
     update: function (dt) {
-      var A = this.AREA;
+      var A = this.AREA, self = this;
+      this.lifeTick(dt);
       this.pets.forEach(function (p) {
         p.spawn = Math.min(1, p.spawn + dt * 2);
         if (p.jump > 0) p.jump = Math.max(0, p.jump - dt * 1.6);
+        if (p.act) { p.act.t -= dt; if (p.act.t <= 0) p.act = null; }
+        if (p.emote) { p.emote.t += dt; if (p.emote.t > p.emote.life) p.emote = null; }
         if (p.walking) {
           var dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.hypot(dx, dy);
-          var sp = 5.5 * dt;
-          if (dist <= sp) { p.x = p.tx; p.y = p.ty; p.walking = false; p.wait = rand(1.2, 4.5); }
+          var sp = (p.goal === 'sleep' || p.goal === 'shelter' ? 7 : self.amb.period === 'dawn' ? 4 : 5.5) * dt;
+          if (dist <= Math.max(sp, p.goal === 'sleep' ? 1.2 : 0)) { p.x = p.tx; p.y = p.ty; p.walking = false; p.wait = rand(1.2, 4.5); if (p.goal === 'sleep') p.asleep = true; }
           else { p.x += dx / dist * sp; p.y += dy / dist * sp * 0.8; if (Math.abs(dx) > 0.3) p.face = dx > 0 ? 1 : -1; }
-        } else {
+        } else if (!p.asleep && !p.act) {
           p.wait -= dt;
-          if (p.wait <= 0) { p.tx = clamp(p.x + rand(-22, 22), A.x0, A.x1); p.ty = clamp(p.y + rand(-12, 12), A.y0, A.y1); p.walking = true; }
+          if (p.wait <= 0) self.nextMove(p);
+        }
+        if (p.asleep) {                                // 睡著：慢慢冒 z
+          p.face = p.x < self.FIRE.x ? 1 : -1;
+          p.zT = (p.zT || rand(0, 2)) - dt;
+          if (p.zT <= 0) { p.zT = rand(2.2, 3.6); self.emote(p, 'z', 2.2); }
+          if (p.wakeT > 0) { p.wakeT -= dt; if (p.wakeT <= 0) p.asleep = true; }
         }
       });
       for (var i = 0; i < this.pets.length; i++) for (var j = i + 1; j < this.pets.length; j++) {
         var a = this.pets[i], b = this.pets[j], dx = b.x - a.x, dy = (b.y - a.y) * 1.6, d = Math.hypot(dx, dy);
+        if (a.asleep || b.asleep) continue;
         if (d > 0 && d < 9) { var push = (9 - d) * 0.5 * dt * 4; a.x -= dx / d * push; b.x += dx / d * push; a.y -= dy / d * push * 0.5; b.y += dy / d * push * 0.5; }
       }
       this.pets.forEach(function (p) { p.x = clamp(p.x, A.x0, A.x1); p.y = clamp(p.y, A.y0, A.y1); });
@@ -833,10 +968,14 @@
           g.addColorStop(0, 'rgba(255,236,170,.55)'); g.addColorStop(1, 'rgba(255,236,170,0)');
           c.fillStyle = g; c.beginPath(); c.arc(x, y - s * 0.45 - jumpH, s * 0.6, 0, 7); c.fill();
         }
-        var sx = 1 + breath * 0.035, sy = 1 - breath * 0.035;
+        var sx = 1 + breath * 0.035, sy = 1 - breath * 0.035, jx = 0;
+        if (p.asleep) { var sb = Math.sin(t * 1.3 + p.ph); sx = 1.06 + sb * 0.02; sy = 0.9 - sb * 0.02; }
+        if (p.act && p.act.k === 'stretch') { var k2 = Math.sin((1 - p.act.t / p.act.d) * Math.PI); sy *= 1 + k2 * 0.14; sx *= 1 - k2 * 0.06; }
+        if (p.act && p.act.k === 'shiver') jx = Math.sin(t * 60) * s * 0.012;
+        if (p.act && p.act.k === 'sit') { sy *= 0.95; sx *= 1.03; }
         if (p.jump > 0.85) { sx *= 1.12; sy *= 0.86; }
         c.save();
-        c.translate(x, y - bob - jumpH);
+        c.translate(x + jx, y - bob - jumpH);
         c.scale(sx * p.face, sy);
         var im = self.img(p.id);
         c.filter = (pf + (shiny ? ' sepia(.35) saturate(1.35) hue-rotate(-12deg) brightness(1.08)' : '')).trim() || 'none';
@@ -853,6 +992,27 @@
             c.beginPath(); c.arc(sx2, sy2, 2.4, 0, 7); c.fill();
           }
         }
+      });
+      this.pets.forEach(function (p) {                // 頭上小符號（♪ … z ❄ ☂）
+        if (!p.emote) return;
+        var e = p.emote, pos = self.toPx(p.x, p.y), s = self.size(p), k = e.t / e.life;
+        var a = k < 0.15 ? k / 0.15 : k > 0.75 ? (1 - k) / 0.25 : 1;
+        var ex = pos[0] + p.face * s * 0.28 + (e.ch === 'z' ? k * s * 0.18 : 0), ey = pos[1] - s * (p.asleep ? 0.85 : 1.05) - (e.ch === 'z' ? k * s * 0.35 : k * 6);
+        c.save(); c.globalAlpha = Math.max(0, a);
+        if (e.ch === 'z') {
+          c.font = '800 ' + Math.round(s * (0.16 + k * 0.08)) + 'px ' + (self.ff || (self.ff = getComputedStyle(document.body).fontFamily));
+          c.fillStyle = '#FFFFFF'; c.strokeStyle = 'rgba(70,80,110,.6)'; c.lineWidth = 3; c.textAlign = 'center';
+          c.strokeText('z', ex, ey); c.fillText('z', ex, ey);
+        } else {
+          var r = Math.max(11, s * 0.13);
+          c.fillStyle = 'rgba(255,251,240,.95)'; c.strokeStyle = 'rgba(120,90,60,.45)'; c.lineWidth = 1.5;
+          c.beginPath(); c.arc(ex, ey, r, 0, 7); c.fill(); c.stroke();
+          c.beginPath(); c.moveTo(ex - r * 0.3, ey + r * 0.8); c.lineTo(ex - p.face * r * 0.2, ey + r * 1.35); c.lineTo(ex + r * 0.25, ey + r * 0.85); c.fill();
+          c.font = '800 ' + Math.round(r * 1.15) + 'px ' + (self.ff || (self.ff = getComputedStyle(document.body).fontFamily));
+          c.fillStyle = e.ch === '♡' ? '#E9776B' : e.ch === '❄' ? '#6FA4C8' : e.ch === '☂' ? '#5B8DB0' : '#6B4E33';
+          c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(e.ch, ex, ey + 1);
+        }
+        c.restore();
       });
       this.hearts.forEach(function (h) {
         if (h.t < 0) return;
@@ -896,6 +1056,7 @@
       var r = this.canvas.getBoundingClientRect();
       var hit = this.hit(e.clientX - r.left, e.clientY - r.top);
       if (!hit) return;
+      if (hit.asleep) { hit.asleep = false; hit.wakeT = 3; }
       var h = this.hop(hit);
       var bd = bondTouch(hit.id);
       Sound.play('pop'); setTimeout(function () { Sound.play('heart'); }, 120);
@@ -904,7 +1065,8 @@
         var msg = bd.up ? '好感升到 Lv.' + bd.lv + '！' + (bd.dew ? '露水 +' + bd.dew : '') : '好感 +1（陪伴 ' + bd.n + ' 天）';
         this.talkT = 3; this.say(h.pos, h.s, msg, bd.up);
         if (bd.up) UI.toast(petName(hit.id) + ' 的新小故事解鎖了，到精靈頁看看');
-      } else if (this.talkT <= 0 && Math.random() < 0.6) { this.talkT = 3; this.say(h.pos, h.s, pick(this.LINES)); }
+      } else if (hit.wakeT > 0) { this.talkT = 3; this.say(h.pos, h.s, pick(['呼…再睡一下', '嗯…好睏', '晚安…'])); }
+      else if (this.talkT <= 0 && Math.random() < 0.6) { this.talkT = 3; this.say(h.pos, h.s, pick(this.LINES)); }
     },
     say: function (pos, s, text, gift) {
       var b = el('div', 'speech' + (gift ? ' is-gift' : '')); b.textContent = text;
@@ -952,9 +1114,46 @@
   };
   function setZen(on) {
     $('#app').classList.toggle('is-zen', on);
-    if (on) { UI.closeAllModals(); Sound.play('heal'); }
-    else setTimeout(tryShowEvo, 600);
+    if (on) {
+      UI.closeAllModals(); Sound.play('heal');
+      var pref = S.settings.zenSound; if (pref) Ambient.start(pref);
+      renderZenSound();
+    } else {
+      stopBreath(); Ambient.stop(); renderZenSound();
+      setTimeout(tryShowEvo, 600);
+    }
   }
+  function renderZenSound() { $$('.zen-snd').forEach(function (b) { b.setAttribute('aria-pressed', Ambient.kind === b.dataset.snd ? 'true' : 'false'); }); }
+  function toggleZenSound(kind) {
+    if (Ambient.kind === kind) { Ambient.stop(); S.settings.zenSound = null; }
+    else { Ambient.start(kind); S.settings.zenSound = kind; }
+    markDirty(); renderZenSound();
+  }
+  // 1 分鐘呼吸：吸 4 秒、停 2 秒、吐 6 秒，共 5 次；營火跟著亮暗
+  var breath = { on: false, t0: 0, raf: 0 };
+  var BREATH = { inh: 4, hold: 2, exh: 6, n: 5 };
+  function startBreath() {
+    breath.on = true; breath.t0 = performance.now();
+    $('#zenBreath').hidden = false; $('#app').classList.add('is-breathing');
+    (function loop() {
+      if (!breath.on) return;
+      var cyc = BREATH.inh + BREATH.hold + BREATH.exh, e = (performance.now() - breath.t0) / 1000, i = Math.floor(e / cyc), ph = e - i * cyc, lv, txt;
+      if (i >= BREATH.n) {
+        Camp.breath = 0; $('#zenBreathText').textContent = '做得很好'; $('#zenBreathCount').textContent = '慢慢回到這裡';
+        $('#zenRing').style.setProperty('--s', .8); breath.on = false;
+        setTimeout(function () { if (!breath.on) stopBreath(); }, 3000); return;
+      }
+      if (ph < BREATH.inh) { lv = ph / BREATH.inh; txt = '吸氣'; }
+      else if (ph < BREATH.inh + BREATH.hold) { lv = 1; txt = '停一下'; }
+      else { lv = 1 - (ph - BREATH.inh - BREATH.hold) / BREATH.exh; txt = '吐氣'; }
+      lv = 0.5 - 0.5 * Math.cos(lv * Math.PI);
+      Camp.breath = lv;
+      $('#zenRing').style.setProperty('--s', (0.6 + lv * 0.45).toFixed(3));
+      $('#zenBreathText').textContent = txt; $('#zenBreathCount').textContent = '第 ' + (i + 1) + ' / ' + BREATH.n + ' 次';
+      breath.raf = requestAnimationFrame(loop);
+    })();
+  }
+  function stopBreath() { breath.on = false; cancelAnimationFrame(breath.raf); Camp.breath = 0; var zb = $('#zenBreath'); if (zb) zb.hidden = true; $('#app').classList.remove('is-breathing'); }
 
   /* =================================================================
    * 10. 營地建築（升級、每日露水、前往）
@@ -1038,11 +1237,46 @@
     });
   }
   function stepKey(k) {
+    $('#stepSrc').hidden = true;
     if (k === 'back') stepInput = stepInput.slice(0, -1);
     else if (k === 'clear') stepInput = '';
     else if (stepInput.length < 5) stepInput = (stepInput + k).replace(/^0+/, '');
     renderSteps();
   }
+  /* ---------- 從 iPhone 捷徑帶入健康 App 步數：網址加 ?steps=數字 ---------- */
+  function stepsFromUrl() {
+    var m = /[?&#]steps=(\d{1,6})/.exec(location.search + location.hash); if (!m) return null;
+    try { history.replaceState(null, '', location.pathname); } catch (e) { }   // 重新整理不會重複帶入
+    return parseInt(m[1], 10);
+  }
+  function openStepsPrefill(n) {
+    checkDay();
+    if (n <= S.steps.today) {
+      var h = new Date(now()).getHours();
+      if (h < D.META.dailyResetHour && n < S.steps.today) UI.toast('過了午夜，健康 App 已從 0 重新計算；早上 4 點後再記就好');
+      else UI.toast('今天的步數已經記好了（' + fmt(S.steps.today) + ' 步）', 'good');
+      return;
+    }
+    UI.openModal('modalSteps');
+    stepInput = String(Math.min(n, 99999)); $('#stepSrc').hidden = false; renderSteps();
+  }
+  function exportSave() {
+    save();
+    var code = 'MD1.' + btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+    var done = function () { UI.toast('已複製備份代碼，貼到備忘錄保存', 'good'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, function () { window.prompt('長按全選後複製這段代碼', code); });
+    else window.prompt('長按全選後複製這段代碼', code);
+  }
+  function importSave() {
+    var code = window.prompt('貼上備份代碼（會取代目前的進度）'); if (!code) return;
+    try {
+      var data = JSON.parse(decodeURIComponent(escape(atob(code.trim().replace(/^MD1\./, '')))));
+      if (!data || !data.pets || !data.steps) throw new Error('bad');
+      if (!window.confirm('確定要用這份備份取代目前進度嗎？')) return;
+      saveLocked = true; localStorage.setItem(SAVE_KEY, JSON.stringify(data)); location.reload();
+    } catch (e) { UI.toast('代碼看起來不完整，請重新複製一次', 'warn'); }
+  }
+  var saveLocked = false;
   function confirmSteps() {
     var total = parseInt(stepInput, 10) || 0, cap = D.ECONOMY.dailyStepCap;
     if (!stepInput) { UI.toast('先輸入今天的總步數喔'); Sound.play('bump'); return; }
@@ -2722,7 +2956,7 @@
     });
     document.addEventListener('md:modal-open', function (e) {
       var id = e.detail.id;
-      if (id === 'modalSteps') { checkDay(); stepInput = ''; renderSteps(); }
+      if (id === 'modalSteps') { checkDay(); stepInput = ''; $('#stepSrc').hidden = true; renderSteps(); }
       if (id === 'modalQuests') renderQuests();
       if (id === 'modalPause') B.paused = true;
     });
@@ -2756,7 +2990,15 @@
     $('#petBond').addEventListener('click', function (e) { var b = e.target.closest('[data-story]'); if (b) openBondStory(+b.dataset.story); });
     $('#btnNoteOk').addEventListener('click', function () { if (noteAction) noteAction(); });
     $('#btnWeekReview').addEventListener('click', function () { UI.closeAllModals(); showWeekReview(true); });
-    $('#zenExit').addEventListener('click', function () { setZen(false); });
+    $('#zenExit').addEventListener('click', function (e) {
+      if (e.target.closest('.zen-panel')) return;
+      if (e.target.closest('#zenBreath')) { stopBreath(); return; }
+      setZen(false);
+    });
+    $('#btnBreath').addEventListener('click', function (e) { e.stopPropagation(); startBreath(); });
+    $$('.zen-snd').forEach(function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); toggleZenSound(b.dataset.snd); }); });
+    $('#btnSaveExport').addEventListener('click', exportSave);
+    $('#btnSaveImport').addEventListener('click', importSave);
 
     // 地圖、關卡、掃蕩
     $('#btnChapterPrev').addEventListener('click', function () { mapChapter = Math.max(0, mapChapter - 1); renderMap(); });
@@ -2830,7 +3072,7 @@
 
     // 存檔時機
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) { save(); Camp.stop(); if (B.active && !B.paused) UI.openModal('modalPause'); }
+      if (document.hidden) { save(); Camp.stop(); Ambient.stop(true); stopBreath(); if (B.active && !B.paused) UI.openModal('modalPause'); }
       else { welcomeBack(); if ($('#app').dataset.tab === 'camp' && !$('.overlay-screen.is-open')) Camp.start(); }
     });
     window.addEventListener('pagehide', save);
@@ -2999,7 +3241,7 @@
     renderMap(); renderTrailEntrance(); renderForge(); renderPets();
   }
   function init() {
-    var isNew = load();
+    var isNew = load(), urlSteps = stepsFromUrl();
     Sound.on = S.settings.sound !== false;
     $('#btnSound').setAttribute('aria-pressed', Sound.on ? 'true' : 'false');
     var off = isNew ? { gain: 0 } : settleOffline();
@@ -3017,6 +3259,8 @@
         var starter = D.ECONOMY.newPlayer.pets.map(function (id) { return { k: 'pet', id: id, n: 1, tag: '夥伴' }; });
         showRewards('歡迎來到晨露森旅', [{ k: 'dew', n: D.ECONOMY.newPlayer.dew, tag: '新手禮' }].concat(starter), 'hatch');
         setTimeout(function () { UI.toast('點左上角「今日步數」記錄步數換露水', 'good'); }, 2400);
+      } else if (urlSteps != null) {
+        openStepsPrefill(urlSteps);
       } else if (off.basket) {
         UI.toast('營火旁出現了下班收成籃，點一下領取', 'good');
       } else if (off.gain > 0) {
@@ -3031,6 +3275,7 @@
   window.MorningDew = {
     get save() { return S; }, get battle() { return B; },
     startTrail: startTrail, chooseTrail: chooseTrail, trailEventModal: function () { return trailEventModal.apply(null, arguments); },
+    ambient: Ambient, startBreath: startBreath, stopBreath: stopBreath, setZen: setZen, openStepsPrefill: openStepsPrefill, exportSave: exportSave,
     camp: Camp, bondTouch: bondTouch, bondInfo: bondInfo, openBondStory: openBondStory, renderBond: renderBond, openPet: openPet,
     step: function (sec, dt) { dt = dt || 0.05; for (var t = 0; t < sec && B.active; t += dt) update(dt); if (B.active) render(dt); },
     deploy: function (id, spotId) { var sp = B.spots.find(function (s) { return s.id === spotId; }); B.selected = id; onSpotTap(sp); },
