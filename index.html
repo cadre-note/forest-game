@@ -382,6 +382,9 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
 #screen-camp[data-season="summer"] .camp-grade { background: radial-gradient(ellipse 70% 40% at 80% 0%, rgba(255,240,170,.26), transparent 70%); }
 #screen-camp[data-season="autumn"] .camp-grade { background: linear-gradient(180deg, rgba(255,170,80,.14), rgba(214,110,50,.10)); }
 #screen-camp[data-season="winter"] .camp-grade { background: linear-gradient(180deg, rgba(232,242,255,.30), rgba(226,236,248,.14) 60%, rgba(255,250,240,.06)); }
+.camp-grade::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(70,88,110,.32), rgba(80,98,118,.18)); opacity: 0; transition: opacity 2s ease; }
+#screen-camp[data-rain="1"] .camp-grade::after { opacity: 1; }
+#screen-camp[data-rain="1"] .sunbeam { opacity: 0 !important; }
 #screen-camp[data-season="winter"] .hotspot-sign::after, #screen-camp[data-season="winter"] .zen-btn::after { content: ""; position: absolute; left: 8px; right: 10px; top: -5px; height: 8px; border-radius: 8px 8px 4px 4px; background: linear-gradient(180deg, #FFFFFF, #E8F0F8); box-shadow: 0 1px 2px rgba(80,100,120,.25); pointer-events: none; }
 #screen-camp[data-period="dawn"] .camp-tone-period { background: linear-gradient(180deg, rgba(255,214,200,.30), rgba(255,240,222,.12) 55%, transparent); }
 #screen-camp[data-period="dusk"] .camp-tone-period { background: linear-gradient(180deg, rgba(255,150,80,.30), rgba(238,120,92,.20)); }
@@ -909,6 +912,9 @@ button.bond-story:active { transform: scale(.95); }
 .speed-label { font-size: 15px; font-weight: 900; }
 .build-tag { text-align: center; font-size: 11px; color: var(--ink-soft); opacity: .8; margin: 6px 0 0; }
 .build-tag:empty { display: none; }
+.save-tools { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
+.save-tools .btn { min-height: 34px; font-size: 12.5px; padding: 0 12px 2px; }
+.step-src { margin-top: 4px; font-size: 12px; color: var(--sage-dd); background: rgba(205,224,181,.5); border-radius: 10px; padding: 2px 10px; display: inline-block; }
 @media (max-width: 440px) {
   .battle-top { gap: 5px; padding-left: 8px; padding-right: 8px; }
   .battle-top .btn-round { width: 38px; height: 38px; }
@@ -1513,9 +1519,18 @@ button.bond-story:active { transform: scale(.95); }
 .zen-btn .btn { min-height: 40px; padding: 0 14px 2px; font-size: 13px; }
 #app.is-zen .hud, #app.is-zen .tabbar, #app.is-zen .camp-hotspots, #app.is-zen .camp-float, #app.is-zen .zen-btn, #app.is-zen .camp-prop { opacity: 0; pointer-events: none; transition: opacity .8s; }
 #app.is-zen #screen-camp .scene::after { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 55% at 50% 40%, transparent 40%, rgba(40,30,15,.35)); pointer-events: none; transition: opacity 1s; }
-.zen-exit { position: absolute; z-index: 60; inset: 0; display: none; align-items: flex-end; justify-content: center; padding-bottom: calc(var(--safe-b) + 40px); }
+.zen-exit { position: absolute; z-index: 60; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; padding-bottom: calc(var(--safe-b) + 34px); }
+.zen-panel { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; padding: 0 12px; opacity: .88; transition: opacity .8s; }
+.zen-panel .btn { min-height: 38px; padding: 0 14px 2px; font-size: 13px; }
+.zen-panel .zen-snd[aria-pressed="true"] { --face: linear-gradient(180deg, #E8F2DA, #C9DCB2); box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 3px 0 var(--sage-dd), 0 0 12px rgba(220,240,200,.8); }
+#app.is-breathing .zen-panel, #app.is-breathing .zen-hint { opacity: 0; pointer-events: none; }
+.zen-breath { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 0; pointer-events: auto; }
+.zen-breath[hidden] { display: none !important; }
+.zb-ring { width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, rgba(255,236,190,.35), rgba(255,220,160,.12) 60%, rgba(255,220,160,0) 72%); border: 2px solid rgba(255,244,220,.75); box-shadow: 0 0 40px rgba(255,214,140,.45); transform: scale(var(--s, .6)); transition: transform .12s linear; }
+.zb-text { position: absolute; font-size: 22px; font-weight: 800; color: #FFF8EA; letter-spacing: .3em; text-shadow: 0 2px 6px rgba(40,30,15,.5); }
+.zb-count { position: absolute; margin-top: 260px; font-size: 12px; color: rgba(255,248,234,.8); letter-spacing: .15em; }
 #app.is-zen .zen-exit { display: flex; }
-.zen-exit span { font-size: 12px; color: rgba(255,250,236,.75); letter-spacing: .2em; animation: zenHint 4s ease-in-out infinite; }
+.zen-exit .zen-hint { font-size: 12px; color: rgba(255,250,236,.75); letter-spacing: .2em; animation: zenHint 4s ease-in-out infinite; }
 @keyframes zenHint { 0%,100% { opacity: .2; } 50% { opacity: .8; } }
 .hud, .tabbar, .camp-hotspots, .camp-float, .zen-btn { transition: opacity .6s; }
 .speech.is-gift { border-color: var(--honey-d); background: #FFF8E3; }
@@ -2070,6 +2085,7 @@ button.bond-story:active { transform: scale(.95); }
           <div class="step-display">
             <div class="t-small t-soft">今天目前總共走了幾步？（看手機健康 App 的數字）</div>
             <div><span class="big t-num is-empty" id="stepInputVal">0</span><span class="caret"></span><span class="unit-lbl">步</span></div>
+            <div class="step-src" id="stepSrc" hidden>已從健康 App 帶入，按「存入露水」就完成</div>
             <div class="step-convert">可換得 <svg class="ico"><use href="#i-dew"/></svg><b class="t-num" id="stepDewPreview">0</b> 森林露水</div>
           </div>
           <div class="keypad" id="stepKeypad">
@@ -2130,6 +2146,7 @@ button.bond-story:active { transform: scale(.95); }
             <div class="chip" style="margin:0 auto 10px;display:flex;width:max-content">累積 <b class="t-num" id="stepLifetime">0</b> 步</div>
             <div class="quest-list" id="stepLifetimeList"></div>
           </div>
+          <div class="save-tools"><button class="btn btn-cream btn-sm" id="btnSaveExport">備份存檔</button><button class="btn btn-cream btn-sm" id="btnSaveImport">還原存檔</button></div>
           <p class="build-tag"></p>
         </div>
       </div>
@@ -2488,7 +2505,19 @@ button.bond-story:active { transform: scale(.95); }
   </div>
 
   <!-- 營火靜心模式：點任意處離開 -->
-  <div class="zen-exit" id="zenExit"><span>點一下畫面回到營地</span></div>
+  <div class="zen-exit" id="zenExit">
+    <div class="zen-breath" id="zenBreath" hidden>
+      <div class="zb-ring" id="zenRing"></div>
+      <div class="zb-text" id="zenBreathText">吸氣</div>
+      <div class="zb-count" id="zenBreathCount"></div>
+    </div>
+    <div class="zen-panel" id="zenPanel">
+      <button class="btn btn-cream btn-sm" id="btnBreath">呼吸 1 分鐘</button>
+      <button class="btn btn-cream btn-sm zen-snd" data-snd="fire" aria-pressed="false">營火聲</button>
+      <button class="btn btn-cream btn-sm zen-snd" data-snd="rain" aria-pressed="false">雨聲</button>
+    </div>
+    <span class="zen-hint">點畫面空白處回到營地</span>
+  </div>
 
   <!-- 提示訊息 -->
   <div class="toast-layer" id="toastLayer"></div>
@@ -2699,7 +2728,7 @@ button.bond-story:active { transform: scale(.95); }
   window.UI = UI;
 })();
 </script>
-<script src="data.js?v=6"></script>
-<script src="game.js?v=6"></script>
+<script src="data.js?v=7"></script>
+<script src="game.js?v=7"></script>
 </body>
 </html>
