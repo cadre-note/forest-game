@@ -623,6 +623,12 @@
       if (!this.W) return;
       var R = this.rect(), W = this.W, self = this;
       D.CAMP_BUILDINGS.forEach(function (b) {
+        if (b.area) {                                  // 點建築物本身也能打開（透明感應區，不擋畫面）
+          var ar = document.querySelector('.hotspot-area[data-building="' + b.id + '"]');
+          if (!ar) { ar = document.createElement('button'); ar.className = 'hotspot-area'; ar.dataset.building = b.id; ar.setAttribute('aria-label', b.name); document.querySelector('.camp-hotspots').prepend(ar); }
+          ar.style.setProperty('--x', (R.x + b.area.x0 / 100 * R.w) + 'px'); ar.style.setProperty('--y', (R.y + b.area.y0 / 100 * R.h) + 'px');
+          ar.style.setProperty('--w', ((b.area.x1 - b.area.x0) / 100 * R.w) + 'px'); ar.style.setProperty('--h', ((b.area.y1 - b.area.y0) / 100 * R.h) + 'px');
+        }
         var hs = document.querySelector('.hotspot[data-building="' + b.id + '"]'); if (!hs || !b.pos) return;
         hs.style.setProperty('--x', clamp(R.x + b.pos.x / 100 * R.w, 70, W - 70) + 'px');
         hs.style.setProperty('--y', (R.y + b.pos.y / 100 * R.h) + 'px');
@@ -646,7 +652,7 @@
       signs.forEach(function (hs) { hs.style.removeProperty('transform'); });
       signs.sort(function (a, b) { return parseFloat(a.style.getPropertyValue('--y')) - parseFloat(b.style.getPropertyValue('--y')); });
       signs.forEach(function (hs) {
-        var w = hs.offsetWidth, h = hs.offsetHeight - 8;           // 扣掉底部陰影
+        var w = hs.offsetWidth, h = hs.offsetHeight;
         var x0 = parseFloat(hs.style.getPropertyValue('--x')), y0 = parseFloat(hs.style.getPropertyValue('--y'));
         var best = null;
         for (var dy = 0; dy <= 150 && !best; dy += 6) {

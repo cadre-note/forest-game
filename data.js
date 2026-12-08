@@ -2232,7 +2232,7 @@
   const CAMP_BUILDINGS = [
     {
       id: 'campfire', name: '營火', desc: '大家圍著取暖的地方，走越多路火越旺。',
-      pos: { x: 52, y: 30 },   // 木牌在 bg_camp.png 的位置（營火上方）
+      pos: { x: 52, y: 43.5 }, area: { x0: 44, y0: 30, x1: 59, y1: 40 },   // 名牌在營火下方草地；area＝點營火本身也能開
       levels: [
         { lv: 1, upgradeCost: null, requires: null,
           effects: { stepDewBonusPct: 0, teamHpPct: 0, teamAtkPct: 0, dailyFreeDew: 0, offlineDewPerHour: 1 },
@@ -2253,7 +2253,7 @@
     },
     {
       id: 'nest', name: '孵化巢', desc: '鋪滿苔絨的小窩，精靈會從這裡被召喚出來。',
-      pos: { x: 75, y: 17 },   // 木牌在 bg_camp.png 的位置（帳篷頂）
+      pos: { x: 75, y: 33.5 }, area: { x0: 60, y0: 13, x1: 96, y1: 30 },   // 名牌在帳篷下方；area＝帳篷本身
       levels: [
         { lv: 1, upgradeCost: null, requires: null,
           effects: { summonCostDew: 10, srRateBonus: 0, ssrRateBonus: 0, dupExpBonusPct: 0 },
@@ -2276,7 +2276,7 @@
     },
     {
       id: 'workshop', name: '工坊', desc: '堆滿小工具的木屋，可以把素材做成裝備。',
-      pos: { x: 30, y: 28 },   // 木牌在 bg_camp.png 的位置（木頭堆上方）
+      pos: { x: 32, y: 47.5 }, area: { x0: 23, y0: 26, x1: 45, y1: 43 },   // 名牌在木頭堆下方；area＝木頭堆
       levels: [
         { lv: 1, upgradeCost: null, requires: null,
           effects: { qualityWeights: { common: 65, fine: 28, epic: 7 }, matCostDownPct: 0 },
