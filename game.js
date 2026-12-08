@@ -57,8 +57,8 @@
   D.CHAPTERS.forEach(function (ch, ci) { ch.stages.forEach(function (st, si) { STAGES.push(Object.assign({ ci: ci, si: si, chapterName: ch.name }, st)); }); });
   var STAGE = function (id) { return STAGES.find(function (s) { return s.id === id; }); };
   // 精靈外觀：依進化階段換立繪與名稱；閃光以 CSS 濾鏡呈現
-  function petArt(id, evo) { var st = S && S.pets[id]; evo = evo == null ? (st ? st.evo || 0 : 0) : evo; return evo > 0 ? D.ASSETS.petEvo[id][evo - 1] : D.ASSETS.pets[id]; }
-  function petName(id, evo) { var st = S && S.pets[id]; evo = evo == null ? (st ? st.evo || 0 : 0) : evo; return evo > 0 ? D.EVOLUTION.forms[id][evo - 1] : PETS[id].name; }
+  function petArt(id, evo) { var st = S && S.pets[id]; evo = evo == null ? (st ? st.evo || 0 : 0) : evo; return evo > 0 && D.ASSETS.petEvo[id] ? D.ASSETS.petEvo[id][evo - 1] : D.ASSETS.pets[id]; }
+  function petName(id, evo) { var st = S && S.pets[id]; evo = evo == null ? (st ? st.evo || 0 : 0) : evo; return evo > 0 && D.EVOLUTION.forms[id] ? D.EVOLUTION.forms[id][evo - 1] : PETS[id].name; }
   function isShiny(id) { return !!(S && S.pets[id] && S.pets[id].shiny); }
   var ROLE_ICON = { guardian: '#i-role-guardian', ranged: '#i-role-ranged', healer: '#i-role-healer' };
   var STAT_NAME = { hp: '生命', atk: '攻擊', def: '防禦', critRate: '暴擊率', healPct: '治療量' };
@@ -176,6 +176,7 @@
       summon: { pity: 0, total: 0 }, charmActive: false,
       steps: { day: dayKey(t), today: 0, dewToday: 0, lifetime: 0, claimed: [], lifeClaimed: [], hist: {} },
       weekShown: '',
+      season: { key: '', steps: 0, claimed: false },
       daily: { day: dayKey(t), prog: {}, claimed: [], chests: [], endlessRuns: 0, freeDew: false, bottles: 0, sleepShown: false },
       endless: { best: 0, claimed: [] },
       trail: { runs: 0, active: null },
@@ -439,7 +440,7 @@
    * ================================================================= */
   var evoQueue = [];
   function expNeed(lv) { return D.LEVEL_RULES.expToNext[lv - 1] || Infinity; }
-  function evoNext(id) { var st = S.pets[id]; return st ? D.EVOLUTION.stages[st.evo || 0] || null : null; }
+  function evoNext(id) { var st = S.pets[id]; return st && !PETS[id].noEvolve ? D.EVOLUTION.stages[st.evo || 0] || null : null; }
   function evoReady(id) { var st = S.pets[id], nx = evoNext(id); return !!(nx && st.lv >= nx.lv); }
   function queueEvoIfReady(id) {
     var st = S.pets[id], nx = evoNext(id);
@@ -918,6 +919,7 @@
     var gain = stepInput && capped > S.steps.today ? dewForSteps(capped) - S.steps.dewToday : 0;
     $('#stepDewPreview').textContent = fmt(Math.max(0, gain));
     $('#stepTodayTotal').textContent = fmt(S.steps.today);
+    renderSeason();
     $('#stepRuleText').textContent = fmt(D.ECONOMY.stepFullCap) + ' 步內全額，之後減半，' + fmt(D.ECONOMY.dailyStepCap) + ' 步封頂';
     var track = $('#stepMilestoneTrack'), ms = D.STEP_MILESTONES.daily, last = ms[ms.length - 1].steps;
     track.style.setProperty('--pct', clamp(S.steps.today / last * 100, 0, 100) + '%');
@@ -943,6 +945,7 @@
     if (added <= 0) { UI.toast('今天已經達到每日上限 ' + fmt(cap) + ' 步了', 'warn'); return; }
     S.steps.today = newToday; S.steps.lifetime += added;
     S.steps.hist = S.steps.hist || {}; S.steps.hist[S.steps.day] = newToday;
+    seasonAddSteps(added);
     Object.keys(S.steps.hist).sort().slice(0, -21).forEach(function (k) { delete S.steps.hist[k]; });
     var gain = dewForSteps(newToday) - S.steps.dewToday;
     S.steps.dewToday += gain; S.dew += gain;
@@ -1126,11 +1129,12 @@
     if (rec.stars < 3) grantPreview(st.rewards.threeStar, mul, '三星', list);
     grantPreview({ coins: st.rewards.clear.coins }, mul, '通關', list);
     list.push({ k: 'exp', n: st.rewards.clear.exp * mul, tag: '每隻' });
+    if (st.lord && !S.pets[st.lord]) list.push({ k: 'pet', id: st.lord, n: 1, tag: '領主' });
     renderRewards($('#stageRewards'), list);
     var sw = $('#btnSweep'); sw.hidden = rec.stars < 3;
     sw.innerHTML = '掃蕩 <span class="sub"><svg class="ico" style="font-size:14px"><use href="#i-dew"/></svg> ' + D.SWEEP.costDew + '</span>';
     var bf = D.BATTLEFIELDS[D.CHAPTERS[st.ci].battlefield];
-    $('#stageTip').textContent = st.tip + (bf.weather ? '（' + bf.weather.name + '：' + bf.weather.desc + '）' : '');
+    $('#stageTip').textContent = st.tip + (bf.weather ? '（' + bf.weather.name + '：' + bf.weather.desc + '）' : bf.terrain ? '（' + bf.terrain.name + '：' + bf.terrain.desc + '）' : '');
   }
   function grantPreview(r, mul, tag, list) {
     if (!r) return;
@@ -1303,6 +1307,7 @@
     requestAnimationFrame(function () {
       layoutField(); buildSpots(); positionSpots(); renderDeployBar(); renderBattleHUD();
       if (B.BF.weather) setTimeout(function () { if (B.active) banner(B.BF.weather.name + '：' + B.BF.weather.desc.split('，').pop(), false); }, 300);
+      else if (B.BF.terrain) setTimeout(function () { if (B.active) banner(B.BF.terrain.name + '：' + B.BF.terrain.desc, false); }, 300);
       B.lastTs = performance.now();
       requestAnimationFrame(battleLoop);
     });
@@ -1750,6 +1755,10 @@
       }
       var P = B.paths[en.path];
       var dp = en.speed * BR.speedUnitPct / 100 * B.W / P.total * dt * rate;
+      if (!en.flying && B.BF.slowZones) {                // 地形：泥沼等區域讓地面怪減速
+        var ey = en.y / B.H * 100;
+        B.BF.slowZones.forEach(function (z) { if (ey >= z.y0 && ey <= z.y1) dp *= 1 - z.slowPct / 100; });
+      }
       var np = en.prog + dp;
       if (!en.flying) {                               // 飛行怪無視地面阻擋
         var g = null, gp = 0;
@@ -1925,6 +1934,7 @@
     UI.switchTab('adventure');
     renderMap();
     setTimeout(tryShowEvo, 400);
+    setTimeout(checkLordClaims, 900);
   }
   function retryBattle() { var ctx = B.ctx; endBattle(false, true); UI.closeAllModals(); startBattle(ctx); }
 
@@ -2331,7 +2341,7 @@
     $('#petRole').textContent = D.ROLES[P.role].name;
     $('#petShiny').hidden = !st.shiny;
     var pa = $('#petArt'); UI.setArt(pa, petArt(id), P.fallback); pa.classList.toggle('is-shiny', !!st.shiny);
-    $('#petClassName').textContent = (st.evo ? ['一階進化', '最終形態'][st.evo - 1] : '初始形態') + (br ? '・' + br.name : '') + (evoReady(id) ? '・可以進化了！' : '');
+    $('#petClassName').textContent = (P.noEvolve ? (P.rarity === 'UR' ? '領主夥伴' : '季節夥伴') : st.evo ? ['一階進化', '最終形態'][st.evo - 1] : '初始形態') + (br ? '・' + br.name : '') + (evoReady(id) ? '・可以進化了！' : '');
     $('#petName').textContent = petName(id);
     var max = st.lv >= D.LEVEL_RULES.maxLevel, need = expNeed(st.lv);
     $('#petExpBar').style.setProperty('--pct', max ? '100%' : clamp(st.exp / need * 100, 0, 100) + '%');
@@ -2352,7 +2362,7 @@
     $('#petSkillDesc').textContent = P.skill.desc + (br ? '（路線強化：' + br.desc + '）' : '');
     // 進化頁
     var track = $('#evoTrack'); track.innerHTML = '';
-    [0, 1, 2].forEach(function (k) {
+    (P.noEvolve ? [0] : [0, 1, 2]).forEach(function (k) {
       if (k) track.appendChild(el('span', 'evo-arrow', '▶'));
       var step = el('div', 'evo-step' + (st.evo === k ? ' is-current' : k > st.evo ? ' is-future' : ''));
       var a = el('div', 'art'); step.appendChild(a); UI.setArt(a, petArt(id, k), P.fallback); a.classList.toggle('is-shiny', !!st.shiny && k <= st.evo);
@@ -2360,11 +2370,12 @@
       track.appendChild(step);
     });
     var nx = evoNext(id), lvOk = nx && st.lv >= nx.lv;
-    $('#classLockText').textContent = !nx ? '已是最終形態「' + petName(id) + '」' + (br ? '・路線：' + br.name : '') :
+    $('#classLockText').textContent = P.noEvolve ? '這位夥伴維持現在的樣子，不需要進化，好好陪著牠就行了。' : !nx ? '已是最終形態「' + petName(id) + '」' + (br ? '・路線：' + br.name : '') :
       nx.stage === 1 ? (lvOk ? '一階進化：選一條轉職路線（擇一，無法重選）' : 'Lv.' + nx.lv + ' 可一階進化並選擇轉職路線（目前 Lv.' + st.lv + '）') :
       (lvOk ? '二階進化：成為最終形態，全屬性共 +25%' : 'Lv.' + nx.lv + ' 可二階進化（目前 Lv.' + st.lv + '）');
     var grid = $('#branchGrid'); grid.style.display = (nx && nx.stage === 1) || br ? '' : 'none';
     $$('#branchGrid .branch-card').forEach(function (c, i) {
+      if (!P.classChange) return;
       var b = P.classChange.branches[i];
       c.querySelector('h5').textContent = b.name; c.querySelector('p').textContent = b.desc;
       c.classList.toggle('is-locked', !lvOk && !br);
@@ -2583,6 +2594,7 @@
     $('#campBottle').addEventListener('click', function () { Camp.openBottle(); });
     $('#campBasket').addEventListener('click', function () { Camp.openBasket(); });
     $('#btnZen').addEventListener('click', function () { setZen(true); });
+    $('#btnSeasonClaim').addEventListener('click', claimSeason);
     $('#btnNoteOk').addEventListener('click', function () { if (noteAction) noteAction(); });
     $('#btnWeekReview').addEventListener('click', function () { UI.closeAllModals(); showWeekReview(true); });
     $('#zenExit').addEventListener('click', function () { setZen(false); });
@@ -2667,6 +2679,49 @@
   }
 
   /* =================================================================
+   * 10b. 季節精靈（依手機月份，累積步數達標領取）
+   * ================================================================= */
+  function seasonNow() {
+    var d = new Date(now()), m = d.getMonth() + 1, y = d.getFullYear();
+    var ss = D.SEASONS.list.find(function (x) { return x.months.indexOf(m) >= 0; });
+    if (ss.id === 'winter' && m <= 2) y -= 1;                 // 1～2 月屬於前一年 12 月開始的冬季
+    return { def: ss, key: y + '-' + ss.id };
+  }
+  function seasonSync() {
+    var cur = seasonNow();
+    if (!S.season || S.season.key !== cur.key) S.season = { key: cur.key, steps: 0, claimed: false };
+    return cur;
+  }
+  function seasonAddSteps(n) { seasonSync(); S.season.steps += n; }
+  function renderSeason() {
+    var cur = seasonSync(), P = PETS[cur.def.pet], T = D.SEASONS.targetSteps, got = S.season.steps, ok = got >= T, own = !!S.pets[P.id];
+    UI.setArt($('#seasonArt'), D.ASSETS.pets[P.id], P.fallback);
+    $('#seasonName').textContent = cur.def.name + '季夥伴・' + P.name + (own && !S.season.claimed ? '（已擁有，領取轉碎片）' : '');
+    $('#seasonCard').style.setProperty('--pct', clamp(got / T * 100, 0, 100) + '%');
+    $('#seasonText').textContent = S.season.claimed ? '本季已領取' : fmt(Math.min(got, T)) + ' / ' + fmt(T) + ' 步';
+    var b = $('#btnSeasonClaim'); b.disabled = !ok || S.season.claimed; b.textContent = S.season.claimed ? '已領' : '領取';
+  }
+  function claimSeason() {
+    var cur = seasonSync();
+    if (S.season.claimed || S.season.steps < D.SEASONS.targetSteps) return;
+    S.season.claimed = true;
+    var r = obtainPet(cur.def.pet, false);
+    markDirty(); UI.closeAllModals();
+    showRewards(cur.def.name + '季的夥伴', [r.isNew ? { k: 'pet', id: cur.def.pet, n: 1, tag: cur.def.name + '季' } : { k: 'shard', id: cur.def.pet, n: 1, tag: '碎片' }], 'hatch', cur.def.line);
+    renderPets(); refreshHUD();
+  }
+  /* 領主收服：通關 3-5／4-5／5-5 後獲得對應領主（舊存檔已通關者也會補發） */
+  function checkLordClaims() {
+    if (!S || busyNow()) return;
+    var got = [];
+    STAGES.forEach(function (st) {
+      if (!st.lord || S.pets[st.lord] || !stageCleared(st.id)) return;
+      obtainPet(st.lord, false); got.push({ k: 'pet', id: st.lord, n: 1, tag: '領主' });
+    });
+    if (got.length) { markDirty(); renderPets(); showRewards('領主收服', got, 'hatch', '打倒關底領主後，牠被你的耐心打動，決定加入營地。'); }
+  }
+
+  /* =================================================================
    * 20b. 舒壓守則：睡前提示（每天一次）、每週回顧卡
    * ================================================================= */
   function busyNow() { return B.active || anyModalOpen() || $('.overlay-screen.is-open') || $('#app').classList.contains('is-zen'); }
@@ -2724,7 +2779,7 @@
     S.weekShown = cur; markDirty();
     if (has) showWeekReview();
   }
-  function wellbeingTick() { checkWeekly(); checkSleep(); }
+  function wellbeingTick() { checkWeekly(); checkSleep(); checkLordClaims(); }
 
   function welcomeBack() {
     if (!S) return;

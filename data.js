@@ -36,7 +36,14 @@
       pet_07: ASSET_DIR + 'pet_07.png',
       pet_08: ASSET_DIR + 'pet_08.png',
       pet_09: ASSET_DIR + 'pet_09.png',
-      pet_10: ASSET_DIR + 'pet_10.png'
+      pet_10: ASSET_DIR + 'pet_10.png',
+      pet_11: ASSET_DIR + 'pet_lord_01.png',
+      pet_12: ASSET_DIR + 'pet_lord_02.png',
+      pet_13: ASSET_DIR + 'pet_lord_03.png',
+      pet_14: ASSET_DIR + 'pet_season_01.png',
+      pet_15: ASSET_DIR + 'pet_season_02.png',
+      pet_16: ASSET_DIR + 'pet_season_03.png',
+      pet_17: ASSET_DIR + 'pet_season_04.png'
     },
     // 進化立繪：[一階 Lv.10, 二階 Lv.30]
     petEvo: {
@@ -88,7 +95,9 @@
       trail:      ASSET_DIR + 'bg_trail.png',
       battle:     ASSET_DIR + 'bg_battle.png',
       battle_ch2: ASSET_DIR + 'bg_battle_ch2.png',
-      battle_ch3: ASSET_DIR + 'bg_battle_ch3.png'
+      battle_ch3: ASSET_DIR + 'bg_battle_ch3.png',
+      battle_ch4: ASSET_DIR + 'bg_battle_ch4.png',
+      battle_ch5: ASSET_DIR + 'bg_battle_ch5.png'
     }
   };
 
@@ -295,11 +304,40 @@
         { id: 's4', x: 72, y: 72 }, { id: 's5', x: 28, y: 75 }, { id: 's6', x: 75, y: 39 }
       ],
       springSpots: []
+    },
+    ch4: {
+      name: '螢光夜林', bg: 'battle_ch4', paintedTiles: true, weather: null,
+      // 路中央的泥沼：怪物（飛行除外）在泥沼裡移動速度 −35%，守護卡在這裡最划算
+      terrain: { name: '泥沼', desc: '路中央的泥沼讓地面怪物減速 35%' },
+      slowZones: [{ y0: 38, y1: 56, slowPct: 35 }],
+      paths: [
+        [[48, 2], [43, 10], [40, 17], [44, 23], [54, 28], [57, 32], [52, 37], [47, 41], [46, 47], [47, 52], [51, 57], [58, 62], [62, 66], [57, 71], [52, 76], [50, 82], [49, 89], [50, 97]]
+      ],
+      guardianSpots: [{ id: 'g1', x: 40, y: 17 }, { id: 'g2', x: 54, y: 28 }, { id: 'g3', x: 47, y: 44 }, { id: 'g4', x: 58, y: 62 }, { id: 'g5', x: 51, y: 78 }],
+      supportSpots: [
+        { id: 's1', x: 67, y: 22 }, { id: 's2', x: 78, y: 33 }, { id: 's3', x: 78, y: 44 }, { id: 's4', x: 21, y: 44 },
+        { id: 's5', x: 25, y: 64 }, { id: 's6', x: 24, y: 80 }, { id: 's7', x: 76, y: 81 }
+      ],
+      springSpots: []
+    },
+    ch5: {
+      name: '雲海花原', bg: 'battle_ch5', paintedTiles: true,
+      weather: { id: 'pollen', name: '花粉微風', desc: '暖暖的微風，光屬性精靈攻速 +15%', element: 'light', aspdPct: 15 },
+      // 左右兩條小徑在畫面中段合流，之後同走一條路到出口
+      paths: [
+        [[14, 22], [24, 25], [31, 28], [37, 32], [38, 37], [36, 42], [36, 47], [36, 51], [33, 55], [35, 59], [44, 62], [57, 65], [63, 68], [62, 71], [58, 75], [52, 78], [49, 83], [49, 89], [50, 97]],
+        [[97, 19], [85, 21], [77, 23], [70, 26], [68, 30], [69, 35], [68, 39], [62, 43], [52, 46], [42, 49], [37, 51], [33, 55], [35, 59], [44, 62], [57, 65], [63, 68], [62, 71], [58, 75], [52, 78], [49, 83], [49, 89], [50, 97]]
+      ],
+      guardianSpots: [{ id: 'g1', x: 38, y: 35 }, { id: 'g2', x: 69, y: 34 }, { id: 'g3', x: 36, y: 51 }, { id: 'g4', x: 62, y: 70 }, { id: 'g5', x: 50, y: 86 }],
+      supportSpots: [
+        { id: 's1', x: 23, y: 34 }, { id: 's2', x: 54, y: 33 }, { id: 's3', x: 78, y: 45 }, { id: 's4', x: 29, y: 80 }, { id: 's5', x: 71, y: 82 }
+      ],
+      springSpots: []
     }
   };
 
   /* ---------------------------------------------------------------
-   * 5. PETS — 10 隻精靈
+   * 5. PETS — 10 隻主線精靈＋3 隻領主＋4 隻季節精靈（領主與季節精靈無進化立繪：noEvolve）
    * 數值為 Lv.1、★1；每級增加 growth；進化乘上 EVOLUTION.statMul，轉職分支再乘 statMul，閃光再 +10%。
    * trait：天生特性（不需轉職）— onHitSlow / onHitDefDown / energyRegen。
    * range：射程單位，實際半徑 = range × BATTLE_RULES.rangeUnitPct[職業]（% 戰場寬）；守護優先攻擊自己阻擋的怪物。
@@ -579,6 +617,99 @@
         ]
       },
       fallback: { color: '#F0DDB0', glyph: '鹿' }
+    },
+    {
+      id: 'pet_11', name: '翠紋獅虎', role: 'guardian', element: 'grass', rarity: 'UR', noEvolve: true,
+      lore: '雷雲山谷的守護領主，身上的翠綠條紋會在夜裡發光。被你的耐心打動後，願意走在隊伍最前面。',
+      base: { hp: 1500, atk: 95, def: 120, aspd: 1.4, range: 1, block: 3, critRate: 5 },
+      growth: { hp: 72, atk: 5.2, def: 6 },
+      cost: 15,
+      skill: {
+        id: 'sk_lord_roar', name: '森王低吼', cd: 20, initialCd: 8, duration: 8, target: 'self',
+        desc: '8 秒內防禦 +50%，阻擋數 +1，並使被阻擋的怪物暈眩 1 秒。',
+        effects: [{ type: 'buff', stat: 'def', pct: 50 }, { type: 'block', add: 1 }, { type: 'stun', sec: 1 }]
+      },
+      fallback: { color: '#BFD8A8', glyph: '獅' }
+    },
+    {
+      id: 'pet_12', name: '霧湖水龍', role: 'ranged', element: 'water', rarity: 'UR', noEvolve: true,
+      lore: '住在螢光夜林深處湖泊的小龍，吐出的水霧會讓闖入者慢下腳步。',
+      base: { hp: 620, atk: 165, def: 42, aspd: 1.3, range: 3.5, block: 0, critRate: 10 },
+      growth: { hp: 28, atk: 8, def: 2 },
+      cost: 18,
+      skill: {
+        id: 'sk_lord_mist', name: '潮霧吐息', cd: 22, initialCd: 8, duration: 0, target: 'enemiesInRange',
+        desc: '對射程內所有怪物造成攻擊力 170% 傷害，緩速 40%（5 秒）。',
+        effects: [{ type: 'damage', atkPct: 170 }, { type: 'slow', pct: 40, sec: 5 }]
+      },
+      fallback: { color: '#B9CCEC', glyph: '龍' }
+    },
+    {
+      id: 'pet_13', name: '曦光鳳凰', role: 'healer', element: 'light', rarity: 'UR', noEvolve: true,
+      lore: '雲海花原的領主，羽翼拍動時落下溫暖的光粉，能一次撫平全隊的疲憊。',
+      base: { hp: 720, atk: 130, def: 50, aspd: 1.7, range: 2.5, block: 0, critRate: 8 },
+      growth: { hp: 32, atk: 6.8, def: 2.4 },
+      cost: 18,
+      skill: {
+        id: 'sk_lord_dawn', name: '曦光重生', cd: 24, initialCd: 9, duration: 0, target: 'enemiesInRange',
+        desc: '對範圍內怪物造成攻擊力 140% 傷害，同時治療全場夥伴（攻擊力 220%）。',
+        effects: [{ type: 'damage', atkPct: 140 }, { type: 'heal', atkPct: 220, target: 'allAllies' }]
+      },
+      fallback: { color: '#F7DDA8', glyph: '鳳' }
+    },
+    {
+      id: 'pet_14', name: '櫻花麻糬', role: 'healer', element: 'grass', rarity: 'SR', noEvolve: true,
+      lore: '春天才會出現的三色麻糬精靈，軟軟甜甜，頭上的櫻花不會凋謝。',
+      base: { hp: 620, atk: 90, def: 40, aspd: 1.9, range: 2, block: 0, critRate: 5 },
+      growth: { hp: 28, atk: 4.8, def: 2 },
+      cost: 12,
+      skill: {
+        id: 'sk_sakura_bless', name: '花瓣祝福', cd: 20, initialCd: 7, duration: 0, target: 'allAllies',
+        desc: '治療全場夥伴（攻擊力 130%）。',
+        effects: [{ type: 'heal', atkPct: 130, target: 'allAllies' }]
+      },
+      fallback: { color: '#F6C8D4', glyph: '櫻' }
+    },
+    {
+      id: 'pet_15', name: '薄荷剉冰', role: 'ranged', element: 'water', rarity: 'SR', noEvolve: true,
+      lore: '夏天限定的清涼小精靈，捧著一碗薄荷冰，連怪物靠近都會慢下來吹吹涼風。',
+      base: { hp: 480, atk: 118, def: 34, aspd: 1.15, range: 3, block: 0, critRate: 8 },
+      growth: { hp: 22, atk: 6, def: 1.6 },
+      cost: 12,
+      trait: { type: 'onHitSlow', pct: 20, sec: 1.5, desc: '普攻使怪物緩速 20%（1.5 秒）' },
+      skill: {
+        id: 'sk_mint_rain', name: '沁涼冰雨', cd: 20, initialCd: 7, duration: 0, target: 'enemiesInRange',
+        desc: '對射程內所有怪物造成攻擊力 140% 傷害，緩速 35%（4 秒）。',
+        effects: [{ type: 'damage', atkPct: 140 }, { type: 'slow', pct: 35, sec: 4 }]
+      },
+      fallback: { color: '#BDE6DC', glyph: '冰' }
+    },
+    {
+      id: 'pet_16', name: '楓糖南瓜派紅貓', role: 'guardian', element: 'grass', rarity: 'SR', noEvolve: true,
+      lore: '秋天才有的紅貓小熊貓，坐在熱呼呼的南瓜派裡，擋在前面也要慢慢享用。',
+      base: { hp: 900, atk: 72, def: 85, aspd: 1.3, range: 1, block: 2, critRate: 5 },
+      growth: { hp: 46, atk: 4.2, def: 4.4 },
+      cost: 9,
+      trait: { type: 'energyRegen', add: 0.3, desc: '秋收：在場時露珠能量每秒 +0.3' },
+      skill: {
+        id: 'sk_maple_soup', name: '楓糖濃湯', cd: 18, initialCd: 6, duration: 6, target: 'self',
+        desc: '6 秒內防禦 +45%，並回復 5 點部署能量。',
+        effects: [{ type: 'buff', stat: 'def', pct: 45 }, { type: 'energy', add: 5 }]
+      },
+      fallback: { color: '#E0A86C', glyph: '貓' }
+    },
+    {
+      id: 'pet_17', name: '熱可可兔', role: 'healer', element: 'light', rarity: 'SR', noEvolve: true,
+      lore: '冬天會泡在馬克杯裡的小白兔，一口熱可可，整隊都暖起來。',
+      base: { hp: 640, atk: 85, def: 44, aspd: 2.0, range: 2, block: 0, critRate: 5 },
+      growth: { hp: 29, atk: 4.6, def: 2.1 },
+      cost: 11,
+      skill: {
+        id: 'sk_cocoa_warm', name: '暖心熱可可', cd: 18, initialCd: 6, duration: 0, target: 'allAllies',
+        desc: '治療全場夥伴（攻擊力 120%），並回復 4 點部署能量。',
+        effects: [{ type: 'heal', atkPct: 120, target: 'allAllies' }, { type: 'energy', add: 4 }]
+      },
+      fallback: { color: '#EAD2BC', glyph: '兔' }
     }
   ];
 
@@ -1377,6 +1508,7 @@
         },
         {
           id: '3-5',
+          lord: 'pet_11',
           name: '氣噗噗雷雲王',
           pos: { x: 72, y: 21 },
           statMul: 2.25,
@@ -1429,6 +1561,458 @@
         }
       ],
       battlefield: 'ch3'
+    },
+    {
+      id: 'ch4',
+      name: '螢光夜林',
+      desc: '螢火蟲點亮的夜林，路中央的泥沼會讓腳步慢下來。',
+      stages: [
+        {
+          id: '4-1',
+          name: '螢火小徑',
+          pos: { x: 70, y: 76 },
+          statMul: 2.3,
+          recommendLv: 28,
+          costCap: 72,
+          tip: '夜林裡的泥沼會讓怪物慢下來，把守護放在泥沼上，遠程在旁邊輸出最划算。',
+          waves: [
+            {
+              delay: 5,
+              spawns: [
+                { e: 'enemy_01', lane: 1, n: 5, gap: 2, at: 0 },
+                { e: 'enemy_02', lane: 1, n: 3, gap: 1.2, at: 6 }
+              ]
+            },
+            {
+              delay: 7,
+              spawns: [
+                { e: 'enemy_01', lane: 1, n: 4, gap: 2, at: 0 },
+                { e: 'enemy_04', lane: 1, n: 2, gap: 3, at: 2 }
+              ]
+            },
+            {
+              delay: 8,
+              spawns: [
+                { e: 'enemy_02', lane: 1, n: 6, gap: 1, at: 0 },
+                { e: 'enemy_06', lane: 1, n: 3, gap: 1.8, at: 3 }
+              ]
+            }
+          ],
+          rewards: {
+            clear: { coins: 500, exp: 520 },
+            first: { dew: 30, coins: 1800, summonTicket: 1, mats: { mat_01: 8, mat_02: 8 } },
+            threeStar: { dew: 12, mats: { mat_03: 4 } }
+          }
+        },
+        {
+          id: '4-2',
+          name: '靜謐池塘',
+          pos: { x: 38, y: 64 },
+          statMul: 2.38,
+          recommendLv: 29,
+          costCap: 74,
+          tip: '分裂果凍很吵，把牠們攔在泥沼裡打，小果凍比較不容易溜過去。',
+          waves: [
+            {
+              delay: 5,
+              spawns: [
+                { e: 'enemy_01', lane: 1, n: 4, gap: 2, at: 0 },
+                { e: 'enemy_07', lane: 1, n: 2, gap: 3, at: 2 }
+              ]
+            },
+            {
+              delay: 7,
+              spawns: [
+                { e: 'enemy_02', lane: 1, n: 5, gap: 1, at: 0 },
+                { e: 'enemy_04', lane: 1, n: 2, gap: 2.5, at: 3 }
+              ]
+            },
+            {
+              delay: 8,
+              spawns: [
+                { e: 'enemy_03', lane: 1, n: 1, gap: 0, at: 0 },
+                { e: 'enemy_07', lane: 1, n: 3, gap: 2.5, at: 3 },
+                { e: 'enemy_06', lane: 1, n: 3, gap: 1.5, at: 5 }
+              ]
+            }
+          ],
+          rewards: {
+            clear: { coins: 520, exp: 540 },
+            first: { dew: 30, coins: 1900, summonTicket: 1, mats: { mat_01: 8, mat_02: 8, mat_03: 3 } },
+            threeStar: { dew: 12, mats: { mat_03: 4 } }
+          }
+        },
+        {
+          id: '4-3',
+          name: '泥沼緩行',
+          pos: { x: 64, y: 48 },
+          statMul: 2.46,
+          recommendLv: 30,
+          costCap: 76,
+          tip: '護盾岩龜的泡泡破掉前很難打痛，用技能集中火力；療癒要站在能照顧到守護的位置。',
+          waves: [
+            {
+              delay: 5,
+              spawns: [
+                { e: 'enemy_01', lane: 1, n: 5, gap: 1.8, at: 0 },
+                { e: 'enemy_08', lane: 1, n: 1, gap: 0, at: 3 }
+              ]
+            },
+            {
+              delay: 7,
+              spawns: [
+                { e: 'enemy_02', lane: 1, n: 6, gap: 0.9, at: 0 },
+                { e: 'enemy_07', lane: 1, n: 2, gap: 3, at: 2 }
+              ]
+            },
+            {
+              delay: 8,
+              spawns: [
+                { e: 'enemy_04', lane: 1, n: 3, gap: 2.5, at: 0 },
+                { e: 'enemy_03', lane: 1, n: 1, gap: 0, at: 2 },
+                { e: 'enemy_06', lane: 1, n: 4, gap: 1.3, at: 4 }
+              ]
+            },
+            {
+              delay: 8,
+              spawns: [
+                { e: 'enemy_08', lane: 1, n: 2, gap: 4, at: 0 },
+                { e: 'enemy_01', lane: 1, n: 4, gap: 2, at: 1 }
+              ]
+            }
+          ],
+          rewards: {
+            clear: { coins: 540, exp: 560 },
+            first: { dew: 35, coins: 2000, summonTicket: 1, mats: { mat_01: 10, mat_02: 10, mat_03: 4 } },
+            threeStar: { dew: 14, mats: { mat_03: 5 } }
+          }
+        },
+        {
+          id: '4-4',
+          name: '發光樹洞',
+          pos: { x: 45, y: 33 },
+          statMul: 2.54,
+          recommendLv: 30,
+          costCap: 78,
+          tip: '飛行怪會越過守護，記得留一隻遠程或療癒負責清空中的蒲公英。',
+          waves: [
+            {
+              delay: 5,
+              spawns: [
+                { e: 'enemy_06', lane: 1, n: 4, gap: 1.4, at: 0 },
+                { e: 'enemy_01', lane: 1, n: 4, gap: 2, at: 1 }
+              ]
+            },
+            {
+              delay: 7,
+              spawns: [
+                { e: 'enemy_02', lane: 1, n: 7, gap: 0.8, at: 0 },
+                { e: 'enemy_08', lane: 1, n: 1, gap: 0, at: 3 }
+              ]
+            },
+            {
+              delay: 8,
+              spawns: [
+                { e: 'enemy_07', lane: 1, n: 3, gap: 2.2, at: 0 },
+                { e: 'enemy_04', lane: 1, n: 3, gap: 2, at: 1 },
+                { e: 'enemy_06', lane: 1, n: 4, gap: 1.2, at: 4 }
+              ]
+            },
+            {
+              delay: 9,
+              spawns: [
+                { e: 'enemy_03', lane: 1, n: 2, gap: 5, at: 0 },
+                { e: 'enemy_02', lane: 1, n: 6, gap: 0.8, at: 3 }
+              ]
+            }
+          ],
+          rewards: {
+            clear: { coins: 560, exp: 580 },
+            first: { dew: 35, coins: 2100, summonTicket: 1, mats: { mat_01: 10, mat_02: 10, mat_03: 5 } },
+            threeStar: { dew: 14, mats: { mat_03: 5 } }
+          }
+        },
+        {
+          id: '4-5',
+          name: '夜林守門',
+          pos: { x: 72, y: 21 },
+          statMul: 2.62,
+          recommendLv: 30,
+          costCap: 80,
+          tip: '關底古木樹樁會一直喚小栗球，守護先卡住泥沼，遠程集中火力；打倒領主後，霧湖水龍會加入你。',
+          waves: [
+            {
+              delay: 5,
+              spawns: [
+                { e: 'enemy_01', lane: 1, n: 4, gap: 2, at: 0 },
+                { e: 'enemy_06', lane: 1, n: 3, gap: 1.6, at: 2 }
+              ]
+            },
+            {
+              delay: 7,
+              spawns: [
+                { e: 'enemy_02', lane: 1, n: 6, gap: 0.9, at: 0 },
+                { e: 'enemy_08', lane: 1, n: 1, gap: 0, at: 3 }
+              ]
+            },
+            {
+              delay: 8,
+              spawns: [
+                { e: 'enemy_07', lane: 1, n: 3, gap: 2.2, at: 0 },
+                { e: 'enemy_04', lane: 1, n: 3, gap: 2, at: 1 },
+                { e: 'enemy_03', lane: 1, n: 1, gap: 0, at: 4 }
+              ]
+            },
+            {
+              delay: 12,
+              spawns: [
+                { e: 'enemy_09', lane: 1, n: 1, gap: 0, at: 0 },
+                { e: 'enemy_01', lane: 1, n: 3, gap: 4, at: 8 }
+              ]
+            }
+          ],
+          rewards: {
+            clear: { coins: 700, exp: 700 },
+            first: { dew: 45, coins: 2600, summonTicket: 2, mats: { mat_01: 12, mat_02: 12, mat_03: 8 } },
+            threeStar: { dew: 16, summonTicket: 1, mats: { mat_03: 6 } }
+          },
+          lord: 'pet_12'
+        }
+      ],
+      battlefield: 'ch4'
+    },
+    {
+      id: 'ch5',
+      name: '雲海花原',
+      desc: '雲海上的花原，兩條小徑在花圃間交會，微風帶著花粉。',
+      stages: [
+        {
+          id: '5-1',
+          name: '花粉微風',
+          pos: { x: 70, y: 76 },
+          statMul: 2.66,
+          recommendLv: 30,
+          costCap: 82,
+          tip: '兩條路會在中段匯合；匯合處擺一隻守護，兩邊的怪都會被卡住。',
+          waves: [
+            {
+              delay: 5,
+              spawns: [
+                { e: 'enemy_01', lane: 0, n: 3, gap: 2, at: 0 },
+                { e: 'enemy_01', lane: 2, n: 3, gap: 2, at: 0.5 }
+              ]
+            },
+            {
+              delay: 7,
+              spawns: [
+                { e: 'enemy_02', lane: 0, n: 4, gap: 1, at: 0 },
+                { e: 'enemy_02', lane: 2, n: 4, gap: 1, at: 0.5 },
+                { e: 'enemy_04', lane: 1, n: 2, gap: 3, at: 3 }
+              ]
+            },
+            {
+              delay: 8,
+              spawns: [
+                { e: 'enemy_06', lane: 1, n: 4, gap: 1.4, at: 0 },
+                { e: 'enemy_01', lane: 0, n: 3, gap: 2, at: 2 },
+                { e: 'enemy_01', lane: 2, n: 3, gap: 2, at: 2 }
+              ]
+            }
+          ],
+          rewards: {
+            clear: { coins: 560, exp: 600 },
+            first: { dew: 35, coins: 2200, summonTicket: 1, mats: { mat_01: 10, mat_02: 10, mat_03: 4 } },
+            threeStar: { dew: 14, mats: { mat_03: 5 } }
+          }
+        },
+        {
+          id: '5-2',
+          name: '雲端花徑',
+          pos: { x: 38, y: 64 },
+          statMul: 2.72,
+          recommendLv: 30,
+          costCap: 84,
+          tip: '左右兩路強度不同時，先顧人多的那一邊；光屬性精靈在花粉微風下攻速 +15%。',
+          waves: [
+            {
+              delay: 5,
+              spawns: [
+                { e: 'enemy_02', lane: 0, n: 5, gap: 0.9, at: 0 },
+                { e: 'enemy_01', lane: 2, n: 4, gap: 1.8, at: 0 }
+              ]
+            },
+            {
+              delay: 7,
+              spawns: [
+                { e: 'enemy_07', lane: 0, n: 2, gap: 3, at: 0 },
+                { e: 'enemy_07', lane: 2, n: 2, gap: 3, at: 1 },
+                { e: 'enemy_04', lane: 1, n: 2, gap: 2.5, at: 3 }
+              ]
+            },
+            {
+              delay: 8,
+              spawns: [
+                { e: 'enemy_08', lane: 0, n: 1, gap: 0, at: 0 },
+                { e: 'enemy_02', lane: 2, n: 6, gap: 0.8, at: 2 },
+                { e: 'enemy_06', lane: 1, n: 3, gap: 1.5, at: 4 }
+              ]
+            }
+          ],
+          rewards: {
+            clear: { coins: 580, exp: 620 },
+            first: { dew: 35, coins: 2300, summonTicket: 1, mats: { mat_01: 10, mat_02: 10, mat_03: 5 } },
+            threeStar: { dew: 14, mats: { mat_03: 5 } }
+          }
+        },
+        {
+          id: '5-3',
+          name: '蜜蜂午後',
+          pos: { x: 64, y: 48 },
+          statMul: 2.78,
+          recommendLv: 30,
+          costCap: 86,
+          tip: '飛行蒲公英會從兩邊同時飄來，遠程要放在能照顧到匯合處的花圃上。',
+          waves: [
+            {
+              delay: 5,
+              spawns: [
+                { e: 'enemy_06', lane: 0, n: 3, gap: 1.4, at: 0 },
+                { e: 'enemy_06', lane: 2, n: 3, gap: 1.4, at: 0.5 },
+                { e: 'enemy_01', lane: 1, n: 4, gap: 2, at: 1 }
+              ]
+            },
+            {
+              delay: 7,
+              spawns: [
+                { e: 'enemy_03', lane: 0, n: 1, gap: 0, at: 0 },
+                { e: 'enemy_02', lane: 2, n: 6, gap: 0.8, at: 1 },
+                { e: 'enemy_04', lane: 1, n: 2, gap: 2.5, at: 3 }
+              ]
+            },
+            {
+              delay: 8,
+              spawns: [
+                { e: 'enemy_07', lane: 0, n: 2, gap: 2.5, at: 0 },
+                { e: 'enemy_07', lane: 2, n: 2, gap: 2.5, at: 0.5 },
+                { e: 'enemy_08', lane: 1, n: 1, gap: 0, at: 3 }
+              ]
+            },
+            {
+              delay: 9,
+              spawns: [
+                { e: 'enemy_01', lane: 0, n: 4, gap: 1.8, at: 0 },
+                { e: 'enemy_01', lane: 2, n: 4, gap: 1.8, at: 0.5 },
+                { e: 'enemy_06', lane: 1, n: 4, gap: 1.2, at: 4 }
+              ]
+            }
+          ],
+          rewards: {
+            clear: { coins: 600, exp: 640 },
+            first: { dew: 40, coins: 2400, summonTicket: 1, mats: { mat_01: 12, mat_02: 12, mat_03: 5 } },
+            threeStar: { dew: 15, mats: { mat_03: 6 } }
+          }
+        },
+        {
+          id: '5-4',
+          name: '彩雲交會',
+          pos: { x: 45, y: 33 },
+          statMul: 2.84,
+          recommendLv: 30,
+          costCap: 88,
+          tip: '護盾與肉盾混在一起，用技能先破盾；療癒別離守護太遠。',
+          waves: [
+            {
+              delay: 5,
+              spawns: [
+                { e: 'enemy_08', lane: 0, n: 1, gap: 0, at: 0 },
+                { e: 'enemy_08', lane: 2, n: 1, gap: 0, at: 0.5 },
+                { e: 'enemy_01', lane: 1, n: 4, gap: 2, at: 1 }
+              ]
+            },
+            {
+              delay: 7,
+              spawns: [
+                { e: 'enemy_02', lane: 0, n: 6, gap: 0.8, at: 0 },
+                { e: 'enemy_02', lane: 2, n: 6, gap: 0.8, at: 0.4 },
+                { e: 'enemy_04', lane: 1, n: 3, gap: 2, at: 2 }
+              ]
+            },
+            {
+              delay: 8,
+              spawns: [
+                { e: 'enemy_03', lane: 0, n: 1, gap: 0, at: 0 },
+                { e: 'enemy_03', lane: 2, n: 1, gap: 0, at: 1 },
+                { e: 'enemy_07', lane: 1, n: 3, gap: 2.2, at: 2 },
+                { e: 'enemy_06', lane: 1, n: 4, gap: 1.2, at: 5 }
+              ]
+            },
+            {
+              delay: 9,
+              spawns: [
+                { e: 'enemy_08', lane: 1, n: 2, gap: 4, at: 0 },
+                { e: 'enemy_02', lane: 0, n: 5, gap: 0.9, at: 2 },
+                { e: 'enemy_02', lane: 2, n: 5, gap: 0.9, at: 2 }
+              ]
+            }
+          ],
+          rewards: {
+            clear: { coins: 620, exp: 660 },
+            first: { dew: 40, coins: 2500, summonTicket: 1, mats: { mat_01: 12, mat_02: 12, mat_03: 6 } },
+            threeStar: { dew: 15, mats: { mat_03: 6 } }
+          }
+        },
+        {
+          id: '5-5',
+          name: '曦光花原',
+          pos: { x: 72, y: 21 },
+          statMul: 2.9,
+          recommendLv: 30,
+          costCap: 90,
+          tip: '最終戰：雷雲王帶著小怪從兩路一起來。守護分守兩邊或卡在匯合處，都有可行的打法；打倒領主後，曦光鳳凰會加入你。',
+          waves: [
+            {
+              delay: 5,
+              spawns: [
+                { e: 'enemy_01', lane: 0, n: 3, gap: 2, at: 0 },
+                { e: 'enemy_01', lane: 2, n: 3, gap: 2, at: 0.5 },
+                { e: 'enemy_06', lane: 1, n: 3, gap: 1.6, at: 2 }
+              ]
+            },
+            {
+              delay: 7,
+              spawns: [
+                { e: 'enemy_02', lane: 0, n: 5, gap: 0.9, at: 0 },
+                { e: 'enemy_02', lane: 2, n: 5, gap: 0.9, at: 0.4 },
+                { e: 'enemy_08', lane: 1, n: 1, gap: 0, at: 3 }
+              ]
+            },
+            {
+              delay: 8,
+              spawns: [
+                { e: 'enemy_07', lane: 0, n: 2, gap: 2.5, at: 0 },
+                { e: 'enemy_07', lane: 2, n: 2, gap: 2.5, at: 0.5 },
+                { e: 'enemy_04', lane: 1, n: 3, gap: 2, at: 2 },
+                { e: 'enemy_03', lane: 1, n: 1, gap: 0, at: 5 }
+              ]
+            },
+            {
+              delay: 12,
+              spawns: [
+                { e: 'enemy_05', lane: 1, n: 1, gap: 0, at: 0 },
+                { e: 'enemy_01', lane: 0, n: 3, gap: 4, at: 8 },
+                { e: 'enemy_01', lane: 2, n: 3, gap: 4, at: 8.5 }
+              ]
+            }
+          ],
+          rewards: {
+            clear: { coins: 800, exp: 800 },
+            first: { dew: 50, coins: 3000, summonTicket: 2, mats: { mat_01: 14, mat_02: 14, mat_03: 10 } },
+            threeStar: { dew: 18, summonTicket: 1, mats: { mat_03: 8 } }
+          },
+          lord: 'pet_13'
+        }
+      ],
+      battlefield: 'ch5'
     }
   ];
 
@@ -1519,6 +2103,17 @@
   const SWEEP = { costDew: 3 };
 
   // 營地奇遇與上班族貼心功能
+  /* 季節精靈：該季節（依手機月份）累積步數達標即可領取；錯過可等明年，重複領取轉為碎片 */
+  const SEASONS = {
+    targetSteps: 120000,        // 約 15 天各走 8,000 步
+    list: [
+      { id: 'spring', name: '春', months: [3, 4, 5],   pet: 'pet_14', line: '花瓣落了一地，春天的麻糬精靈來找你了。' },
+      { id: 'summer', name: '夏', months: [6, 7, 8],   pet: 'pet_15', line: '一碗冰涼的薄荷，夏天的精靈來找你了。' },
+      { id: 'autumn', name: '秋', months: [9, 10, 11], pet: 'pet_16', line: '楓糖的香味飄來，秋天的紅貓來找你了。' },
+      { id: 'winter', name: '冬', months: [12, 1, 2],  pet: 'pet_17', line: '熱可可冒著煙，冬天的小兔來找你了。' }
+    ]
+  };
+
   /* 舒壓守則：睡前提示、每週回顧卡 */
   const WELLBEING = {
     sleep: {
@@ -1761,7 +2356,7 @@
     TRAIL, SWEEP, CAMP_EVENTS,
     EQUIP_SLOTS, CRAFT_QUALITIES, SUBSTAT_POOL, CRAFT_RECIPES,
     CAMP_BUILDINGS,
-    DAILY_QUESTS, DAILY_ACTIVITY_CHESTS, WELLBEING,
+    DAILY_QUESTS, DAILY_ACTIVITY_CHESTS, WELLBEING, SEASONS,
     STEP_MILESTONES
   });
 

@@ -625,6 +625,16 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
 .chapter-stars .ico { font-size: 18px; color: #F2C14E; }
 
 
+
+/* 季節精靈進度 */
+.season-card { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 10px; border-radius: 16px; background: #FFF6DE; border: 2px solid #EAD29A; }
+.season-card .art { width: 46px; height: 46px; flex: none; }
+.season-card .season-info { flex: 1; min-width: 0; }
+.season-card .season-name { font-size: 13px; font-weight: 800; color: var(--ink); margin-bottom: 3px; }
+.season-card .bar { position: relative; height: 16px; border-radius: 8px; overflow: hidden; background: #E8D7B5; }
+.season-card .bar-fill { position: absolute; inset: 0 auto 0 0; width: var(--pct, 0%); background: linear-gradient(180deg, #F2D68A, #E0B866); }
+.season-card .bar-text { position: relative; display: block; text-align: center; font-size: 11px; line-height: 16px; color: var(--ink); }
+
 /* 通用小卡：睡前提示、每週回顧 */
 .note-body { text-align: center; font-size: 15px; line-height: 1.7; margin: 6px 0 2px; }
 .note-body .note-big { font-size: 34px; font-weight: 800; color: var(--sage-dd); line-height: 1.1; }
@@ -1992,6 +2002,14 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
           </div>
           <div class="t-small t-soft" style="text-align:center;margin-top:4px">今日已記錄 <span class="t-num" id="stepTodayTotal">0</span> 步<br><span id="stepRuleText">8,000 步內全額，之後減半，12,000 步封頂</span></div>
           <div style="text-align:center;margin-top:6px"><button class="btn btn-cream btn-sm" id="btnWeekReview">看看上週的散步</button></div>
+          <div class="season-card" id="seasonCard">
+            <div class="art" id="seasonArt"></div>
+            <div class="season-info">
+              <div class="season-name" id="seasonName">冬季夥伴</div>
+              <div class="bar"><div class="bar-fill"></div><span class="bar-text" id="seasonText">0 / 120,000</span></div>
+            </div>
+            <button class="btn btn-honey btn-sm" id="btnSeasonClaim" disabled>領取</button>
+          </div>
         </div>
         <div class="modal-foot">
           <button class="btn btn-sage btn-lg" id="btnStepConfirm"><svg class="ico"><use href="#i-dew"/></svg>存入露水</button>
