@@ -621,10 +621,42 @@
         hs.style.setProperty('--x', clamp(R.x + b.pos.x / 100 * R.w, 70, W - 70) + 'px');
         hs.style.setProperty('--y', (R.y + b.pos.y / 100 * R.h) + 'px');
       });
+      this.avoidOverlap();
       var bp = D.CAMP_EVENTS.basket.pos, bk = $('#campBasket'), p = this.toPx(bp.x, bp.y);
       bk.style.left = p[0] + 'px'; bk.style.top = p[1] + 'px';
       if (this.bottleXY) { var q = this.toPx(this.bottleXY[0], this.bottleXY[1]), bt = $('#campBottle'); bt.style.left = q[0] + 'px'; bt.style.top = q[1] + 'px'; }
       bk.hidden = !(S && S.basket && (S.basket.dew > 0 || S.basket.mats > 0));
+    },
+    avoidOverlap: function () {                        // 木牌不可互相重疊，也不可壓到上方 HUD、今日步數卡與底部分頁列
+      var box = document.querySelector('.camp-hotspots'); if (!box) return;
+      var B = box.getBoundingClientRect(); if (!B.width) return;
+      var rel = function (el) { var r = el.getBoundingClientRect(); return r.width ? { l: r.left - B.left, r: r.right - B.left, t: r.top - B.top, b: r.bottom - B.top } : null; };
+      var obs = [];
+      document.querySelectorAll('.hud > *, #campStepFloat, #btnZen').forEach(function (el) { var r = rel(el); if (r) obs.push(r); });
+      var tb = document.querySelector('.tabbar'), tbTop = tb ? tb.getBoundingClientRect().top - B.top : B.height;
+      var pad = 10, placed = [], W = B.width;
+      var hit = function (a, b) { return a.l < b.r + pad && a.r > b.l - pad && a.t < b.b + pad && a.b > b.t - pad; };
+      var signs = [].slice.call(document.querySelectorAll('.hotspot[data-building]'));
+      signs.forEach(function (hs) { hs.style.removeProperty('transform'); });
+      signs.sort(function (a, b) { return parseFloat(a.style.getPropertyValue('--y')) - parseFloat(b.style.getPropertyValue('--y')); });
+      signs.forEach(function (hs) {
+        var w = hs.offsetWidth, h = hs.offsetHeight - 8;           // 扣掉底部陰影
+        var x0 = parseFloat(hs.style.getPropertyValue('--x')), y0 = parseFloat(hs.style.getPropertyValue('--y'));
+        var best = null;
+        for (var dy = 0; dy <= 150 && !best; dy += 6) {
+          [0, -1, 1, -2, 2, -3, 3].forEach(function (k) {
+            var dx = k * 36; if (best && best.cost <= Math.abs(dx) + dy * 1.2) return;
+            var x = Math.min(W - w / 2 - 8, Math.max(w / 2 + 8, x0 + dx)), y = y0 + dy;
+            var r = { l: x - w / 2, r: x + w / 2, t: y - h, b: y };
+            if (r.b > tbTop - 24) return;
+            if (obs.some(function (o) { return hit(r, o); }) || placed.some(function (o) { return hit(r, o); })) return;
+            var cost = Math.abs(x - x0) + dy * 1.2;
+            if (!best || cost < best.cost) best = { x: x, y: y, r: r, cost: cost };
+          });
+        }
+        if (best) { hs.style.setProperty('--x', best.x + 'px'); hs.style.setProperty('--y', best.y + 'px'); placed.push(best.r); }
+        else placed.push({ l: x0 - w / 2, r: x0 + w / 2, t: y0 - h, b: y0 });
+      });
     },
     img: function (id) {
       var src = petArt(id);
