@@ -174,8 +174,9 @@
       buildings: { campfire: 1, nest: 1, workshop: 1 },
       stages: {},
       summon: { pity: 0, total: 0 }, charmActive: false,
-      steps: { day: dayKey(t), today: 0, dewToday: 0, lifetime: 0, claimed: [], lifeClaimed: [] },
-      daily: { day: dayKey(t), prog: {}, claimed: [], chests: [], endlessRuns: 0, freeDew: false, bottles: 0 },
+      steps: { day: dayKey(t), today: 0, dewToday: 0, lifetime: 0, claimed: [], lifeClaimed: [], hist: {} },
+      weekShown: '',
+      daily: { day: dayKey(t), prog: {}, claimed: [], chests: [], endlessRuns: 0, freeDew: false, bottles: 0, sleepShown: false },
       endless: { best: 0, claimed: [] },
       trail: { runs: 0, active: null },
       blessing: null, basket: null,
@@ -248,7 +249,7 @@
   function checkDay() {
     var k = dayKey();
     if (S.daily.day === k) return false;
-    S.daily = { day: k, prog: {}, claimed: [], chests: [], endlessRuns: 0, freeDew: false, bottles: 0 };
+    S.daily = { day: k, prog: {}, claimed: [], chests: [], endlessRuns: 0, freeDew: false, bottles: 0, sleepShown: false };
     S.steps.day = k; S.steps.today = 0; S.steps.dewToday = 0; S.steps.claimed = [];
     markDirty();
     return true;
@@ -621,10 +622,42 @@
         hs.style.setProperty('--x', clamp(R.x + b.pos.x / 100 * R.w, 70, W - 70) + 'px');
         hs.style.setProperty('--y', (R.y + b.pos.y / 100 * R.h) + 'px');
       });
+      this.avoidOverlap();
       var bp = D.CAMP_EVENTS.basket.pos, bk = $('#campBasket'), p = this.toPx(bp.x, bp.y);
       bk.style.left = p[0] + 'px'; bk.style.top = p[1] + 'px';
       if (this.bottleXY) { var q = this.toPx(this.bottleXY[0], this.bottleXY[1]), bt = $('#campBottle'); bt.style.left = q[0] + 'px'; bt.style.top = q[1] + 'px'; }
       bk.hidden = !(S && S.basket && (S.basket.dew > 0 || S.basket.mats > 0));
+    },
+    avoidOverlap: function () {                        // 木牌不可互相重疊，也不可壓到上方 HUD、今日步數卡與底部分頁列
+      var box = document.querySelector('.camp-hotspots'); if (!box) return;
+      var B = box.getBoundingClientRect(); if (!B.width) return;
+      var rel = function (el) { var r = el.getBoundingClientRect(); return r.width ? { l: r.left - B.left, r: r.right - B.left, t: r.top - B.top, b: r.bottom - B.top } : null; };
+      var obs = [];
+      document.querySelectorAll('.hud > *, #campStepFloat, #btnZen').forEach(function (el) { var r = rel(el); if (r) obs.push(r); });
+      var tb = document.querySelector('.tabbar'), tbTop = tb ? tb.getBoundingClientRect().top - B.top : B.height;
+      var pad = 10, placed = [], W = B.width;
+      var hit = function (a, b) { return a.l < b.r + pad && a.r > b.l - pad && a.t < b.b + pad && a.b > b.t - pad; };
+      var signs = [].slice.call(document.querySelectorAll('.hotspot[data-building]'));
+      signs.forEach(function (hs) { hs.style.removeProperty('transform'); });
+      signs.sort(function (a, b) { return parseFloat(a.style.getPropertyValue('--y')) - parseFloat(b.style.getPropertyValue('--y')); });
+      signs.forEach(function (hs) {
+        var w = hs.offsetWidth, h = hs.offsetHeight - 8;           // 扣掉底部陰影
+        var x0 = parseFloat(hs.style.getPropertyValue('--x')), y0 = parseFloat(hs.style.getPropertyValue('--y'));
+        var best = null;
+        for (var dy = 0; dy <= 150 && !best; dy += 6) {
+          [0, -1, 1, -2, 2, -3, 3].forEach(function (k) {
+            var dx = k * 36; if (best && best.cost <= Math.abs(dx) + dy * 1.2) return;
+            var x = Math.min(W - w / 2 - 8, Math.max(w / 2 + 8, x0 + dx)), y = y0 + dy;
+            var r = { l: x - w / 2, r: x + w / 2, t: y - h, b: y };
+            if (r.b > tbTop - 24) return;
+            if (obs.some(function (o) { return hit(r, o); }) || placed.some(function (o) { return hit(r, o); })) return;
+            var cost = Math.abs(x - x0) + dy * 1.2;
+            if (!best || cost < best.cost) best = { x: x, y: y, r: r, cost: cost };
+          });
+        }
+        if (best) { hs.style.setProperty('--x', best.x + 'px'); hs.style.setProperty('--y', best.y + 'px'); placed.push(best.r); }
+        else placed.push({ l: x0 - w / 2, r: x0 + w / 2, t: y0 - h, b: y0 });
+      });
     },
     img: function (id) {
       var src = petArt(id);
@@ -872,7 +905,11 @@
    * 11. 記步數（自製鍵盤、輸入今日總步數、換露水、里程碑）
    * ================================================================= */
   var stepInput = '';
-  function dewForSteps(steps) { return Math.floor(steps / D.ECONOMY.stepsPerDew * (1 + campEff().stepDewBonusPct / 100)); }
+  function effSteps(steps) {                     // 8,000 步內全額；超過的部分只算一半
+    var E = D.ECONOMY, full = Math.min(steps, E.stepFullCap), over = Math.max(0, steps - E.stepFullCap);
+    return full + over * E.stepOverRate;
+  }
+  function dewForSteps(steps) { return Math.floor(effSteps(steps) / D.ECONOMY.stepsPerDew * (1 + campEff().stepDewBonusPct / 100)); }
   function renderSteps() {
     var big = $('#stepInputVal'), total = parseInt(stepInput, 10) || 0;
     if (stepInput) { big.textContent = fmt(total); big.classList.remove('is-empty'); }
@@ -881,6 +918,7 @@
     var gain = stepInput && capped > S.steps.today ? dewForSteps(capped) - S.steps.dewToday : 0;
     $('#stepDewPreview').textContent = fmt(Math.max(0, gain));
     $('#stepTodayTotal').textContent = fmt(S.steps.today);
+    $('#stepRuleText').textContent = fmt(D.ECONOMY.stepFullCap) + ' 步內全額，之後減半，' + fmt(D.ECONOMY.dailyStepCap) + ' 步封頂';
     var track = $('#stepMilestoneTrack'), ms = D.STEP_MILESTONES.daily, last = ms[ms.length - 1].steps;
     track.style.setProperty('--pct', clamp(S.steps.today / last * 100, 0, 100) + '%');
     $$('.mt-node', track).forEach(function (n) { n.remove(); });
@@ -904,6 +942,8 @@
     var newToday = Math.min(total, cap), added = newToday - S.steps.today;
     if (added <= 0) { UI.toast('今天已經達到每日上限 ' + fmt(cap) + ' 步了', 'warn'); return; }
     S.steps.today = newToday; S.steps.lifetime += added;
+    S.steps.hist = S.steps.hist || {}; S.steps.hist[S.steps.day] = newToday;
+    Object.keys(S.steps.hist).sort().slice(0, -21).forEach(function (k) { delete S.steps.hist[k]; });
     var gain = dewForSteps(newToday) - S.steps.dewToday;
     S.steps.dewToday += gain; S.dew += gain;
     questAdd('stepsInput', S.steps.today, 'max');
@@ -2543,6 +2583,8 @@
     $('#campBottle').addEventListener('click', function () { Camp.openBottle(); });
     $('#campBasket').addEventListener('click', function () { Camp.openBasket(); });
     $('#btnZen').addEventListener('click', function () { setZen(true); });
+    $('#btnNoteOk').addEventListener('click', function () { if (noteAction) noteAction(); });
+    $('#btnWeekReview').addEventListener('click', function () { UI.closeAllModals(); showWeekReview(true); });
     $('#zenExit').addEventListener('click', function () { setZen(false); });
 
     // 地圖、關卡、掃蕩
@@ -2623,6 +2665,67 @@
     window.addEventListener('pagehide', save);
     setInterval(function () { if (document.hidden) return; save(); if (checkDay()) { refreshDots(); UI.toast('新的一天，每日任務已更新', 'good'); } }, 15000);
   }
+
+  /* =================================================================
+   * 20b. 舒壓守則：睡前提示（每天一次）、每週回顧卡
+   * ================================================================= */
+  function busyNow() { return B.active || anyModalOpen() || $('.overlay-screen.is-open') || $('#app').classList.contains('is-zen'); }
+  function checkSleep() {
+    var W = D.WELLBEING.sleep, h = new Date().getHours();
+    if (!S || S.daily.sleepShown || !(h >= W.fromHour || h < W.toHour) || busyNow()) return;
+    S.daily.sleepShown = true; markDirty();
+    $('#noteTitle').textContent = W.title;
+    $('#noteBody').innerHTML = '<div class="note-big">晚安</div><p>' + W.lines[Math.floor(Math.random() * W.lines.length)] + '</p>';
+    $('#btnNoteLater').textContent = W.later; $('#btnNoteOk').textContent = W.rest;
+    noteAction = function () { UI.closeAllModals(); if ($('#app').dataset.tab !== 'camp') UI.switchTab('camp'); setZen(true); };
+    UI.openModal('modalNote');
+  }
+  var noteAction = null;
+  function weekStartKey(t) {                       // 該週星期一（以 04:00 為界）的日期字串
+    var d = new Date((t || now()) - D.META.dailyResetHour * 3600000);
+    d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return d;
+  }
+  function keyOf(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function weekData(monday) {                      // 從週一起 7 天的步數
+    var out = [];
+    for (var i = 0; i < 7; i++) { var d = new Date(monday); d.setDate(d.getDate() + i); out.push((S.steps.hist || {})[keyOf(d)] || 0); }
+    return out;
+  }
+  function showWeekReview(force) {
+    var W = D.WELLBEING.weekly, cur = weekStartKey();
+    var last = new Date(cur); last.setDate(last.getDate() - 7);
+    var prev = new Date(last); prev.setDate(prev.getDate() - 7);
+    var a = weekData(last), b = weekData(prev);
+    var sum = function (x) { return x.reduce(function (p, c) { return p + c; }, 0); };
+    var tot = sum(a), ptot = sum(b), days = a.filter(function (v) { return v > 0; }).length;
+    var mx = Math.max.apply(null, a.concat([1])), names = ['一', '二', '三', '四', '五', '六', '日'];
+    var line = !tot ? W.none : !ptot ? W.same : tot > ptot * 1.1 ? W.up : tot < ptot * 0.9 ? W.down : W.same;
+    var h = '';
+    if (tot) {
+      h += '<div class="note-big">' + fmt(tot) + '</div><div class="note-sub">上週總步數</div>';
+      h += '<div class="wk-bars">' + a.map(function (v) { return '<div class="wk-bar' + (v ? '' : ' is-zero') + '" style="height:' + Math.max(5, Math.round(v / mx * 68)) + 'px"></div>'; }).join('') + '</div>';
+      h += '<div class="wk-days">' + names.map(function (n) { return '<span>' + n + '</span>'; }).join('') + '</div>';
+      h += '<div class="wk-row"><div><b>' + days + ' 天</b><small>有出門走走</small></div><div><b>' + fmt(Math.round(tot / days)) + '</b><small>走的那幾天平均</small></div></div>';
+    }
+    h += '<p>' + line + '</p><div class="note-sub">' + W.note + '</div>';
+    $('#noteTitle').textContent = W.title; $('#noteBody').innerHTML = h;
+    $('#btnNoteLater').textContent = '關閉'; $('#btnNoteOk').textContent = '好';
+    noteAction = function () { UI.closeAllModals(); };
+    UI.openModal('modalNote');
+  }
+  function checkWeekly() {
+    if (!S) return;
+    var cur = keyOf(weekStartKey());
+    if (S.weekShown === cur) return;
+    var last = new Date(weekStartKey()); last.setDate(last.getDate() - 7);
+    var has = weekData(last).some(function (v) { return v > 0; });
+    if (has && busyNow()) return;                  // 之後再補，不打斷
+    S.weekShown = cur; markDirty();
+    if (has) showWeekReview();
+  }
+  function wellbeingTick() { checkWeekly(); checkSleep(); }
+
   function welcomeBack() {
     if (!S) return;
     var off = settleOffline(); checkDay();
@@ -2630,6 +2733,7 @@
     if (off.basket) UI.toast('營火旁出現了下班收成籃，點一下領取', 'good');
     else if (off.gain > 0) UI.toast('離線收穫 ' + off.gain + ' 露水', 'good');
     refreshHUD(); refreshDots(); save();
+    setTimeout(wellbeingTick, 1500);
   }
 
   /* =================================================================
@@ -2664,6 +2768,8 @@
         UI.toast('離線收穫 ' + off.gain + ' 露水', 'good');
       }
     }, 650);
+    setTimeout(wellbeingTick, 3500);
+    setInterval(wellbeingTick, 60000);
   }
 
   // 測試與除錯用（不影響遊戲）
@@ -2676,7 +2782,7 @@
     startBattle: startBattle, doSummon: doSummon, craft: craft, feed: function (id, m) { curPet = id; feed(m); },
     startTrail: startTrail, chooseTrail: chooseTrail, openFinalChest: openFinalChest,
     addExp: addExp, petStats: petStats, equip: equip, openPet: openPet, openEvo: openEvo, doEvolve: doEvolve, tryShowEvo: tryShowEvo,
-    walkFeedback: function () { return Camp.walkFeedback(); }, spawnBottle: function () { Camp.spawnBottle(); }, settleOffline: settleOffline, welcomeBack: welcomeBack,
+    walkFeedback: function () { return Camp.walkFeedback(); }, spawnBottle: function () { Camp.spawnBottle(); }, settleOffline: settleOffline, welcomeBack: welcomeBack, checkSleep: checkSleep, showWeekReview: showWeekReview, checkWeekly: checkWeekly, dewForSteps: dewForSteps,
     sweep: function (id, diff) { stageSel.id = id; stageSel.diff = diff || 'normal'; doSweep(); },
     saveNow: save,
     reset: function () { localStorage.removeItem(SAVE_KEY); location.reload(); }
