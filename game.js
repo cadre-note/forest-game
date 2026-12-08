@@ -794,6 +794,28 @@
       }
       if (r < 0.85) { p.act = { k: 'sit', t: rand(4, 7), d: 0 }; this.emote(p, pick(['♪', '…', '♡']), 1.8); }
     },
+    /* ---------- 冬天：名牌邊緣偶爾滑落一小撮雪 ---------- */
+    clumps: [], clumpT: 2,
+    clumpTick: function (dt) {
+      if (this.amb.season !== 'winter' || this.reduceMotion) { this.clumps.length = 0; return; }
+      this.clumpT -= dt;
+      if (this.clumpT <= 0) {
+        this.clumpT = rand(2.5, 6);
+        var signs = $$('#screen-camp .hotspot-sign, #screen-camp .zen-btn'), cr = this.canvas.getBoundingClientRect();
+        if (signs.length) {
+          var r = pick(signs).getBoundingClientRect(), side = Math.random() < 0.5 ? -1 : 1;
+          var x = (side < 0 ? r.left + 6 : r.right - 6) - cr.left, y = r.top + 4 - cr.top;
+          for (var i = 0; i < 4 + (Math.random() * 4 | 0); i++) this.clumps.push({ x: x + rand(-4, 4), y: y + rand(-2, 2), vx: side * rand(6, 22), vy: rand(-10, 15), r: rand(1.2, 2.8), t: 0, life: rand(0.9, 1.5) });
+        }
+      }
+      this.clumps = this.clumps.filter(function (p) { p.t += dt; p.vy += 260 * dt; p.x += p.vx * dt; p.y += p.vy * dt; return p.t < p.life; });
+    },
+    clumpDraw: function (c) {
+      if (!this.clumps.length) return;
+      c.save();
+      this.clumps.forEach(function (p) { var a = 1 - Math.max(0, (p.t - p.life * 0.6) / (p.life * 0.4)); c.fillStyle = 'rgba(255,255,255,' + 0.95 * a + ')'; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); c.fillStyle = 'rgba(170,195,225,' + 0.35 * a + ')'; c.beginPath(); c.arc(p.x + p.r * 0.3, p.y + p.r * 0.4, p.r * 0.6, 0, 7); c.fill(); });
+      c.restore();
+    },
     /* ---------- 四季、時段氛圍：只靠色調與粒子，不需新圖 ---------- */
     ambienceNow: function () {
       if (this.force) return this.force;
@@ -1041,6 +1063,7 @@
       this.hearts = this.hearts.filter(function (h) { h.t += dt; h.y -= dt * 46; h.x += Math.sin(h.t * 6 + h.ph) * dt * 18; return h.t < 1.2; });
       this.talkT -= dt;
       this.fxUpdate(dt);
+      this.clumpTick(dt);
       this.ambT -= dt; if (this.ambT <= 0) { this.ambT = 30; this.applyAmbience(); }
       // 漂流木信瓶
       var BT = D.CAMP_EVENTS.bottle;
@@ -1128,6 +1151,7 @@
         c.restore();
       });
       this.fxDraw(c, t);
+      this.clumpDraw(c);
     },
     drawFallback: function (c, P, s, face) {
       var col = P.fallback.color, r = s * 0.42;
@@ -1666,10 +1690,21 @@
   function layoutField() {
     var wrap = $('#bfWrap'), W = wrap.clientWidth, H = wrap.clientHeight;
     if (!W || !H) return;
+    // 戰場寬度優先鋪滿螢幕（不留兩側模糊）；只要所有部署點都落在上下兩列之間，戰場可以延伸到狀態列與部署列底下
     var ratio = bgRatio[B.BF.bg] || 9 / 16;
-    var w = W, h = W / ratio; if (h > H) { h = H; w = H * ratio; }
-    var f = $('#bfield');
+    var ys = [].concat(B.BF.guardianSpots, B.BF.supportSpots, B.BF.springSpots || []).map(function (s) { return s.y / 100; });
+    var yTop = Math.max(0, Math.min.apply(null, ys) - 0.07), yBot = Math.min(1, Math.max.apply(null, ys) + 0.05);
+    var h0 = Math.min(H, W / ratio), hMax = H / (yBot - yTop);
+    var h = Math.max(h0, Math.min(W / ratio, hMax)), w = h * ratio;
+    var top = H / 2 - (yTop + yBot) / 2 * h;
+    if (h >= H) top = clamp(top, H - h, 0); else top = (H - h) / 2;
+    top = clamp(top, -yTop * h, H - yBot * h);         // 部署點範圍一定在上下兩列之間
+    var f = $('#bfield'), full = w >= W - 1;
     f.style.setProperty('--bf-w', w + 'px'); f.style.setProperty('--bf-h', h + 'px'); f.style.setProperty('--bw', w + 'px');
+    f.style.left = (W - w) / 2 + 'px'; f.style.top = top + 'px';
+    f.classList.toggle('is-full', full);
+    var EC = { battle: ['#AEAE82', '#B8B98B'], battle_ch2: ['#A8AD83', '#AEA07A'], battle_ch3: ['#A2A77D', '#AA9C76'], battle_ch4: ['#5B756B', '#566F64'], battle_ch5: ['#E1DAE9', '#EADEC7'] }[B.BF.bg] || ['#A8AD83', '#AEA07A'];
+    $('#screen-battle').style.setProperty('--bf-edge-t', EC[0]); $('#screen-battle').style.setProperty('--bf-edge-b', EC[1]);
     $('.bf-img', f).style.backgroundImage = 'url("' + D.ASSETS.backgrounds[B.BF.bg] + '")';
     B.W = w; B.H = h;
     B.paths = B.BF.paths.map(function (path) {
@@ -2353,6 +2388,7 @@
   function banner(text, boss) {
     var b = $('#waveBanner'); $('#waveBannerText').textContent = text;
     b.classList.toggle('is-boss', !!boss);
+    b.classList.toggle('is-long', text.length > 10);
     b.classList.remove('is-show'); void b.offsetWidth; b.classList.add('is-show');
   }
 
