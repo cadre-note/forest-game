@@ -672,7 +672,19 @@
     },
     img: function (id) {
       var src = petArt(id);
-      if (!this.imgs[src]) { var im = new Image(); im.src = src; this.imgs[src] = im; }
+      if (!this.imgs[src]) {
+        var im = new Image();
+        im.onload = function () {                      // 量圖片底部透明留白，讓腳貼著影子
+          try {
+            var w = 64, h = Math.max(1, Math.round(64 * im.naturalHeight / im.naturalWidth)), cv = document.createElement('canvas');
+            cv.width = w; cv.height = h; var cx = cv.getContext('2d'); cx.drawImage(im, 0, 0, w, h);
+            var px = cx.getImageData(0, 0, w, h).data, row = h - 1;
+            for (; row > 0; row--) { var hit = false; for (var x = 0; x < w; x++) if (px[(row * w + x) * 4 + 3] > 40) { hit = true; break; } if (hit) break; }
+            im.padB = (h - 1 - row) / h;
+          } catch (e) { im.padB = 0; }
+        };
+        im.src = src; this.imgs[src] = im;
+      }
       return this.imgs[src];
     },
     sync: function () {                                // 依存檔同步營地精靈
@@ -830,7 +842,7 @@
         c.filter = (pf + (shiny ? ' sepia(.35) saturate(1.35) hue-rotate(-12deg) brightness(1.08)' : '')).trim() || 'none';
         if (im && im.complete && im.naturalWidth) {
           var ar = im.naturalWidth / im.naturalHeight, w = ar >= 1 ? s : s * ar, h = ar >= 1 ? s / ar : s;
-          c.drawImage(im, -w / 2, -h, w, h);
+          c.drawImage(im, -w / 2, -h + h * (im.padB || 0) + s * 0.04, w, h);
         } else self.drawFallback(c, PETS[p.id], s, p.face);
         c.restore();
         if (shiny) {                                   // 閃光：星塵小亮點
