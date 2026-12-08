@@ -658,6 +658,7 @@
       this.W = r.width; this.H = r.height;
       this.canvas.width = Math.round(r.width * this.dpr); this.canvas.height = Math.round(r.height * this.dpr);
       this.placeHotspots();
+      if (this.drifts) this.drifts = this.driftBuild();
     },
     rect: function () {                                // 背景圖以 cover＋置底 繪製時，圖片在畫面上的實際範圍
       var W = this.W, H = this.H;
@@ -793,6 +794,28 @@
       }
       if (r < 0.85) { p.act = { k: 'sit', t: rand(4, 7), d: 0 }; this.emote(p, pick(['♪', '…', '♡']), 1.8); }
     },
+    /* ---------- 冬天：名牌邊緣偶爾滑落一小撮雪 ---------- */
+    clumps: [], clumpT: 2,
+    clumpTick: function (dt) {
+      if (this.amb.season !== 'winter' || this.reduceMotion) { this.clumps.length = 0; return; }
+      this.clumpT -= dt;
+      if (this.clumpT <= 0) {
+        this.clumpT = rand(2.5, 6);
+        var signs = $$('#screen-camp .hotspot-sign, #screen-camp .zen-btn'), cr = this.canvas.getBoundingClientRect();
+        if (signs.length) {
+          var r = pick(signs).getBoundingClientRect(), side = Math.random() < 0.5 ? -1 : 1;
+          var x = (side < 0 ? r.left + 6 : r.right - 6) - cr.left, y = r.top + 4 - cr.top;
+          for (var i = 0; i < 4 + (Math.random() * 4 | 0); i++) this.clumps.push({ x: x + rand(-4, 4), y: y + rand(-2, 2), vx: side * rand(6, 22), vy: rand(-10, 15), r: rand(1.2, 2.8), t: 0, life: rand(0.9, 1.5) });
+        }
+      }
+      this.clumps = this.clumps.filter(function (p) { p.t += dt; p.vy += 260 * dt; p.x += p.vx * dt; p.y += p.vy * dt; return p.t < p.life; });
+    },
+    clumpDraw: function (c) {
+      if (!this.clumps.length) return;
+      c.save();
+      this.clumps.forEach(function (p) { var a = 1 - Math.max(0, (p.t - p.life * 0.6) / (p.life * 0.4)); c.fillStyle = 'rgba(255,255,255,' + 0.95 * a + ')'; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); c.fillStyle = 'rgba(170,195,225,' + 0.35 * a + ')'; c.beginPath(); c.arc(p.x + p.r * 0.3, p.y + p.r * 0.4, p.r * 0.6, 0, 7); c.fill(); });
+      c.restore();
+    },
     /* ---------- 四季、時段氛圍：只靠色調與粒子，不需新圖 ---------- */
     ambienceNow: function () {
       if (this.force) return this.force;
@@ -819,71 +842,174 @@
     setAmbience: function (season, period, rain) { this.force = season ? { season: season, period: period || 'day', rain: !!rain } : null; this.applyAmbience(); },
     fxBuild: function () {
       var a = this.amb, n = 0;
-      if (a.season === 'spring') n = 16;
-      else if (a.season === 'summer') n = a.period === 'day' ? 4 : a.period === 'dawn' ? 6 : 14;
-      else if (a.season === 'autumn') n = 15;
-      else n = 30;
+      if (a.season === 'spring') n = 22;
+      else if (a.season === 'summer') n = a.period === 'day' ? 9 : a.period === 'dawn' ? 10 : 16;
+      else if (a.season === 'autumn') n = 18;
+      else n = 46;
       if (a.rain) n = Math.round(n / 2);
       if (this.reduceMotion) n = Math.round(n / 3);
       this.fx = [];
       for (var i = 0; i < n; i++) this.fx.push(this.fxNew(true));
       this.drops = []; this.splash = [];
-      if (a.rain) { var m = this.reduceMotion ? 22 : 64; for (var j = 0; j < m; j++) this.drops.push(this.dropNew(true)); }
+      if (a.rain) { var m = this.reduceMotion ? 22 : 70; for (var j = 0; j < m; j++) this.drops.push(this.dropNew(true)); }
+      this.drifts = null;                              // 地面積雪改用柔和的霜白邊（CSS），不畫硬邊雪堆
     },
     dropNew: function (anywhere) {
-      var W = this.W || 400, H = this.H || 800;
-      return { x: rand(-40, W), y: anywhere ? rand(-H * 0.1, H) : rand(-60, -10), v: rand(520, 700), len: rand(10, 18), end: rand(H * 0.42, H * 0.98) };
+      var W = this.W || 400, H = this.H || 800, z = Math.random();     // z：遠近，近的雨絲長、亮、快
+      return { x: rand(-40, W), y: anywhere ? rand(-H * 0.1, H) : rand(-60, -10), v: 420 + z * 380, len: 7 + z * 16, a: 0.3 + z * 0.5, w: 0.8 + z * 1.1, end: rand(H * 0.42, H * 0.98) };
+    },
+    // 粒子外觀先畫成小圖快取，之後每格只貼圖，手機也順
+    sprite: function (key, size, drawFn) {
+      this.sprites = this.sprites || {};
+      if (this.sprites[key]) return this.sprites[key];
+      var cv = document.createElement('canvas'), d = 2; cv.width = cv.height = size * d;
+      var x = cv.getContext('2d'); x.scale(d, d); x.translate(size / 2, size / 2); drawFn(x, size / 2);
+      return (this.sprites[key] = cv);
+    },
+    flakeSprite: function (v) {                       // 六角雪花：三種花樣
+      return this.sprite('flake' + v, 24, function (x, r) {
+        x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineCap = 'round'; x.shadowColor = 'rgba(190,215,240,.9)'; x.shadowBlur = 2;
+        for (var i = 0; i < 6; i++) {
+          x.save(); x.rotate(i * Math.PI / 3);
+          x.lineWidth = 1.5; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -r * 0.85); x.stroke();
+          x.lineWidth = 1.1; x.beginPath();
+          var b1 = v === 2 ? 0.35 : 0.45, b2 = v === 1 ? 0.68 : 0.62, L = v === 2 ? 0.3 : 0.22;
+          x.moveTo(0, -r * b1); x.lineTo(-r * L, -r * (b1 + L)); x.moveTo(0, -r * b1); x.lineTo(r * L, -r * (b1 + L));
+          if (v !== 0) { x.moveTo(0, -r * b2); x.lineTo(-r * 0.15, -r * (b2 + 0.14)); x.moveTo(0, -r * b2); x.lineTo(r * 0.15, -r * (b2 + 0.14)); }
+          x.stroke(); x.restore();
+        }
+        x.fillStyle = '#fff'; x.beginPath(); x.arc(0, 0, 1.6, 0, 7); x.fill();
+      });
+    },
+    petalSprite: function (col) {                     // 櫻花瓣：頂端有小缺口
+      return this.sprite('petal' + col, 20, function (x, r) {
+        var g = x.createLinearGradient(0, -r, 0, r); g.addColorStop(0, '#FFF3F6'); g.addColorStop(1, col);
+        x.fillStyle = g; x.strokeStyle = 'rgba(214,120,150,.35)'; x.lineWidth = 0.8;
+        x.beginPath(); x.moveTo(0, r * 0.85);
+        x.bezierCurveTo(-r * 0.75, r * 0.3, -r * 0.7, -r * 0.6, -r * 0.22, -r * 0.82);
+        x.lineTo(0, -r * 0.6); x.lineTo(r * 0.22, -r * 0.82);
+        x.bezierCurveTo(r * 0.7, -r * 0.6, r * 0.75, r * 0.3, 0, r * 0.85); x.fill(); x.stroke();
+        x.strokeStyle = 'rgba(230,140,170,.4)'; x.beginPath(); x.moveTo(0, r * 0.7); x.lineTo(0, -r * 0.2); x.stroke();
+      });
+    },
+    leafSprite: function (kind, col) {                // 楓葉（五尖）與圓葉
+      return this.sprite('leaf' + kind + col, 26, function (x, r) {
+        x.fillStyle = col; x.strokeStyle = 'rgba(90,40,20,.45)'; x.lineWidth = 0.9;
+        if (kind === 'maple') {
+          var pts = [[0, -1], [0.22, -0.48], [0.62, -0.62], [0.46, -0.2], [0.95, 0.02], [0.5, 0.2], [0.62, 0.55], [0.12, 0.4], [0, 0.62], [-0.12, 0.4], [-0.62, 0.55], [-0.5, 0.2], [-0.95, 0.02], [-0.46, -0.2], [-0.62, -0.62], [-0.22, -0.48]];
+          x.beginPath(); pts.forEach(function (p, i) { var px = p[0] * r * 0.9, py = p[1] * r * 0.9; if (i) x.lineTo(px, py); else x.moveTo(px, py); }); x.closePath(); x.fill(); x.stroke();
+          x.beginPath(); x.moveTo(0, r * 0.95); x.lineTo(0, -r * 0.6); x.moveTo(0, 0); x.lineTo(r * 0.55, -r * 0.4); x.moveTo(0, 0); x.lineTo(-r * 0.55, -r * 0.4); x.moveTo(0, 0.1 * r); x.lineTo(r * 0.6, r * 0.25); x.moveTo(0, 0.1 * r); x.lineTo(-r * 0.6, r * 0.25); x.stroke();
+        } else {
+          x.beginPath(); x.moveTo(0, -r * 0.9); x.bezierCurveTo(r * 0.6, -r * 0.5, r * 0.55, r * 0.45, 0, r * 0.8); x.bezierCurveTo(-r * 0.55, r * 0.45, -r * 0.6, -r * 0.5, 0, -r * 0.9); x.fill(); x.stroke();
+          x.beginPath(); x.moveTo(0, r * 0.95); x.lineTo(0, -r * 0.75); for (var k = -1; k <= 1; k += 2) { x.moveTo(0, -r * 0.2); x.lineTo(k * r * 0.35, -r * 0.45); x.moveTo(0, r * 0.2); x.lineTo(k * r * 0.35, -r * 0.05); } x.stroke();
+        }
+      });
+    },
+    fluffSprite: function () {                        // 夏天白天：蒲公英絨毛
+      return this.sprite('fluff', 22, function (x, r) {
+        x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 0.7;
+        for (var i = 0; i < 12; i++) { var a = -Math.PI / 2 + (i - 5.5) * 0.24; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a) * r * 0.75, Math.sin(a) * r * 0.75); x.stroke(); }
+        x.strokeStyle = 'rgba(235,225,200,.9)'; x.lineWidth = 1; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, r * 0.7); x.stroke();
+        x.fillStyle = '#B89A6A'; x.beginPath(); x.ellipse(0, r * 0.75, 1.3, 2, 0, 0, 7); x.fill();
+      });
+    },
+    driftBuild: function () {                         // 冬天：畫面下緣與兩側的積雪堆（幾團圓弧疊成，不是一條白線）
+      var W = this.W || 400, H = this.H || 800, out = [];
+      var add = function (cx, cy, w, h) { var n = 3 + (Math.random() * 3 | 0), bumps = []; for (var i = 0; i < n; i++) bumps.push({ dx: (i / (n - 1) - 0.5) * w * 0.8 + rand(-4, 4), r: h * rand(0.6, 1), dy: rand(-2, 3) }); out.push({ x: cx, y: cy, w: w, h: h, b: bumps }); };
+      add(W * 0.04, H * 0.64, 70, 16); add(W * 0.97, H * 0.6, 64, 15); add(W * 0.05, H * 0.82, 86, 20); add(W * 0.95, H * 0.84, 90, 20);
+      add(W * 0.3, H * 0.9, 110, 18); add(W * 0.7, H * 0.89, 100, 17);
+      return out;
+    },
+    driftDraw: function (c) {
+      if (!this.drifts) return;
+      c.save();
+      this.drifts.forEach(function (d) {
+        var L = d.x - d.w / 2, R = d.x + d.w / 2, n = d.b.length, top = [];
+        d.b.forEach(function (b, i) { top.push([L + (i + 0.5) / n * d.w + b.dx * 0.15, d.y - d.h * 0.55 - b.r * 0.35 + b.dy]); });
+        var path = function () {
+          c.beginPath(); c.moveTo(L, d.y + 2);
+          c.quadraticCurveTo(L + 4, top[0][1] + 4, top[0][0], top[0][1]);
+          for (var i = 1; i < n; i++) { var mx = (top[i - 1][0] + top[i][0]) / 2, my = Math.max(top[i - 1][1], top[i][1]) + d.h * 0.18; c.quadraticCurveTo(mx, my, top[i][0], top[i][1]); }
+          c.quadraticCurveTo(R - 4, top[n - 1][1] + 4, R, d.y + 2);
+          c.quadraticCurveTo(d.x, d.y + d.h * 0.35, L, d.y + 2);
+        };
+        var g = c.createLinearGradient(0, d.y - d.h, 0, d.y + d.h * 0.35);
+        g.addColorStop(0, 'rgba(255,255,255,.97)'); g.addColorStop(0.55, 'rgba(246,250,255,.9)'); g.addColorStop(1, 'rgba(225,236,248,0)');
+        path(); c.fillStyle = g; c.fill();
+        c.strokeStyle = 'rgba(175,195,222,.45)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(top[0][0] - 8, top[0][1] + 5);
+        c.quadraticCurveTo(top[0][0] - 2, top[0][1] - 1, top[0][0], top[0][1]);
+        for (var i = 1; i < n; i++) { var mx = (top[i - 1][0] + top[i][0]) / 2, my = Math.max(top[i - 1][1], top[i][1]) + d.h * 0.18; c.quadraticCurveTo(mx, my, top[i][0], top[i][1]); }
+        c.stroke();
+        c.fillStyle = 'rgba(255,255,255,.9)';                   // 高光小點
+        top.forEach(function (p, i) { if (i % 2 === 0) { c.beginPath(); c.ellipse(p[0] - 3, p[1] + 3, 4, 1.6, -0.2, 0, 7); c.fill(); } });
+      });
+      c.restore();
     },
     fxNew: function (anywhere) {
-      var a = this.amb, W = this.W || 400, H = this.H || 800, o = { x: Math.random() * W, y: anywhere ? Math.random() * H : -12, ph: rand(0, 6.28), sp: rand(0.7, 1.3), s: rand(0.7, 1.2) };
-      if (a.season === 'summer') { o.y = anywhere ? rand(H * 0.3, H * 0.9) : rand(H * 0.5, H * 0.9); o.vx = rand(-6, 6); o.vy = rand(-5, 5); }
-      if (a.season === 'autumn') o.col = pick(['#D9792B', '#C2502B', '#E4A23B', '#B5472A']);
+      var a = this.amb, W = this.W || 400, H = this.H || 800, z = Math.random();
+      var o = { x: Math.random() * W, y: anywhere ? Math.random() * H : -14, ph: rand(0, 6.28), sp: rand(0.7, 1.3), z: z, rot: rand(0, 6.28), spin: rand(-1.6, 1.6), flip: rand(0, 6.28), flipSp: rand(1.5, 3.5) };
+      if (a.season === 'winter') { o.kind = Math.random() < 0.32 ? 'flake' : 'dot'; o.v = o.kind === 'flake' ? rand(1, 3) | 0 : 0; o.s = o.kind === 'flake' ? 0.45 + z * 0.55 : 0.8 + z * 2.2; o.fall = 14 + z * 26; o.a = 0.55 + z * 0.45; }
+      else if (a.season === 'spring') { o.col = pick(['#FBC2D4', '#F7B0C6', '#FFD6E2', '#F4A9C0']); o.s = 0.55 + z * 0.6; o.fall = 18 + z * 20; }
+      else if (a.season === 'autumn') { o.kind = Math.random() < 0.55 ? 'maple' : 'oval'; o.col = pick(['#D9792B', '#C2502B', '#E4A23B', '#B5472A', '#C98A2E', '#A8452B']); o.s = 0.5 + z * 0.6; o.fall = 22 + z * 26; }
+      else {
+        o.day = a.period === 'day' || a.period === 'dawn';
+        if (o.day) { o.y = anywhere ? rand(H * 0.1, H) : H + 10; o.vy = -rand(8, 16); o.vx = rand(4, 12); o.s = 0.6 + z * 0.6; }
+        else { o.y = anywhere ? rand(H * 0.3, H * 0.9) : rand(H * 0.5, H * 0.9); o.vx = rand(-6, 6); o.vy = rand(-5, 5); o.blink = rand(1.2, 3.2); o.s = 0.7 + z * 0.6; }
+      }
       return o;
     },
     fxUpdate: function (dt) {
       var a = this.amb, W = this.W, H = this.H;
       if (this.drops) for (var q = 0; q < this.drops.length; q++) {
         var dr = this.drops[q]; dr.y += dr.v * dt; dr.x += dr.v * 0.18 * dt;
-        if (dr.y >= dr.end) { if (this.splash.length < 40) this.splash.push({ x: dr.x, y: dr.end, t: 0 }); this.drops[q] = this.dropNew(false); }
+        if (dr.y >= dr.end) { if (this.splash.length < 40 && dr.a > 0.5) this.splash.push({ x: dr.x, y: dr.end, t: 0, r: dr.w * 4 }); this.drops[q] = this.dropNew(false); }
       }
       if (this.splash) this.splash = this.splash.filter(function (s) { s.t += dt; return s.t < 0.35; });
       for (var i = 0; i < this.fx.length; i++) {
-        var f = this.fx[i]; f.ph += dt * f.sp * 2;
-        if (a.season === 'spring') { f.y += dt * 26 * f.sp; f.x += Math.sin(f.ph) * dt * 22 + dt * 8; }
-        else if (a.season === 'autumn') { f.y += dt * 34 * f.sp; f.x += Math.sin(f.ph * 0.8) * dt * 30; }
-        else if (a.season === 'winter') { f.y += dt * 24 * f.sp; f.x += Math.sin(f.ph * 0.6) * dt * 10; }
+        var f = this.fx[i]; f.ph += dt * f.sp * 2; f.rot += f.spin * dt; f.flip += f.flipSp * dt;
+        if (a.season === 'spring') { f.y += dt * f.fall; f.x += Math.sin(f.ph) * dt * 22 + dt * 10; }
+        else if (a.season === 'autumn') { f.y += dt * f.fall; f.x += Math.sin(f.ph * 0.8) * dt * 34; }
+        else if (a.season === 'winter') { f.y += dt * f.fall; f.x += Math.sin(f.ph * 0.6) * dt * (6 + f.z * 10); }
+        else if (f.day) { f.x += (f.vx + Math.sin(f.ph) * 10) * dt; f.y += (f.vy + Math.cos(f.ph * 0.7) * 6) * dt; if (f.y < -20 || f.x > W + 20) { this.fx[i] = this.fxNew(false); this.fx[i].x = rand(-20, W * 0.7); } continue; }
         else { f.x += (f.vx + Math.sin(f.ph) * 8) * dt; f.y += (f.vy + Math.cos(f.ph * 0.8) * 8) * dt; if (f.y < H * 0.25 || f.y > H * 0.95) f.vy = -f.vy; if (f.x < 0 || f.x > W) f.vx = -f.vx; }
-        if (a.season !== 'summer' && (f.y > H + 14 || f.x > W + 20 || f.x < -20)) { var n = this.fxNew(false); this.fx[i] = n; }
+        if (a.season !== 'summer' && (f.y > H + 14 || f.x > W + 20 || f.x < -20)) this.fx[i] = this.fxNew(false);
       }
     },
     fxDraw: function (c, t) {
-      var a = this.amb;
+      var a = this.amb, self = this;
       if (this.drops && this.drops.length) {
-        c.save(); c.strokeStyle = 'rgba(232,242,252,.72)'; c.lineWidth = 1.6; c.lineCap = 'round'; c.beginPath();
-        this.drops.forEach(function (d) { c.moveTo(d.x, d.y); c.lineTo(d.x - d.len * 0.18, d.y - d.len); }); c.stroke();
+        c.save(); c.lineCap = 'round';
+        this.drops.forEach(function (d) { c.strokeStyle = 'rgba(232,242,252,' + d.a + ')'; c.lineWidth = d.w; c.beginPath(); c.moveTo(d.x, d.y); c.lineTo(d.x - d.len * 0.18, d.y - d.len); c.stroke(); });
         c.strokeStyle = 'rgba(230,242,252,.6)'; c.lineWidth = 1;
-        this.splash.forEach(function (s) { var k = s.t / 0.35; c.globalAlpha = 1 - k; c.beginPath(); c.ellipse(s.x, s.y, 2 + k * 7, 1 + k * 2.2, 0, 0, 7); c.stroke(); });
+        this.splash.forEach(function (s) { var k = s.t / 0.35; c.globalAlpha = 1 - k; c.beginPath(); c.ellipse(s.x, s.y, 2 + k * s.r * 1.6, 1 + k * s.r * 0.5, 0, 0, 7); c.stroke(); });
         c.restore();
       }
       for (var i = 0; i < this.fx.length; i++) {
-        var f = this.fx[i];
-        if (a.season === 'spring') {
-          c.save(); c.translate(f.x, f.y); c.rotate(f.ph); c.fillStyle = 'rgba(255,196,214,.88)';
-          c.beginPath(); c.ellipse(0, 0, 5.2 * f.s, 3 * f.s, 0, 0, 7); c.fill();
-          c.fillStyle = 'rgba(255,224,232,.9)'; c.beginPath(); c.ellipse(-1, -0.6, 2.6 * f.s, 1.4 * f.s, 0, 0, 7); c.fill(); c.restore();
+        var f = this.fx[i], sp, sz, fl;
+        if (a.season === 'winter') {
+          if (f.kind === 'flake') {
+            sp = this.flakeSprite(f.v); sz = 24 * f.s;
+            c.save(); c.globalAlpha = f.a; c.translate(f.x, f.y); c.rotate(f.rot); c.drawImage(sp, -sz / 2, -sz / 2, sz, sz); c.restore();
+          } else {
+            var g = c.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.s * 1.6);
+            g.addColorStop(0, 'rgba(255,255,255,' + f.a + ')'); g.addColorStop(0.55, 'rgba(255,255,255,' + f.a * 0.7 + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
+            c.fillStyle = g; c.beginPath(); c.arc(f.x, f.y, f.s * 1.6, 0, 7); c.fill();
+          }
+        } else if (a.season === 'spring') {
+          sp = this.petalSprite(f.col); sz = 20 * f.s; fl = Math.cos(f.flip);
+          c.save(); c.globalAlpha = 0.92; c.translate(f.x, f.y); c.rotate(f.rot); c.scale(0.25 + 0.75 * Math.abs(fl), 1); c.drawImage(sp, -sz / 2, -sz / 2, sz, sz); c.restore();
         } else if (a.season === 'autumn') {
-          c.save(); c.translate(f.x, f.y); c.rotate(Math.sin(f.ph) * 0.9); c.fillStyle = f.col; c.globalAlpha = 0.92;
-          c.beginPath(); c.moveTo(0, -6 * f.s); c.quadraticCurveTo(5.5 * f.s, -1, 0, 6 * f.s); c.quadraticCurveTo(-5.5 * f.s, -1, 0, -6 * f.s); c.fill();
-          c.strokeStyle = 'rgba(90,40,20,.45)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(0, -5 * f.s); c.lineTo(0, 6.5 * f.s); c.stroke(); c.restore();
-        } else if (a.season === 'winter') {
-          c.fillStyle = 'rgba(255,255,255,' + (0.7 + 0.2 * Math.sin(f.ph)) + ')';
-          c.beginPath(); c.arc(f.x, f.y, 2.2 * f.s, 0, 7); c.fill();
+          sp = this.leafSprite(f.kind, f.col); sz = 26 * f.s; fl = Math.cos(f.flip * 0.7);
+          c.save(); c.globalAlpha = 0.95; c.translate(f.x, f.y); c.rotate(f.rot); c.scale(0.2 + 0.8 * Math.abs(fl), 1); c.drawImage(sp, -sz / 2, -sz / 2, sz, sz); c.restore();
+        } else if (f.day) {
+          sp = this.fluffSprite(); sz = 22 * f.s;
+          c.save(); c.globalAlpha = 0.85; c.translate(f.x, f.y); c.rotate(Math.sin(f.ph) * 0.35); c.drawImage(sp, -sz / 2, -sz / 2, sz, sz); c.restore();
         } else {
-          var glow = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(f.ph * 1.7)), r = (a.period === 'day' ? 2 : 3) * f.s;
-          var g = c.createRadialGradient(f.x, f.y, 0, f.x, f.y, r * 4);
-          var col = a.period === 'day' ? '255,250,215' : '255,240,150';
-          g.addColorStop(0, 'rgba(' + col + ',' + glow * (a.period === 'day' ? 0.5 : 0.95) + ')'); g.addColorStop(1, 'rgba(' + col + ',0)');
-          c.fillStyle = g; c.beginPath(); c.arc(f.x, f.y, r * 4, 0, 7); c.fill();
+          var bl = Math.sin(t * Math.PI * 2 / f.blink + f.ph), glow = bl > 0.2 ? 0.45 + 0.55 * bl : 0.12, r = 2.6 * f.s;
+          var g2 = c.createRadialGradient(f.x, f.y, 0, f.x, f.y, r * 5);
+          g2.addColorStop(0, 'rgba(255,248,170,' + glow + ')'); g2.addColorStop(0.25, 'rgba(230,240,120,' + glow * 0.55 + ')'); g2.addColorStop(1, 'rgba(230,240,120,0)');
+          c.fillStyle = g2; c.beginPath(); c.arc(f.x, f.y, r * 5, 0, 7); c.fill();
+          c.fillStyle = 'rgba(255,255,220,' + Math.min(1, glow + 0.2) + ')'; c.beginPath(); c.arc(f.x, f.y, r * 0.55, 0, 7); c.fill();
         }
       }
     },
@@ -937,6 +1063,7 @@
       this.hearts = this.hearts.filter(function (h) { h.t += dt; h.y -= dt * 46; h.x += Math.sin(h.t * 6 + h.ph) * dt * 18; return h.t < 1.2; });
       this.talkT -= dt;
       this.fxUpdate(dt);
+      this.clumpTick(dt);
       this.ambT -= dt; if (this.ambT <= 0) { this.ambT = 30; this.applyAmbience(); }
       // 漂流木信瓶
       var BT = D.CAMP_EVENTS.bottle;
@@ -953,6 +1080,7 @@
       var c = this.ctx, dpr = this.dpr, self = this;
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       c.clearRect(0, 0, this.W, this.H);
+      this.driftDraw(c);
       this.fireGlow(c, t);
       var pf = { dusk: 'brightness(.92) sepia(.12)', night: 'brightness(.74) saturate(.85) hue-rotate(8deg)' }[this.amb.period] || '';
       this.pets.slice().sort(function (a, b) { return a.y - b.y; }).forEach(function (p) {
@@ -1023,6 +1151,7 @@
         c.restore();
       });
       this.fxDraw(c, t);
+      this.clumpDraw(c);
     },
     drawFallback: function (c, P, s, face) {
       var col = P.fallback.color, r = s * 0.42;
@@ -1561,10 +1690,21 @@
   function layoutField() {
     var wrap = $('#bfWrap'), W = wrap.clientWidth, H = wrap.clientHeight;
     if (!W || !H) return;
+    // 戰場寬度優先鋪滿螢幕（不留兩側模糊）；只要所有部署點都落在上下兩列之間，戰場可以延伸到狀態列與部署列底下
     var ratio = bgRatio[B.BF.bg] || 9 / 16;
-    var w = W, h = W / ratio; if (h > H) { h = H; w = H * ratio; }
-    var f = $('#bfield');
+    var ys = [].concat(B.BF.guardianSpots, B.BF.supportSpots, B.BF.springSpots || []).map(function (s) { return s.y / 100; });
+    var yTop = Math.max(0, Math.min.apply(null, ys) - 0.07), yBot = Math.min(1, Math.max.apply(null, ys) + 0.05);
+    var h0 = Math.min(H, W / ratio), hMax = H / (yBot - yTop);
+    var h = Math.max(h0, Math.min(W / ratio, hMax)), w = h * ratio;
+    var top = H / 2 - (yTop + yBot) / 2 * h;
+    if (h >= H) top = clamp(top, H - h, 0); else top = (H - h) / 2;
+    top = clamp(top, -yTop * h, H - yBot * h);         // 部署點範圍一定在上下兩列之間
+    var f = $('#bfield'), full = w >= W - 1;
     f.style.setProperty('--bf-w', w + 'px'); f.style.setProperty('--bf-h', h + 'px'); f.style.setProperty('--bw', w + 'px');
+    f.style.left = (W - w) / 2 + 'px'; f.style.top = top + 'px';
+    f.classList.toggle('is-full', full);
+    var EC = { battle: ['#AEAE82', '#B8B98B'], battle_ch2: ['#A8AD83', '#AEA07A'], battle_ch3: ['#A2A77D', '#AA9C76'], battle_ch4: ['#5B756B', '#566F64'], battle_ch5: ['#E1DAE9', '#EADEC7'] }[B.BF.bg] || ['#A8AD83', '#AEA07A'];
+    $('#screen-battle').style.setProperty('--bf-edge-t', EC[0]); $('#screen-battle').style.setProperty('--bf-edge-b', EC[1]);
     $('.bf-img', f).style.backgroundImage = 'url("' + D.ASSETS.backgrounds[B.BF.bg] + '")';
     B.W = w; B.H = h;
     B.paths = B.BF.paths.map(function (path) {
@@ -2248,6 +2388,7 @@
   function banner(text, boss) {
     var b = $('#waveBanner'); $('#waveBannerText').textContent = text;
     b.classList.toggle('is-boss', !!boss);
+    b.classList.toggle('is-long', text.length > 10);
     b.classList.remove('is-show'); void b.offsetWidth; b.classList.add('is-show');
   }
 
