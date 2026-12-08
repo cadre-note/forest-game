@@ -364,6 +364,42 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
 }
 @keyframes beam { from { opacity: .6; } to { opacity: 1; } }
 
+
+/* ---------- 營地：四季色調、時段光線、晨霧 ---------- */
+.camp-tone { position: absolute; inset: 0; pointer-events: none; transition: background 1.2s ease; }
+#screen-camp .scene-img.bg-camp, #screen-camp .scene-fallback { transition: filter 1.2s ease; }
+#screen-camp[data-season="spring"] .scene-img.bg-camp, #screen-camp[data-season="spring"] .scene-fallback { filter: hue-rotate(-12deg) saturate(1.08) brightness(1.05); }
+#screen-camp[data-season="summer"] .scene-img.bg-camp, #screen-camp[data-season="summer"] .scene-fallback { filter: saturate(1.18) brightness(.99); }
+#screen-camp[data-season="autumn"] .scene-img.bg-camp, #screen-camp[data-season="autumn"] .scene-fallback { filter: sepia(.62) hue-rotate(-32deg) saturate(1.55) brightness(1.02); }
+#screen-camp[data-season="winter"] .scene-img.bg-camp, #screen-camp[data-season="winter"] .scene-fallback { filter: saturate(.32) brightness(1.1) contrast(.96); }
+#screen-camp[data-season="spring"] .camp-tone-season { background: radial-gradient(ellipse 70% 40% at 20% 0%, rgba(255,205,222,.30), transparent 70%); }
+#screen-camp[data-season="summer"] .camp-tone-season { background: radial-gradient(ellipse 70% 40% at 80% 0%, rgba(255,240,170,.26), transparent 70%); }
+#screen-camp[data-season="autumn"] .camp-tone-season { background: linear-gradient(180deg, rgba(255,170,80,.12), rgba(200,90,40,.12)); }
+#screen-camp[data-season="winter"] .camp-tone-season { background: linear-gradient(180deg, rgba(226,240,255,.36), rgba(196,220,246,.30)); }
+#screen-camp[data-period="dawn"] .camp-tone-period { background: linear-gradient(180deg, rgba(255,214,200,.30), rgba(255,240,222,.12) 55%, transparent); }
+#screen-camp[data-period="dusk"] .camp-tone-period { background: linear-gradient(180deg, rgba(255,150,80,.30), rgba(238,120,92,.20)); }
+#screen-camp[data-period="night"] .camp-tone-period { background: rgba(26,38,92,.58); mix-blend-mode: multiply; }
+.camp-mist { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 1.4s; }
+#screen-camp[data-period="dawn"] .camp-mist { opacity: 1; }
+.camp-mist i { position: absolute; width: 90%; height: 22%; border-radius: 50%; background: radial-gradient(ellipse, rgba(255,255,255,.62), rgba(255,255,255,0) 70%); filter: blur(10px); animation: mistDrift 26s ease-in-out infinite alternate; }
+.camp-mist i:nth-child(1) { left: -20%; top: 38%; }
+.camp-mist i:nth-child(2) { left: 30%; top: 56%; animation-duration: 32s; animation-delay: -9s; }
+.camp-mist i:nth-child(3) { left: -10%; top: 74%; animation-duration: 38s; animation-delay: -17s; opacity: .8; }
+@keyframes mistDrift { from { transform: translateX(-8%); } to { transform: translateX(14%); } }
+@media (prefers-reduced-motion: reduce) { .camp-mist i { animation: none; } }
+
+/* ---------- 精靈好感度 ---------- */
+.bond-card { margin: 8px 0 10px; padding: 8px 12px; border-radius: 14px; background: rgba(255,249,236,.7); border: 2px solid #E6D3AC; }
+.bond-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bond-hearts { letter-spacing: 2px; font-size: 18px; color: #D9CDB6; white-space: nowrap; }
+.bond-hearts .on { color: #E9776B; }
+.bond-txt { font-size: 12px; color: var(--ink-soft); text-align: right; min-width: 0; }
+.bond-sub { font-size: 12px; color: var(--ink-soft); margin: 2px 0 6px; }
+.bond-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.bond-story { font: inherit; font-size: 12px; padding: 3px 10px; border-radius: 12px; border: 2px solid #D8C29C; background: #FFF3D6; color: var(--ink); }
+button.bond-story:active { transform: scale(.95); }
+.bond-story.is-lock { border-style: dashed; background: transparent; color: var(--ink-soft); opacity: .75; }
+
 /* =====================================================================
  * 8. HUD（頂部固定）
  * ===================================================================== */
@@ -496,28 +532,30 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
   animation: hover 3.2s ease-in-out infinite;
   animation-delay: var(--delay, 0s);
 }
-@keyframes hover { 0%,100% { margin-top: 0; } 50% { margin-top: -5px; } }
+@keyframes hover { 0%,100% { margin-top: 0; } 50% { margin-top: -2px; } }
 .hotspot-sign {
   position: relative;
   display: flex; align-items: center; gap: 6px;
-  height: 34px; padding: 0 12px 2px 8px;
-  border-radius: 12px;
+  height: 26px; padding: 0 6px 0 6px; gap: 4px;
+  border-radius: 13px;
   background: repeating-linear-gradient(176deg, rgba(110,70,35,0) 0 7px, rgba(110,70,35,.1) 7px 9px), linear-gradient(180deg, #E3C298, #C49466);
-  border: 2.5px solid var(--wood-dd);
-  box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 4px 0 var(--wood-dd), 0 8px 12px rgba(40,25,10,.3);
-  color: #FFF8EA; font-size: 14px; font-weight: 800; white-space: nowrap;
+  border: 2px solid var(--wood-dd);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.45), 0 2px 0 var(--wood-dd), 0 4px 8px rgba(40,25,10,.22);
+  color: #FFF8EA; font-size: 12.5px; font-weight: 800; white-space: nowrap;
   text-shadow: 0 1.5px 0 var(--wood-dd), 0 -1px 0 var(--wood-dd), 1px 0 0 var(--wood-dd), -1px 0 0 var(--wood-dd);
   transition: transform .3s var(--spring);
 }
-.hotspot-sign .ico { font-size: 22px; }
+.hotspot-sign .ico { font-size: 16px; }
 .hotspot-sign .lv {
-  font-size: 11px; padding: 1px 6px; border-radius: 8px;
+  font-size: 10px; padding: 0 5px; border-radius: 7px; line-height: 15px;
   background: var(--sage-d); border: 1.5px solid var(--sage-dd); text-shadow: 0 1px 0 var(--sage-dd);
 }
 .hotspot-post { width: 6px; height: 18px; background: linear-gradient(90deg, #8B6440, #6B4A2F); border-radius: 0 0 3px 3px; }
 .hotspot-shadow { width: 34px; height: 8px; border-radius: 50%; background: rgba(50,60,30,.25); margin-top: -2px; }
 .hotspot:active .hotspot-sign { transform: scale(.9) translateY(3px); }
-.hotspot.dot-host::after { top: -8px; right: -8px; }
+.hotspot.dot-host::after { top: -6px; right: -6px; }
+.hotspot-area { position: absolute; z-index: 1; left: var(--x); top: var(--y); width: var(--w); height: var(--h); background: none; border: 0; padding: 0; pointer-events: auto; -webkit-tap-highlight-color: transparent; border-radius: 30%; }
+.hotspot-area:active { background: radial-gradient(closest-side, rgba(255,246,214,.35), transparent); }
 
 /* 營地浮動小泡泡（今日步數），小巧不遮場景 */
 .camp-float {
@@ -624,6 +662,16 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
 .chapter-stars { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 16px; background: rgba(75,55,35,.6); color: #FFF7E4; font-size: 14px; }
 .chapter-stars .ico { font-size: 18px; color: #F2C14E; }
 
+
+
+/* 季節精靈進度 */
+.season-card { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 10px; border-radius: 16px; background: #FFF6DE; border: 2px solid #EAD29A; }
+.season-card .art { width: 46px; height: 46px; flex: none; }
+.season-card .season-info { flex: 1; min-width: 0; }
+.season-card .season-name { font-size: 13px; font-weight: 800; color: var(--ink); margin-bottom: 3px; }
+.season-card .bar { position: relative; height: 16px; border-radius: 8px; overflow: hidden; background: #E8D7B5; }
+.season-card .bar-fill { position: absolute; inset: 0 auto 0 0; width: var(--pct, 0%); background: linear-gradient(180deg, #F2D68A, #E0B866); }
+.season-card .bar-text { position: relative; display: block; text-align: center; font-size: 11px; line-height: 16px; color: var(--ink); }
 
 /* 通用小卡：睡前提示、每週回顧 */
 .note-body { text-align: center; font-size: 15px; line-height: 1.7; margin: 6px 0 2px; }
@@ -844,11 +892,19 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
 .lives { display: flex; gap: 2px; padding: 4px 8px; border-radius: 16px; background: rgba(60,45,30,.55); }
 .lives .ico { font-size: 20px; color: #F08B7E; filter: drop-shadow(0 1.5px 0 rgba(0,0,0,.25)); transition: transform .3s var(--spring), color .3s; }
 .lives .ico.is-lost { color: rgba(255,255,255,.25); transform: scale(.8); }
-.wave-pill { padding: 5px 12px; border-radius: 16px; background: rgba(60,45,30,.55); color: #FFF7E4; font-size: 14px; }
+.wave-pill { white-space: nowrap; flex: none; padding: 5px 12px; border-radius: 16px; background: rgba(60,45,30,.55); color: #FFF7E4; font-size: 14px; }
 .wave-pill b { color: var(--honey); }
 .battle-top .hud-spacer { flex: 1; }
 .battle-top .btn-round { width: 42px; height: 42px; }
 .speed-label { font-size: 15px; font-weight: 900; }
+@media (max-width: 380px) {
+  .battle-top { gap: 5px; padding-left: 8px; padding-right: 8px; }
+  .battle-top .btn-round { width: 38px; height: 38px; }
+  .lives { padding: 4px 6px; gap: 0; }
+  .lives .ico { font-size: 17px; }
+  .wave-pill { padding: 5px 9px; font-size: 13px; }
+  .battle-top .btn-auto { min-width: 50px; height: 38px; font-size: 13px; padding: 0 8px 2px; }
+}
 
 .bf-wrap { /* 戰場可用區域：上方狀態列與下方部署列之間 */
   position: absolute; left: 0; right: 0;
@@ -859,9 +915,13 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
   --bw: 390px;
   position: relative;
   width: var(--bf-w, 100%); height: var(--bf-h, 100%);
-  border-radius: 20px; overflow: hidden;
-  box-shadow: 0 0 0 3px rgba(255,248,230,.5), 0 10px 26px rgba(30,40,20,.35);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(180deg, transparent, #000 3%, #000 97%, transparent);
+  -webkit-mask-composite: source-in;
+          mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(180deg, transparent, #000 3%, #000 97%, transparent);
+          mask-composite: intersect;
 }
+#screen-battle > .scene > .scene-img { filter: blur(14px) brightness(.82) saturate(.9); transform: scale(1.12); }
 .bf-fallback, .bf-img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .bf-img { background: url("./assets/bg_battle.png") center / 100% 100% no-repeat; }
 .bf-spots, .bf-units, .bf-fx { position: absolute; inset: 0; }
@@ -872,15 +932,15 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
 /* 部署點：守護＝路徑轉角圓圈；遠程／療癒＝兩側草地方塊 */
 .bf-spot {
   position: absolute; transform: translate(-50%, -50%);
-  border: 3px dashed rgba(255,250,232,.8);
-  background: rgba(255,246,214,.12);
-  opacity: .38;
+  border: 2px dashed rgba(255,250,232,.7);
+  background: rgba(255,246,214,.08);
+  opacity: 0;                     /* 平時隱藏，點精靈卡準備部署時才亮起 */
   transition: opacity .25s, transform .3s var(--spring), background .2s;
 }
 .bf-spot.is-guard { width: calc(var(--bw) * .16); height: calc(var(--bw) * .16); border-radius: 50%; }
-.bf-spot.is-support { width: calc(var(--bw) * .22); height: calc(var(--bw) * .22); border-radius: 22%; }
+.bf-spot.is-support { width: calc(var(--bw) * .19); height: calc(var(--bw) * .19); border-radius: 50%; }
 .bf-spot.is-used { opacity: 0; pointer-events: none; }
-.bf.is-placing .bf-spot { opacity: .15; }
+.bf.is-placing .bf-spot { opacity: .2; }
 .bf.is-placing .bf-spot.is-avail { opacity: 1; border-style: solid; background: rgba(255,246,214,.38); box-shadow: 0 0 14px rgba(255,240,190,.9); animation: spotPulse 1s ease-in-out infinite; }
 @keyframes spotPulse { 0%,100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.08); } }
 .bf-range { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: 2.5px solid rgba(240,203,122,.9); background: rgba(240,203,122,.16); pointer-events: none; animation: rangeIn .3s var(--spring); }
@@ -1072,7 +1132,7 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
 .deploy-card.is-deployed { opacity: .45; }
 .deploy-card.is-selected { transform: translateY(-12px) scale(1.06); box-shadow: 0 4px 0 rgba(40,25,10,.55), 0 0 0 4px rgba(255,236,160,.9), 0 0 18px rgba(255,236,160,.9); }
 .deploy-card:active { transform: scale(.94); }
-.dock-hint { position: absolute; z-index: 21; left: 0; right: 0; bottom: calc(var(--safe-b) + 112px); text-align: center; font-size: 13px; color: #FFF7E4; text-shadow: 0 1.5px 0 rgba(0,0,0,.45); pointer-events: none; }
+.dock-hint { position: absolute; z-index: 21; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + 112px); max-width: calc(100% - 32px); width: max-content; text-align: center; font-size: 12.5px; line-height: 1.35; padding: 4px 12px; border-radius: 12px; background: rgba(52,40,26,.68); color: #FFF7E4; pointer-events: none; }
 
 /* ---------- 11-2 森林奇遇步道 ---------- */
 #screen-trail { background: #A9C291; }
@@ -1719,6 +1779,9 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
         </svg>
         <div class="scene-img bg-camp"></div>
         <div class="sunbeam"></div>
+        <div class="camp-tone camp-tone-season"></div>
+        <div class="camp-tone camp-tone-period"></div>
+        <div class="camp-mist" aria-hidden="true"><i></i><i></i><i></i></div>
       </div>
 
       <!-- 營地畫布：精靈散步（game.js 繪製） -->
@@ -1740,15 +1803,12 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
       <div class="camp-hotspots">
         <button class="hotspot dot-host" id="hsNest" data-building="nest" data-dot="nest" style="--x:20%;--y:52%;--delay:-.4s">
           <span class="hotspot-sign"><svg class="ico"><use href="#i-nest"/></svg>孵化巢<span class="lv" id="lvNest">Lv.1</span></span>
-          <span class="hotspot-post"></span><span class="hotspot-shadow"></span>
         </button>
         <button class="hotspot dot-host" id="hsCampfire" data-building="campfire" data-dot="campfire" style="--x:50%;--y:63%;--delay:-1.2s">
           <span class="hotspot-sign"><svg class="ico"><use href="#i-campfire"/></svg>營火<span class="lv" id="lvCampfire">Lv.1</span></span>
-          <span class="hotspot-post"></span><span class="hotspot-shadow"></span>
         </button>
         <button class="hotspot dot-host" id="hsWorkshop" data-building="workshop" data-dot="workshop" style="--x:78%;--y:50%;--delay:-2s">
           <span class="hotspot-sign"><svg class="ico"><use href="#i-anvil"/></svg>工坊<span class="lv" id="lvWorkshop">Lv.1</span></span>
-          <span class="hotspot-post"></span><span class="hotspot-shadow"></span>
         </button>
       </div>
 
@@ -1992,6 +2052,14 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
           </div>
           <div class="t-small t-soft" style="text-align:center;margin-top:4px">今日已記錄 <span class="t-num" id="stepTodayTotal">0</span> 步<br><span id="stepRuleText">8,000 步內全額，之後減半，12,000 步封頂</span></div>
           <div style="text-align:center;margin-top:6px"><button class="btn btn-cream btn-sm" id="btnWeekReview">看看上週的散步</button></div>
+          <div class="season-card" id="seasonCard">
+            <div class="art" id="seasonArt"></div>
+            <div class="season-info">
+              <div class="season-name" id="seasonName">冬季夥伴</div>
+              <div class="bar"><div class="bar-fill"></div><span class="bar-text" id="seasonText">0 / 120,000</span></div>
+            </div>
+            <button class="btn btn-honey btn-sm" id="btnSeasonClaim" disabled>領取</button>
+          </div>
         </div>
         <div class="modal-foot">
           <button class="btn btn-sage btn-lg" id="btnStepConfirm"><svg class="ico"><use href="#i-dew"/></svg>存入露水</button>
@@ -2250,6 +2318,7 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
               <span class="lv-num t-outline">Lv.<span class="t-num" id="petLv">1</span></span>
               <div class="bar is-dew" id="petExpBar" style="--pct:0%"><i></i><span class="t-num" id="petExpText">0 / 80</span></div>
             </div>
+            <div class="bond-card" id="petBond"></div>
             <div class="feed-row">
               <button class="btn btn-dew btn-sm" data-feed="1"><svg class="ico"><use href="#i-dew"/></svg>餵 1</button>
               <button class="btn btn-dew btn-sm" data-feed="10"><svg class="ico"><use href="#i-dew"/></svg>餵 10</button>
