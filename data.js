@@ -17,7 +17,7 @@
   const META = {
     title: '晨露森旅',
     dataVersion: '2.0.0',
-    build: '第 4 版・12/08',          // 畫面上顯示的版本，用來確認手機是否已更新
+    build: '第 6 版・12/08',          // 畫面上顯示的版本，用來確認手機是否已更新
     saveKey: 'morningdew_save_v1',   // localStorage key；改結構時升版並在 game.js 做遷移
     dailyResetHour: 4                // 每日任務／每日步數於本地時間 04:00 重置（避開 23:00 前後仍在玩的時段）
   };
@@ -2161,7 +2161,7 @@
       ]
     },
     // 下班收成籃：離線超過 1 小時，營火旁出現籃子，一鍵領取離線露水與素材
-    basket: { minOfflineHours: 1, pos: { x: 64, y: 42 }, hoursPerMat: 2, maxMats: 6 },
+    basket: { minOfflineHours: 1, pos: { x: 40, y: 55 }, hoursPerMat: 2, maxMats: 6 },
     zen: { hint: '點一下畫面回到營地' }
   };
 

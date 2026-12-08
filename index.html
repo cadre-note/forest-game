@@ -326,6 +326,10 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
 .scene-img { background-position: center bottom; background-size: cover; background-repeat: no-repeat; }
 .scene-img.bg-camp   { background-image: url("./assets/bg_camp.png"); }
 .scene-img.bg-map    { background-image: url("./assets/bg_map.png"); background-position: center; }
+.scene-img.bg-map.map-blur { display: none; filter: blur(14px) brightness(.9); transform: scale(1.1); }
+#screen-adventure.map-shrunk .scene-img.bg-map.map-blur { display: block; }
+#screen-adventure .scene-img.bg-map:not(.map-blur) { background-repeat: no-repeat; }
+#screen-adventure.map-shrunk .scene-img.bg-map:not(.map-blur) { -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(180deg, transparent, #000 4%, #000 96%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(180deg, transparent, #000 4%, #000 96%, transparent); mask-composite: intersect; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 .scene-img.bg-battle { background-image: url("./assets/bg_battle.png"); background-position: center; }
 
 /* 戰場後備：草地條紋＋邊緣樹影 */
@@ -369,14 +373,16 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
 /* ---------- 營地：四季色調、時段光線、晨霧 ---------- */
 .camp-tone { position: absolute; inset: 0; pointer-events: none; transition: background 1.2s ease; }
 #screen-camp .scene-img.bg-camp, #screen-camp .scene-fallback { transition: filter 1.2s ease; }
-#screen-camp[data-season="spring"] .scene-img.bg-camp, #screen-camp[data-season="spring"] .scene-fallback { filter: hue-rotate(-12deg) saturate(1.08) brightness(1.05); }
-#screen-camp[data-season="summer"] .scene-img.bg-camp, #screen-camp[data-season="summer"] .scene-fallback { filter: saturate(1.18) brightness(.99); }
-#screen-camp[data-season="autumn"] .scene-img.bg-camp, #screen-camp[data-season="autumn"] .scene-fallback { filter: sepia(.62) hue-rotate(-32deg) saturate(1.55) brightness(1.02); }
-#screen-camp[data-season="winter"] .scene-img.bg-camp, #screen-camp[data-season="winter"] .scene-fallback { filter: saturate(.32) brightness(1.1) contrast(.96); }
-#screen-camp[data-season="spring"] .camp-tone-season { background: radial-gradient(ellipse 70% 40% at 20% 0%, rgba(255,205,222,.30), transparent 70%); }
-#screen-camp[data-season="summer"] .camp-tone-season { background: radial-gradient(ellipse 70% 40% at 80% 0%, rgba(255,240,170,.26), transparent 70%); }
-#screen-camp[data-season="autumn"] .camp-tone-season { background: linear-gradient(180deg, rgba(255,170,80,.12), rgba(200,90,40,.12)); }
-#screen-camp[data-season="winter"] .camp-tone-season { background: linear-gradient(180deg, rgba(226,240,255,.36), rgba(196,220,246,.30)); }
+#screen-camp[data-season="spring"] .scene-img.bg-camp, #screen-camp[data-season="spring"] .scene-fallback { filter: hue-rotate(-6deg) saturate(1.05) brightness(1.03); }
+#screen-camp[data-season="summer"] .scene-img.bg-camp, #screen-camp[data-season="summer"] .scene-fallback { filter: saturate(1.1); }
+#screen-camp[data-season="autumn"] .scene-img.bg-camp, #screen-camp[data-season="autumn"] .scene-fallback { filter: sepia(.32) hue-rotate(-16deg) saturate(1.22); }
+#screen-camp[data-season="winter"] .scene-img.bg-camp, #screen-camp[data-season="winter"] .scene-fallback { filter: saturate(.68) brightness(1.06) contrast(.97); }
+.camp-grade { position: absolute; inset: 0; z-index: 2; pointer-events: none; transition: background 1.2s ease; }
+#screen-camp[data-season="spring"] .camp-grade { background: radial-gradient(ellipse 80% 45% at 20% 0%, rgba(255,205,222,.26), transparent 70%); }
+#screen-camp[data-season="summer"] .camp-grade { background: radial-gradient(ellipse 70% 40% at 80% 0%, rgba(255,240,170,.26), transparent 70%); }
+#screen-camp[data-season="autumn"] .camp-grade { background: linear-gradient(180deg, rgba(255,170,80,.14), rgba(214,110,50,.10)); }
+#screen-camp[data-season="winter"] .camp-grade { background: linear-gradient(180deg, rgba(232,242,255,.30), rgba(226,236,248,.14) 60%, rgba(255,250,240,.06)); }
+#screen-camp[data-season="winter"] .hotspot-sign::after, #screen-camp[data-season="winter"] .zen-btn::after { content: ""; position: absolute; left: 8px; right: 10px; top: -5px; height: 8px; border-radius: 8px 8px 4px 4px; background: linear-gradient(180deg, #FFFFFF, #E8F0F8); box-shadow: 0 1px 2px rgba(80,100,120,.25); pointer-events: none; }
 #screen-camp[data-period="dawn"] .camp-tone-period { background: linear-gradient(180deg, rgba(255,214,200,.30), rgba(255,240,222,.12) 55%, transparent); }
 #screen-camp[data-period="dusk"] .camp-tone-period { background: linear-gradient(180deg, rgba(255,150,80,.30), rgba(238,120,92,.20)); }
 #screen-camp[data-period="night"] .camp-tone-period { background: rgba(26,38,92,.58); mix-blend-mode: multiply; }
@@ -429,7 +435,9 @@ button.bond-story:active { transform: scale(.95); }
   width: 40px; height: 40px; font-size: 40px;
   filter: drop-shadow(0 2px 0 rgba(40,25,10,.4));
 }
-.hud-pill .pill-val { flex: 1; text-align: center; text-shadow: 0 1.5px 0 rgba(0,0,0,.35); }
+.hud-pill .pill-val { flex: 1; text-align: center; white-space: nowrap; text-shadow: 0 1.5px 0 rgba(0,0,0,.35); }
+.hud-pill { flex: none; }
+@media (max-width: 400px) { .hud { gap: 6px; padding-left: 10px; padding-right: 10px; } .hud-pill { min-width: 84px; padding: 0 30px 0 30px; font-size: 14.5px; } .hud-pill .pill-ico { width: 36px; height: 36px; font-size: 36px; left: -6px; } .hud .btn-round { width: 38px; height: 38px; } }
 .hud-pill .pill-plus {
   position: absolute; right: 2px; top: 50%; transform: translateY(-50%);
   width: 26px; height: 26px; border-radius: 50%;
@@ -555,6 +563,7 @@ button.bond-story:active { transform: scale(.95); }
 .hotspot-shadow { width: 34px; height: 8px; border-radius: 50%; background: rgba(50,60,30,.25); margin-top: -2px; }
 .hotspot:active .hotspot-sign { transform: scale(.9) translateY(3px); }
 .hotspot.dot-host::after { top: -6px; right: -6px; }
+.hotspot::before { content: ""; position: absolute; inset: -9px -4px; }
 .hotspot-area { position: absolute; z-index: 1; left: var(--x); top: var(--y); width: var(--w); height: var(--h); background: none; border: 0; padding: 0; pointer-events: auto; -webkit-tap-highlight-color: transparent; border-radius: 30%; }
 .hotspot-area:active { background: radial-gradient(closest-side, rgba(255,246,214,.35), transparent); }
 
@@ -1088,6 +1097,7 @@ button.bond-story:active { transform: scale(.95); }
   animation: popUp .3s var(--spring);
 }
 @keyframes popUp { from { opacity: 0; scale: .6; } to { opacity: 1; scale: 1; } }
+.unit-actions .chip { white-space: nowrap; }
 .unit-actions .btn { min-height: 36px; padding: 0 12px 2px; font-size: 13px; }
 
 /* 底部部署列 */
@@ -1112,10 +1122,11 @@ button.bond-story:active { transform: scale(.95); }
 .energy-orb::before { content: ""; position: absolute; left: 18%; top: 10%; width: 36%; height: 22%; border-radius: 50%; background: rgba(255,255,255,.55); filter: blur(1px); }
 .energy-orb b { position: relative; font-size: 26px; color: #FFF; text-shadow: 0 2px 0 var(--dew-dd), 1.5px 0 0 var(--dew-dd), -1.5px 0 0 var(--dew-dd), 0 -1.5px 0 var(--dew-dd); }
 .energy-orb small { position: absolute; bottom: 9px; font-size: 10px; color: #E8F4F8; }
-.deploy-bar { flex: 1; display: flex; gap: 8px; overflow-x: auto; padding: 14px 2px 4px; }
+.deploy-bar { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; padding: 14px 2px 4px; }
+@media (max-width: 380px) { .deploy-dock { gap: 8px; padding-left: 8px; padding-right: 8px; } .energy-orb { width: 64px; height: 64px; } .energy-orb b { font-size: 22px; } .energy-orb small { bottom: 6px; } .deploy-bar { gap: 6px; } }
 .deploy-card {
   --el: var(--el-grass); --cd: 0;
-  position: relative; flex: none;
+  position: relative; flex: 0 1 62px; min-width: 50px;
   width: 62px; height: 78px; border-radius: 16px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--el) 30%, #FFF8EA), color-mix(in srgb, var(--el) 70%, #E3D2AF));
   border: 3px solid #F2E2C2;
@@ -1148,7 +1159,7 @@ button.bond-story:active { transform: scale(.95); }
 .deploy-card.is-deployed { opacity: .45; }
 .deploy-card.is-selected { transform: translateY(-12px) scale(1.06); box-shadow: 0 4px 0 rgba(40,25,10,.55), 0 0 0 4px rgba(255,236,160,.9), 0 0 18px rgba(255,236,160,.9); }
 .deploy-card:active { transform: scale(.94); }
-.dock-hint { position: absolute; z-index: 21; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + 112px); max-width: calc(100% - 32px); width: max-content; text-align: center; font-size: 12.5px; line-height: 1.35; padding: 4px 12px; border-radius: 12px; background: rgba(52,40,26,.68); color: #FFF7E4; pointer-events: none; }
+.dock-hint { position: absolute; z-index: 21; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + 122px); max-width: calc(100% - 32px); width: max-content; text-align: center; font-size: 12.5px; line-height: 1.35; padding: 4px 12px; border-radius: 12px; background: rgba(52,40,26,.68); color: #FFF7E4; pointer-events: none; }
 
 /* ---------- 11-2 森林奇遇步道 ---------- */
 #screen-trail { background: #A9C291; }
@@ -1161,29 +1172,33 @@ button.bond-story:active { transform: scale(.95); }
 .trail-lines path.is-walked { stroke: #F2C14E; stroke-dasharray: none; stroke-width: 5; }
 .trail-node {
   position: absolute; transform: translate(-50%, -50%);
-  width: 64px; height: 64px; border-radius: 50%;
+  width: var(--tn, 64px); height: var(--tn, 64px); border-radius: 50%;
   display: grid; place-items: center;
   background: radial-gradient(circle at 40% 35%, #FFFBF0, #EBDCBD);
   border: 3px solid var(--wood-dd);
   box-shadow: inset 0 3px 0 rgba(255,255,255,.6), 0 5px 0 #7A5636, 0 10px 14px rgba(40,25,10,.3);
   transition: transform .3s var(--spring), opacity .3s, filter .3s;
 }
-.trail-node .art, .trail-node .ico { width: 70%; height: 70%; font-size: 36px; }
-.trail-node .tn-q { font-size: 28px; font-weight: 900; color: var(--wood-d); }
-.trail-node .tn-label { position: absolute; top: 100%; margin-top: 4px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; padding: 1px 8px; border-radius: 9px; background: rgba(75,55,35,.7); color: #FFF8EA; }
+.trail-node .art, .trail-node .ico { width: 70%; height: 70%; font-size: calc(var(--tn, 64px) * .56); }
+.trail-node .tn-q { font-size: calc(var(--tn, 64px) * .44); font-weight: 900; color: var(--wood-d); }
+.trail-node .tn-label { position: absolute; top: 100%; margin-top: 4px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 10.5px; line-height: 14px; padding: 0 7px; margin-top: 2px; border-radius: 8px; background: rgba(75,55,35,.7); color: #FFF8EA; z-index: 2; }
 .trail-node.is-next { animation: nodeBob 1.3s ease-in-out infinite; border-color: var(--honey-dd); box-shadow: inset 0 3px 0 rgba(255,255,255,.6), 0 5px 0 var(--honey-dd), 0 0 0 6px rgba(255,236,160,.5), 0 0 22px rgba(255,220,120,.9); }
 .trail-node.is-next:active { transform: translate(-50%, -50%) scale(.9); }
 .trail-node.is-locked { filter: grayscale(.6) brightness(.9); opacity: .7; }
-.trail-node.is-skipped { opacity: .25; filter: grayscale(1); }
+.trail-node.is-skipped { opacity: .18; filter: grayscale(1); }
+.trail-node.is-skipped .tn-label { display: none; }
 .trail-node.is-done { background: radial-gradient(circle at 40% 35%, #F3F8EA, #CDE0B5); border-color: var(--sage-dd); box-shadow: inset 0 3px 0 rgba(255,255,255,.6), 0 5px 0 var(--sage-dd); }
-.trail-node.is-start, .trail-node.is-final { width: 74px; height: 74px; }
-.trail-walker { position: absolute; width: 58px; height: 58px; transform: translate(-50%, -85%); transition: left .6s var(--soft), top .6s var(--soft); pointer-events: none; z-index: 4; }
+.trail-node.is-start, .trail-node.is-final { width: calc(var(--tn, 64px) * 1.12); height: calc(var(--tn, 64px) * 1.12); }
+.trail-walker { position: absolute; width: calc(var(--tn, 64px) * .9); height: calc(var(--tn, 64px) * .9); transform: translate(-50%, -85%); transition: left .6s var(--soft), top .6s var(--soft); pointer-events: none; z-index: 4; }
 .trail-walker .art { width: 100%; height: 100%; animation: walk .5s ease-in-out infinite; }
 .trail-foot { position: absolute; left: 12px; right: 12px; bottom: calc(var(--safe-b) + 14px); display: flex; gap: 8px; align-items: center; }
 .trail-loot { flex: 1; display: flex; gap: 6px; overflow-x: auto; padding: 6px 8px; border-radius: 18px; background: rgba(255,249,236,.9); border: 2px solid #E0CDA8; min-height: 56px; align-items: center; }
 .trail-loot .reward-chip { width: 50px; height: 50px; font-size: 11px; flex: none; }
 .trail-loot .reward-chip .ico, .trail-loot .reward-chip .art { width: 24px; height: 24px; font-size: 24px; }
-.trail-event-art { width: 120px; height: 120px; margin: 0 auto 6px; }
+.trail-event-art { width: 120px; height: 120px; margin: 0 auto 6px; color: var(--honey); }
+.trail-options .btn { flex-direction: column; gap: 1px; height: auto; min-height: 52px; padding: 8px 14px 10px; white-space: normal; text-align: center; line-height: 1.25; max-width: 100%; }
+.trail-options .btn b { font-size: 16px; }
+.trail-options .btn .sub { font-size: 12.5px; }
 .trail-event-art.is-shake { animation: chestShake .12s linear 8; }
 @keyframes chestShake { 0% { transform: rotate(-5deg); } 100% { transform: rotate(5deg); } }
 .trail-options { display: grid; gap: 8px; margin-top: 8px; }
@@ -1193,8 +1208,8 @@ button.bond-story:active { transform: scale(.95); }
  * ===================================================================== */
 .modal-wrap {
   position: absolute; inset: 0; z-index: 100;
-  display: grid; place-items: center;
-  padding: calc(var(--safe-t) + 16px) 16px calc(var(--safe-b) + 16px);
+  display: grid; place-items: center; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr);
+  padding: calc(var(--safe-t) + 22px) 16px calc(var(--safe-b) + 16px);
   visibility: hidden; pointer-events: none;
 }
 .modal-wrap.is-open { visibility: visible; pointer-events: auto; }
@@ -1282,6 +1297,7 @@ button.bond-story:active { transform: scale(.95); }
 }
 .reward-chip .ico, .reward-chip .art { width: 34px; height: 34px; font-size: 34px; }
 .reward-chip .art.is-fallback { font-size: 18px; }
+#stageRewards { padding-top: 8px; }
 .reward-chip .rc-tag { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); font-size: 10px; padding: 0 6px; border-radius: 8px; background: var(--honey-d); color: #fff; white-space: nowrap; }
 @keyframes rewardPop { from { opacity: 0; transform: scale(.4) translateY(10px); } to { opacity: 1; transform: none; } }
 
@@ -1505,7 +1521,7 @@ button.bond-story:active { transform: scale(.95); }
 .speech.is-gift { border-color: var(--honey-d); background: #FFF8E3; }
 
 /* ---- Toast ---- */
-.toast-layer { position: absolute; z-index: 200; left: 0; right: 0; top: calc(var(--hud-h) + 10px); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.toast-layer { position: absolute; z-index: 200; left: 0; right: 0; top: calc(var(--hud-h) + 76px); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 .toast {
   padding: 9px 18px 10px; border-radius: 20px; font-size: 14px; color: #FFF8EA;
   background: rgba(75,58,40,.92); border: 2px solid rgba(255,240,210,.8);
@@ -1795,13 +1811,13 @@ button.bond-story:active { transform: scale(.95); }
         </svg>
         <div class="scene-img bg-camp"></div>
         <div class="sunbeam"></div>
-        <div class="camp-tone camp-tone-season"></div>
         <div class="camp-tone camp-tone-period"></div>
         <div class="camp-mist" aria-hidden="true"><i></i><i></i><i></i></div>
       </div>
 
       <!-- 營地畫布：精靈散步（game.js 繪製） -->
       <canvas id="campCanvas"></canvas>
+      <div class="camp-grade" aria-hidden="true"></div>
       <div class="camp-pets" id="campPets"></div>
 
       <!-- 環境光粒 -->
@@ -1867,6 +1883,7 @@ button.bond-story:active { transform: scale(.95); }
           <g transform="translate(370 820)" opacity=".7"><circle r="26" fill="none" stroke="#A98B62" stroke-width="2.5"/><path d="M0-22 5 0 0 22-5 0Z" fill="#C97A72"/><path d="M0 0 5 0 0 22-5 0Z" fill="#A98B62"/><text y="-30" text-anchor="middle" font-size="12" fill="#8B6F4A" font-weight="800">N</text></g>
           <rect width="430" height="932" fill="none" stroke="#B49B70" stroke-width="10" opacity=".35"/>
         </svg>
+        <div class="scene-img bg-map map-blur"></div>
         <div class="scene-img bg-map"></div>
       </div>
 
@@ -2682,7 +2699,7 @@ button.bond-story:active { transform: scale(.95); }
   window.UI = UI;
 })();
 </script>
-<script src="data.js?v=4"></script>
-<script src="game.js?v=4"></script>
+<script src="data.js?v=6"></script>
+<script src="game.js?v=6"></script>
 </body>
 </html>
