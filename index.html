@@ -369,14 +369,16 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
 /* ---------- 營地：四季色調、時段光線、晨霧 ---------- */
 .camp-tone { position: absolute; inset: 0; pointer-events: none; transition: background 1.2s ease; }
 #screen-camp .scene-img.bg-camp, #screen-camp .scene-fallback { transition: filter 1.2s ease; }
-#screen-camp[data-season="spring"] .scene-img.bg-camp, #screen-camp[data-season="spring"] .scene-fallback { filter: hue-rotate(-12deg) saturate(1.08) brightness(1.05); }
-#screen-camp[data-season="summer"] .scene-img.bg-camp, #screen-camp[data-season="summer"] .scene-fallback { filter: saturate(1.18) brightness(.99); }
-#screen-camp[data-season="autumn"] .scene-img.bg-camp, #screen-camp[data-season="autumn"] .scene-fallback { filter: sepia(.62) hue-rotate(-32deg) saturate(1.55) brightness(1.02); }
-#screen-camp[data-season="winter"] .scene-img.bg-camp, #screen-camp[data-season="winter"] .scene-fallback { filter: saturate(.32) brightness(1.1) contrast(.96); }
-#screen-camp[data-season="spring"] .camp-tone-season { background: radial-gradient(ellipse 70% 40% at 20% 0%, rgba(255,205,222,.30), transparent 70%); }
-#screen-camp[data-season="summer"] .camp-tone-season { background: radial-gradient(ellipse 70% 40% at 80% 0%, rgba(255,240,170,.26), transparent 70%); }
-#screen-camp[data-season="autumn"] .camp-tone-season { background: linear-gradient(180deg, rgba(255,170,80,.12), rgba(200,90,40,.12)); }
-#screen-camp[data-season="winter"] .camp-tone-season { background: linear-gradient(180deg, rgba(226,240,255,.36), rgba(196,220,246,.30)); }
+#screen-camp[data-season="spring"] .scene-img.bg-camp, #screen-camp[data-season="spring"] .scene-fallback { filter: hue-rotate(-6deg) saturate(1.05) brightness(1.03); }
+#screen-camp[data-season="summer"] .scene-img.bg-camp, #screen-camp[data-season="summer"] .scene-fallback { filter: saturate(1.1); }
+#screen-camp[data-season="autumn"] .scene-img.bg-camp, #screen-camp[data-season="autumn"] .scene-fallback { filter: sepia(.32) hue-rotate(-16deg) saturate(1.22); }
+#screen-camp[data-season="winter"] .scene-img.bg-camp, #screen-camp[data-season="winter"] .scene-fallback { filter: saturate(.68) brightness(1.06) contrast(.97); }
+.camp-grade { position: absolute; inset: 0; z-index: 2; pointer-events: none; transition: background 1.2s ease; }
+#screen-camp[data-season="spring"] .camp-grade { background: radial-gradient(ellipse 80% 45% at 20% 0%, rgba(255,205,222,.26), transparent 70%); }
+#screen-camp[data-season="summer"] .camp-grade { background: radial-gradient(ellipse 70% 40% at 80% 0%, rgba(255,240,170,.26), transparent 70%); }
+#screen-camp[data-season="autumn"] .camp-grade { background: linear-gradient(180deg, rgba(255,170,80,.14), rgba(214,110,50,.10)); }
+#screen-camp[data-season="winter"] .camp-grade { background: linear-gradient(180deg, rgba(232,242,255,.30), rgba(226,236,248,.14) 60%, rgba(255,250,240,.06)); }
+#screen-camp[data-season="winter"] .hotspot-sign::after, #screen-camp[data-season="winter"] .zen-btn::after { content: ""; position: absolute; left: 8px; right: 10px; top: -5px; height: 8px; border-radius: 8px 8px 4px 4px; background: linear-gradient(180deg, #FFFFFF, #E8F0F8); box-shadow: 0 1px 2px rgba(80,100,120,.25); pointer-events: none; }
 #screen-camp[data-period="dawn"] .camp-tone-period { background: linear-gradient(180deg, rgba(255,214,200,.30), rgba(255,240,222,.12) 55%, transparent); }
 #screen-camp[data-period="dusk"] .camp-tone-period { background: linear-gradient(180deg, rgba(255,150,80,.30), rgba(238,120,92,.20)); }
 #screen-camp[data-period="night"] .camp-tone-period { background: rgba(26,38,92,.58); mix-blend-mode: multiply; }
@@ -1161,29 +1163,33 @@ button.bond-story:active { transform: scale(.95); }
 .trail-lines path.is-walked { stroke: #F2C14E; stroke-dasharray: none; stroke-width: 5; }
 .trail-node {
   position: absolute; transform: translate(-50%, -50%);
-  width: 64px; height: 64px; border-radius: 50%;
+  width: var(--tn, 64px); height: var(--tn, 64px); border-radius: 50%;
   display: grid; place-items: center;
   background: radial-gradient(circle at 40% 35%, #FFFBF0, #EBDCBD);
   border: 3px solid var(--wood-dd);
   box-shadow: inset 0 3px 0 rgba(255,255,255,.6), 0 5px 0 #7A5636, 0 10px 14px rgba(40,25,10,.3);
   transition: transform .3s var(--spring), opacity .3s, filter .3s;
 }
-.trail-node .art, .trail-node .ico { width: 70%; height: 70%; font-size: 36px; }
-.trail-node .tn-q { font-size: 28px; font-weight: 900; color: var(--wood-d); }
-.trail-node .tn-label { position: absolute; top: 100%; margin-top: 4px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; padding: 1px 8px; border-radius: 9px; background: rgba(75,55,35,.7); color: #FFF8EA; }
+.trail-node .art, .trail-node .ico { width: 70%; height: 70%; font-size: calc(var(--tn, 64px) * .56); }
+.trail-node .tn-q { font-size: calc(var(--tn, 64px) * .44); font-weight: 900; color: var(--wood-d); }
+.trail-node .tn-label { position: absolute; top: 100%; margin-top: 4px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 10.5px; line-height: 14px; padding: 0 7px; margin-top: 2px; border-radius: 8px; background: rgba(75,55,35,.7); color: #FFF8EA; z-index: 2; }
 .trail-node.is-next { animation: nodeBob 1.3s ease-in-out infinite; border-color: var(--honey-dd); box-shadow: inset 0 3px 0 rgba(255,255,255,.6), 0 5px 0 var(--honey-dd), 0 0 0 6px rgba(255,236,160,.5), 0 0 22px rgba(255,220,120,.9); }
 .trail-node.is-next:active { transform: translate(-50%, -50%) scale(.9); }
 .trail-node.is-locked { filter: grayscale(.6) brightness(.9); opacity: .7; }
-.trail-node.is-skipped { opacity: .25; filter: grayscale(1); }
+.trail-node.is-skipped { opacity: .18; filter: grayscale(1); }
+.trail-node.is-skipped .tn-label { display: none; }
 .trail-node.is-done { background: radial-gradient(circle at 40% 35%, #F3F8EA, #CDE0B5); border-color: var(--sage-dd); box-shadow: inset 0 3px 0 rgba(255,255,255,.6), 0 5px 0 var(--sage-dd); }
-.trail-node.is-start, .trail-node.is-final { width: 74px; height: 74px; }
-.trail-walker { position: absolute; width: 58px; height: 58px; transform: translate(-50%, -85%); transition: left .6s var(--soft), top .6s var(--soft); pointer-events: none; z-index: 4; }
+.trail-node.is-start, .trail-node.is-final { width: calc(var(--tn, 64px) * 1.12); height: calc(var(--tn, 64px) * 1.12); }
+.trail-walker { position: absolute; width: calc(var(--tn, 64px) * .9); height: calc(var(--tn, 64px) * .9); transform: translate(-50%, -85%); transition: left .6s var(--soft), top .6s var(--soft); pointer-events: none; z-index: 4; }
 .trail-walker .art { width: 100%; height: 100%; animation: walk .5s ease-in-out infinite; }
 .trail-foot { position: absolute; left: 12px; right: 12px; bottom: calc(var(--safe-b) + 14px); display: flex; gap: 8px; align-items: center; }
 .trail-loot { flex: 1; display: flex; gap: 6px; overflow-x: auto; padding: 6px 8px; border-radius: 18px; background: rgba(255,249,236,.9); border: 2px solid #E0CDA8; min-height: 56px; align-items: center; }
 .trail-loot .reward-chip { width: 50px; height: 50px; font-size: 11px; flex: none; }
 .trail-loot .reward-chip .ico, .trail-loot .reward-chip .art { width: 24px; height: 24px; font-size: 24px; }
-.trail-event-art { width: 120px; height: 120px; margin: 0 auto 6px; }
+.trail-event-art { width: 120px; height: 120px; margin: 0 auto 6px; color: var(--honey); }
+.trail-options .btn { flex-direction: column; gap: 1px; height: auto; min-height: 52px; padding: 8px 14px 10px; white-space: normal; text-align: center; line-height: 1.25; max-width: 100%; }
+.trail-options .btn b { font-size: 16px; }
+.trail-options .btn .sub { font-size: 12.5px; }
 .trail-event-art.is-shake { animation: chestShake .12s linear 8; }
 @keyframes chestShake { 0% { transform: rotate(-5deg); } 100% { transform: rotate(5deg); } }
 .trail-options { display: grid; gap: 8px; margin-top: 8px; }
@@ -1795,13 +1801,13 @@ button.bond-story:active { transform: scale(.95); }
         </svg>
         <div class="scene-img bg-camp"></div>
         <div class="sunbeam"></div>
-        <div class="camp-tone camp-tone-season"></div>
         <div class="camp-tone camp-tone-period"></div>
         <div class="camp-mist" aria-hidden="true"><i></i><i></i><i></i></div>
       </div>
 
       <!-- 營地畫布：精靈散步（game.js 繪製） -->
       <canvas id="campCanvas"></canvas>
+      <div class="camp-grade" aria-hidden="true"></div>
       <div class="camp-pets" id="campPets"></div>
 
       <!-- 環境光粒 -->

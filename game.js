@@ -765,7 +765,7 @@
       }
     },
     fireGlow: function (c, t) {
-      var k = { dawn: 0.18, day: this.amb.season === 'winter' ? 0.2 : 0, dusk: 0.36, night: 0.62 }[this.amb.period]; if (!k) return;
+      var k = { dawn: 0.18, day: this.amb.season === 'winter' ? 0.34 : 0, dusk: 0.36, night: 0.62 }[this.amb.period]; if (!k) return;
       var R = this.rect(), p = this.toPx(this.FIRE.x, this.FIRE.y), r = R.w * (this.amb.period === 'night' ? 0.46 : 0.3);
       var fl = 0.88 + 0.12 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1);
       var g = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], r * fl);
@@ -2143,6 +2143,8 @@
     var f = $('#trailField'), W = f.clientWidth, H = f.clientHeight; if (!W) return;
     var w = W, h = W / trailRatio; if (h > H) { h = H; w = H * trailRatio; }
     var m = $('#trailMap'); m.style.setProperty('--tm-w', w + 'px'); m.style.setProperty('--tm-h', h + 'px');
+    var gap = h * 0.11;                               // 上下層間距；節點＋名稱要塞得下，不互相重疊
+    m.style.setProperty('--tn', Math.max(38, Math.min(64, gap - 20, w * 0.2)) + 'px');
   }
   function nodePos(layer, side) {                  // layer -1 = 起點；layer = layers → 終點
     var L = TR.layout, act = S.trail.active;
@@ -3006,6 +3008,7 @@
   // 測試與除錯用（不影響遊戲）
   window.MorningDew = {
     get save() { return S; }, get battle() { return B; },
+    startTrail: startTrail, chooseTrail: chooseTrail, trailEventModal: function () { return trailEventModal.apply(null, arguments); },
     camp: Camp, bondTouch: bondTouch, bondInfo: bondInfo, openBondStory: openBondStory, renderBond: renderBond, openPet: openPet,
     step: function (sec, dt) { dt = dt || 0.05; for (var t = 0; t < sec && B.active; t += dt) update(dt); if (B.active) render(dt); },
     deploy: function (id, spotId) { var sp = B.spots.find(function (s) { return s.id === spotId; }); B.selected = id; onSpotTap(sp); },
