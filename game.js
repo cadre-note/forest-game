@@ -1389,30 +1389,34 @@
   var mapChapter = 0, mapRatio = null;
   (function probeMapBg() { var im = new Image(); im.onload = function () { mapRatio = im.naturalWidth / im.naturalHeight; if (S) renderMap(); }; im.src = D.ASSETS.backgrounds.map; })();
   var mapLay = null;
-  function mapLayout(stList) {                     // 背景位置與大小：節點一定落在章節標題與底部按鈕之間
+  function mapLayout(stList) {                     // 背景位置與大小：寬度一定鋪滿（不留模糊邊），節點落在章節標題與分頁列之間
     var scr = $('#screen-adventure'), W = scr.clientWidth, H = scr.clientHeight;
     if (!mapRatio || !W) return (mapLay = null);
     var w = W, h = W / mapRatio; if (h < H) { h = H; w = H * mapRatio; }
     var ys = stList.map(function (s) { return s.pos.y; }), y0 = Math.min.apply(null, ys) / 100, y1 = Math.max.apply(null, ys) / 100;
-    var sr = scr.getBoundingClientRect(), hd = $('.map-header').getBoundingClientRect(), ft = $('.map-footer').getBoundingClientRect();
-    var top = hd.bottom - sr.top + 50, bot = ft.top - sr.top - 64;
-    if (!hd.height || !ft.height || bot - top < 120) { top = H * 0.2; bot = H * 0.8; }
-    if ((y1 - y0) * h > bot - top && y1 > y0) { h = (bot - top) / (y1 - y0); w = h * mapRatio; }
-    var oy = (top + bot) / 2 - (y0 + y1) / 2 * h;
-    if (h >= H) { var oc = clamp(oy, H - h, 0); if (oc + y0 * h >= top - 1 && oc + y1 * h <= bot + 1) oy = oc; }
-    mapLay = { w: w, h: h, ox: (W - w) / 2, oy: oy };
-    var bg = $('#screen-adventure .scene-img.bg-map:not(.map-blur)');
-    if (bg) {
-      var sz = w + 'px ' + h + 'px', ps = mapLay.ox + 'px ' + oy + 'px';
-      bg.style.backgroundSize = sz; bg.style.backgroundPosition = ps;
-      bg.style.webkitMaskSize = sz + ',' + sz; bg.style.maskSize = sz + ',' + sz; bg.style.webkitMaskPosition = ps + ',' + ps; bg.style.maskPosition = ps + ',' + ps;
+    var sr = scr.getBoundingClientRect(), hd = $('.map-header').getBoundingClientRect(), tb = $('.tabbar').getBoundingClientRect();
+    var top = hd.bottom - sr.top + 54, bot = (tb.height ? tb.top - sr.top : H - 120) - 62;
+    if (!hd.height || bot - top < 120) { top = H * 0.2; bot = H * 0.8; }
+    var band = bot - top;
+    if ((y1 - y0) * h > band && y1 > y0) {           // 放不下：先縮小背景，但寬度不小於螢幕
+      h = Math.max(band / (y1 - y0), W / mapRatio); w = h * mapRatio;
     }
-    $('#screen-adventure').classList.toggle('map-shrunk', w < W - 1 || oy > 1 || oy + h < H - 1);
+    var oy = (top + bot) / 2 - (y0 + y1) / 2 * h;
+    oy = h >= H ? clamp(oy, H - h, 0) : clamp(oy, 0, H - h);
+    // 仍放不下時，節點沿垂直方向稍微靠攏（最多約 1 個節點高度），不再縮圖
+    var py0 = oy + y0 * h, py1 = oy + y1 * h, k = 1, cy = (top + bot) / 2;
+    if (py1 - py0 > band) k = band / (py1 - py0);
+    var shift = 0; if (k === 1) { if (py0 < top) shift = top - py0; else if (py1 > bot) shift = bot - py1; }
+    mapLay = { w: w, h: h, ox: (W - w) / 2, oy: oy, k: k, cy: k < 1 ? (py0 + py1) / 2 : 0, target: k < 1 ? cy : 0, shift: shift };
+    var bg = $('#screen-adventure .scene-img.bg-map');
+    if (bg) { bg.style.backgroundSize = w + 'px ' + h + 'px'; bg.style.backgroundPosition = mapLay.ox + 'px ' + oy + 'px'; }
     return mapLay;
   }
   function mapPoint(pos) {                         // bg_map.png 百分比 → #mapStage 內的像素座標
     var stg = $('#mapStage'), L = mapLay; if (!L) return null;
-    return { x: L.ox + pos.x / 100 * L.w - stg.offsetLeft, y: L.oy + pos.y / 100 * L.h - stg.offsetTop };
+    var y = L.oy + pos.y / 100 * L.h;
+    if (L.k < 1) y = L.target + (y - L.cy) * L.k; else y += L.shift;
+    return { x: L.ox + pos.x / 100 * L.w - stg.offsetLeft, y: y - stg.offsetTop };
   }
   var stageSel = { id: '1-1', diff: 'normal' };
   function stageRec(id, diff) { var r = S.stages[id]; return (r && r[diff]) || { clear: false, stars: 0, best: 0 }; }
@@ -1454,6 +1458,7 @@
       (done.length > 1 ? '<path class="route-done" d="M' + done.join(' L') + '" vector-effect="non-scaling-stroke"/>' : '');
     $('#mapPath').classList.toggle('has-bg', !!mapRatio);
     $('#chapterStarCount').textContent = stars + ' / ' + stList.length * 3;
+    $('#chapterSub').textContent = '第 ' + (mapChapter + 1) + ' 章・★ ' + stars + ' / ' + stList.length * 3;
     var eb = $('#btnEndless'); eb.classList.toggle('is-disabled', !stageCleared(D.ENDLESS_MODE.unlock.stageClear));
     eb.style.pointerEvents = 'auto';
     eb.innerHTML = '<svg class="ico"><use href="#i-infinity"/></svg>無盡晨霧' + (S.endless.best ? '<span class="sub">最佳 ' + S.endless.best + ' 波</span>' : '');
@@ -2414,13 +2419,19 @@
     var box = $('#trailNodes'); box.innerHTML = '';
     var lines = '', cur = act.layer, picks = act.picks;
     var prevPos = function (l) { return l === 0 ? nodePos(-1) : nodePos(l - 1, picks[l - 1]); };
-    for (var l = 0; l < TR.layers; l++) [0, 1].forEach(function (side) {
-      var from = l < cur ? [prevPos(l)] : l === cur ? [prevPos(l)] : [nodePos(l - 1, 0), nodePos(l - 1, 1)];
-      var to = nodePos(l, side), walked = l < cur && picks[l] === side;
-      from.forEach(function (fp) { lines += '<path class="' + (walked ? 'is-walked' : '') + '" d="M' + fp.x + ' ' + fp.y + ' L' + to.x + ' ' + to.y + '" vector-effect="non-scaling-stroke"/>'; });
+    for (var l = 0; l < TR.layers; l++) [0, 1].forEach(function (side) {   // 走過的只畫實際路線；眼前畫兩個選項；之後的左右各一條平行小路，不交錯
+      var to = nodePos(l, side), fp, cls;
+      if (l < cur) { if (picks[l] !== side) return; fp = prevPos(l); cls = 'is-walked'; }
+      else if (l === cur) { fp = prevPos(l); cls = 'is-choice'; }
+      else { fp = nodePos(l - 1, side); cls = 'is-future'; }
+      lines += '<path class="' + cls + '" d="M' + fp.x + ' ' + fp.y + ' L' + to.x + ' ' + to.y + '" vector-effect="non-scaling-stroke"/>';
     });
     var lastP = cur >= TR.layers ? nodePos(TR.layers - 1, picks[TR.layers - 1]) : null;
-    [0, 1].forEach(function (side) { var a = nodePos(TR.layers - 1, side), f = nodePos(TR.layers); lines += '<path class="' + (lastP && picks[TR.layers - 1] === side && act.finalDone ? 'is-walked' : '') + '" d="M' + a.x + ' ' + a.y + ' L' + f.x + ' ' + f.y + '" vector-effect="non-scaling-stroke"/>'; });
+    [0, 1].forEach(function (side) {
+      if (lastP && picks[TR.layers - 1] !== side) return;
+      var a = nodePos(TR.layers - 1, side), f = nodePos(TR.layers);
+      lines += '<path class="' + (lastP && act.finalDone ? 'is-walked' : lastP ? 'is-choice' : 'is-future') + '" d="M' + a.x + ' ' + a.y + ' L' + f.x + ' ' + f.y + '" vector-effect="non-scaling-stroke"/>';
+    });
     var svg = $('#trailLines'); svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('preserveAspectRatio', 'none'); svg.innerHTML = lines;
     var mk = function (pos, cls, type, show, label) {
       var n = el('button', 'trail-node ' + cls); n.style.left = pos.x + '%'; n.style.top = pos.y + '%';
@@ -3237,7 +3248,7 @@
    * 21. 啟動
    * ================================================================= */
   function renderAll() {
-    $$('.build-tag').forEach(function (b) { b.textContent = '版本：' + (D.META.build || D.META.dataVersion); });
+    $$('.build-tag').forEach(function (b) { b.textContent = '版本：' + (D.META.build || D.META.dataVersion) + (document.documentElement.dataset.vh ? '・畫面 ' + document.documentElement.dataset.vh + (document.documentElement.classList.contains('ios-fill') ? ' 已補滿' : '') : ''); });
     refreshHUD(); refreshBuildingLabels(); refreshDots();
     renderMap(); renderTrailEntrance(); renderForge(); renderPets();
   }

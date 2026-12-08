@@ -326,10 +326,8 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
 .scene-img { background-position: center bottom; background-size: cover; background-repeat: no-repeat; }
 .scene-img.bg-camp   { background-image: url("./assets/bg_camp.png"); }
 .scene-img.bg-map    { background-image: url("./assets/bg_map.png"); background-position: center; }
-.scene-img.bg-map.map-blur { display: none; filter: blur(14px) brightness(.9); transform: scale(1.1); }
-#screen-adventure.map-shrunk .scene-img.bg-map.map-blur { display: block; }
-#screen-adventure .scene-img.bg-map:not(.map-blur) { background-repeat: no-repeat; }
-#screen-adventure.map-shrunk .scene-img.bg-map:not(.map-blur) { -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(180deg, transparent, #000 4%, #000 96%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(180deg, transparent, #000 4%, #000 96%, transparent); mask-composite: intersect; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+#screen-adventure > .scene { background: linear-gradient(180deg, #DCD3F0 0 50%, #C7BD87 50% 100%); }
+#screen-adventure .scene-img.bg-map { background-repeat: no-repeat; }
 .scene-img.bg-battle { background-image: url("./assets/bg_battle.png"); background-position: center; }
 
 /* 戰場後備：草地條紋＋邊緣樹影 */
@@ -672,6 +670,8 @@ button.bond-story:active { transform: scale(.95); }
   position: absolute; z-index: 5; left: 14px; right: 14px; bottom: calc(var(--tab-h) + 10px);
   display: flex; justify-content: space-between; align-items: center; gap: 10px;
 }
+.map-footer .chapter-stars { display: none; }
+.map-footer { justify-content: flex-start; }
 .chapter-stars { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 16px; background: rgba(75,55,35,.6); color: #FFF7E4; font-size: 14px; }
 .chapter-stars .ico { font-size: 18px; color: #F2C14E; }
 
@@ -912,6 +912,9 @@ button.bond-story:active { transform: scale(.95); }
 .speed-label { font-size: 15px; font-weight: 900; }
 .build-tag { text-align: center; font-size: 11px; color: var(--ink-soft); opacity: .8; margin: 6px 0 0; }
 .build-tag:empty { display: none; }
+html.ios-fill { height: var(--app-h); overflow: hidden; }
+html.ios-fill body { height: var(--app-h); overflow: visible; }
+html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto; }
 .save-tools { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
 .save-tools .btn { min-height: 34px; font-size: 12.5px; padding: 0 12px 2px; }
 .step-src { margin-top: 4px; font-size: 12px; color: var(--sage-dd); background: rgba(205,224,181,.5); border-radius: 10px; padding: 2px 10px; display: inline-block; }
@@ -1176,6 +1179,8 @@ button.bond-story:active { transform: scale(.95); }
 .trail-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .trail-lines path { fill: none; stroke: rgba(255,250,232,.85); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 2 10; filter: drop-shadow(0 2px 0 rgba(90,60,30,.35)); }
 .trail-lines path.is-walked { stroke: #F2C14E; stroke-dasharray: none; stroke-width: 5; }
+.trail-lines path.is-choice { stroke: rgba(255,250,232,.95); stroke-width: 4.5; }
+.trail-lines path.is-future { stroke: rgba(255,250,232,.45); stroke-width: 3; }
 .trail-node {
   position: absolute; transform: translate(-50%, -50%);
   width: var(--tn, 64px); height: var(--tn, 64px); border-radius: 50%;
@@ -1191,7 +1196,7 @@ button.bond-story:active { transform: scale(.95); }
 .trail-node.is-next { animation: nodeBob 1.3s ease-in-out infinite; border-color: var(--honey-dd); box-shadow: inset 0 3px 0 rgba(255,255,255,.6), 0 5px 0 var(--honey-dd), 0 0 0 6px rgba(255,236,160,.5), 0 0 22px rgba(255,220,120,.9); }
 .trail-node.is-next:active { transform: translate(-50%, -50%) scale(.9); }
 .trail-node.is-locked { filter: grayscale(.6) brightness(.9); opacity: .7; }
-.trail-node.is-skipped { opacity: .18; filter: grayscale(1); }
+.trail-node.is-skipped { opacity: .12; filter: grayscale(1); }
 .trail-node.is-skipped .tn-label { display: none; }
 .trail-node.is-done { background: radial-gradient(circle at 40% 35%, #F3F8EA, #CDE0B5); border-color: var(--sage-dd); box-shadow: inset 0 3px 0 rgba(255,255,255,.6), 0 5px 0 var(--sage-dd); }
 .trail-node.is-start, .trail-node.is-final { width: calc(var(--tn, 64px) * 1.12); height: calc(var(--tn, 64px) * 1.12); }
@@ -1898,7 +1903,6 @@ button.bond-story:active { transform: scale(.95); }
           <g transform="translate(370 820)" opacity=".7"><circle r="26" fill="none" stroke="#A98B62" stroke-width="2.5"/><path d="M0-22 5 0 0 22-5 0Z" fill="#C97A72"/><path d="M0 0 5 0 0 22-5 0Z" fill="#A98B62"/><text y="-30" text-anchor="middle" font-size="12" fill="#8B6F4A" font-weight="800">N</text></g>
           <rect width="430" height="932" fill="none" stroke="#B49B70" stroke-width="10" opacity=".35"/>
         </svg>
-        <div class="scene-img bg-map map-blur"></div>
         <div class="scene-img bg-map"></div>
       </div>
 
@@ -2610,6 +2614,24 @@ button.bond-story:active { transform: scale(.95); }
        md:key        {key}            記步數鍵盤（0-9 / back / clear）
      ===================================================================== -->
 <script>
+/* iPhone 主畫面模式：部分 iOS 版本的可用高度少了狀態列那一段，底部會留一條深色空白，這裡補滿 */
+(function () {
+  var st = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  if (!st) return;
+  var root = document.documentElement;
+  function apply() {
+    var full = window.innerWidth < window.innerHeight ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+    var gap = full - window.innerHeight;
+    root.dataset.vh = full + '/' + window.innerHeight;
+    if (gap > 8 && gap < 160) { root.classList.add('ios-fill'); root.style.setProperty('--app-h', full + 'px'); }
+    else { root.classList.remove('ios-fill'); root.style.removeProperty('--app-h'); }
+  }
+  apply();
+  window.addEventListener('resize', apply);
+  window.addEventListener('orientationchange', function () { setTimeout(apply, 300); });
+})();
+</script>
+<script>
 (function () {
   'use strict';
   var app = document.getElementById('app');
@@ -2728,7 +2750,7 @@ button.bond-story:active { transform: scale(.95); }
   window.UI = UI;
 })();
 </script>
-<script src="data.js?v=7"></script>
-<script src="game.js?v=7"></script>
+<script src="data.js?v=8"></script>
+<script src="game.js?v=8"></script>
 </body>
 </html>
