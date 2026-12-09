@@ -17,7 +17,7 @@
   const META = {
     title: '晨露森旅',
     dataVersion: '2.0.0',
-    build: '第 10 版・12/08',          // 畫面上顯示的版本，用來確認手機是否已更新
+    build: '第 12 版・12/09',          // 畫面上顯示的版本，用來確認手機是否已更新
     saveKey: 'morningdew_save_v1',   // localStorage key；改結構時升版並在 game.js 做遷移
     dailyResetHour: 4                // 每日任務／每日步數於本地時間 04:00 重置（避開 23:00 前後仍在玩的時段）
   };
@@ -28,77 +28,77 @@
   const ASSET_DIR = './assets/';
   const ASSETS = {
     pets: {
-      pet_01: ASSET_DIR + 'pet_01.png',
-      pet_02: ASSET_DIR + 'pet_02.png',
-      pet_03: ASSET_DIR + 'pet_03.png',
-      pet_04: ASSET_DIR + 'pet_04.png',
-      pet_05: ASSET_DIR + 'pet_05.png',
-      pet_06: ASSET_DIR + 'pet_06.png',
-      pet_07: ASSET_DIR + 'pet_07.png',
-      pet_08: ASSET_DIR + 'pet_08.png',
-      pet_09: ASSET_DIR + 'pet_09.png',
-      pet_10: ASSET_DIR + 'pet_10.png',
-      pet_11: ASSET_DIR + 'pet_lord_01.png',
-      pet_12: ASSET_DIR + 'pet_lord_02.png',
-      pet_13: ASSET_DIR + 'pet_lord_03.png',
-      pet_14: ASSET_DIR + 'pet_season_01.png',
-      pet_15: ASSET_DIR + 'pet_season_02.png',
-      pet_16: ASSET_DIR + 'pet_season_03.png',
-      pet_17: ASSET_DIR + 'pet_season_04.png'
+      pet_01: ASSET_DIR + 'pet_01.webp',
+      pet_02: ASSET_DIR + 'pet_02.webp',
+      pet_03: ASSET_DIR + 'pet_03.webp',
+      pet_04: ASSET_DIR + 'pet_04.webp',
+      pet_05: ASSET_DIR + 'pet_05.webp',
+      pet_06: ASSET_DIR + 'pet_06.webp',
+      pet_07: ASSET_DIR + 'pet_07.webp',
+      pet_08: ASSET_DIR + 'pet_08.webp',
+      pet_09: ASSET_DIR + 'pet_09.webp',
+      pet_10: ASSET_DIR + 'pet_10.webp',
+      pet_11: ASSET_DIR + 'pet_lord_01.webp',
+      pet_12: ASSET_DIR + 'pet_lord_02.webp',
+      pet_13: ASSET_DIR + 'pet_lord_03.webp',
+      pet_14: ASSET_DIR + 'pet_season_01.webp',
+      pet_15: ASSET_DIR + 'pet_season_02.webp',
+      pet_16: ASSET_DIR + 'pet_season_03.webp',
+      pet_17: ASSET_DIR + 'pet_season_04.webp'
     },
     // 進化立繪：[一階 Lv.10, 二階 Lv.30]
     petEvo: {
-      pet_01: [ASSET_DIR + 'pet_01_evo1.png', ASSET_DIR + 'pet_01_evo2.png'],
-      pet_02: [ASSET_DIR + 'pet_02_evo1.png', ASSET_DIR + 'pet_02_evo2.png'],
-      pet_03: [ASSET_DIR + 'pet_03_evo1.png', ASSET_DIR + 'pet_03_evo2.png'],
-      pet_04: [ASSET_DIR + 'pet_04_evo1.png', ASSET_DIR + 'pet_04_evo2.png'],
-      pet_05: [ASSET_DIR + 'pet_05_evo1.png', ASSET_DIR + 'pet_05_evo2.png'],
-      pet_06: [ASSET_DIR + 'pet_06_evo1.png', ASSET_DIR + 'pet_06_evo2.png'],
-      pet_07: [ASSET_DIR + 'pet_07_evo1.png', ASSET_DIR + 'pet_07_evo2.png'],
-      pet_08: [ASSET_DIR + 'pet_08_evo1.png', ASSET_DIR + 'pet_08_evo2.png'],
-      pet_09: [ASSET_DIR + 'pet_09_evo1.png', ASSET_DIR + 'pet_09_evo2.png'],
-      pet_10: [ASSET_DIR + 'pet_10_evo1.png', ASSET_DIR + 'pet_10_evo2.png']
+      pet_01: [ASSET_DIR + 'pet_01_evo1.webp', ASSET_DIR + 'pet_01_evo2.webp'],
+      pet_02: [ASSET_DIR + 'pet_02_evo1.webp', ASSET_DIR + 'pet_02_evo2.webp'],
+      pet_03: [ASSET_DIR + 'pet_03_evo1.webp', ASSET_DIR + 'pet_03_evo2.webp'],
+      pet_04: [ASSET_DIR + 'pet_04_evo1.webp', ASSET_DIR + 'pet_04_evo2.webp'],
+      pet_05: [ASSET_DIR + 'pet_05_evo1.webp', ASSET_DIR + 'pet_05_evo2.webp'],
+      pet_06: [ASSET_DIR + 'pet_06_evo1.webp', ASSET_DIR + 'pet_06_evo2.webp'],
+      pet_07: [ASSET_DIR + 'pet_07_evo1.webp', ASSET_DIR + 'pet_07_evo2.webp'],
+      pet_08: [ASSET_DIR + 'pet_08_evo1.webp', ASSET_DIR + 'pet_08_evo2.webp'],
+      pet_09: [ASSET_DIR + 'pet_09_evo1.webp', ASSET_DIR + 'pet_09_evo2.webp'],
+      pet_10: [ASSET_DIR + 'pet_10_evo1.webp', ASSET_DIR + 'pet_10_evo2.webp']
     },
     enemies: {
-      enemy_01: ASSET_DIR + 'enemy_01.png',
-      enemy_02: ASSET_DIR + 'enemy_02.png',
-      enemy_03: ASSET_DIR + 'enemy_03.png',
-      enemy_04: ASSET_DIR + 'enemy_04.png',
-      enemy_05: ASSET_DIR + 'enemy_05.png',
-      enemy_06: ASSET_DIR + 'enemy_06.png',
-      enemy_07: ASSET_DIR + 'enemy_07.png',
-      enemy_08: ASSET_DIR + 'enemy_08.png',
-      enemy_09: ASSET_DIR + 'enemy_09.png'
+      enemy_01: ASSET_DIR + 'enemy_01.webp',
+      enemy_02: ASSET_DIR + 'enemy_02.webp',
+      enemy_03: ASSET_DIR + 'enemy_03.webp',
+      enemy_04: ASSET_DIR + 'enemy_04.webp',
+      enemy_05: ASSET_DIR + 'enemy_05.webp',
+      enemy_06: ASSET_DIR + 'enemy_06.webp',
+      enemy_07: ASSET_DIR + 'enemy_07.webp',
+      enemy_08: ASSET_DIR + 'enemy_08.webp',
+      enemy_09: ASSET_DIR + 'enemy_09.webp'
     },
     materials: {
-      mat_01: ASSET_DIR + 'mat_01.png',
-      mat_02: ASSET_DIR + 'mat_02.png',
-      mat_03: ASSET_DIR + 'mat_03.png'
+      mat_01: ASSET_DIR + 'mat_01.webp',
+      mat_02: ASSET_DIR + 'mat_02.webp',
+      mat_03: ASSET_DIR + 'mat_03.webp'
     },
     items: {
-      item_exp_berry:   ASSET_DIR + 'item_exp_berry.png',
-      item_evo_stone:   ASSET_DIR + 'item_evo_stone.png',
-      item_shiny_charm: ASSET_DIR + 'item_shiny_charm.png'
+      item_exp_berry:   ASSET_DIR + 'item_exp_berry.webp',
+      item_evo_stone:   ASSET_DIR + 'item_evo_stone.webp',
+      item_shiny_charm: ASSET_DIR + 'item_shiny_charm.webp'
     },
     equipment: {
-      eq_01: ASSET_DIR + 'eq_01.png',
-      eq_02: ASSET_DIR + 'eq_02.png',
-      eq_03: ASSET_DIR + 'eq_03.png'
+      eq_01: ASSET_DIR + 'eq_01.webp',
+      eq_02: ASSET_DIR + 'eq_02.webp',
+      eq_03: ASSET_DIR + 'eq_03.webp'
     },
     props: {
-      trailChest: ASSET_DIR + 'trail_chest.png',
-      campBottle: ASSET_DIR + 'camp_bottle.png',
-      campBasket: ASSET_DIR + 'camp_basket.png'
+      trailChest: ASSET_DIR + 'trail_chest.webp',
+      campBottle: ASSET_DIR + 'camp_bottle.webp',
+      campBasket: ASSET_DIR + 'camp_basket.webp'
     },
     backgrounds: {
-      camp:       ASSET_DIR + 'bg_camp.png',
-      map:        ASSET_DIR + 'bg_map.png',
-      trail:      ASSET_DIR + 'bg_trail.png',
-      battle:     ASSET_DIR + 'bg_battle.png',
-      battle_ch2: ASSET_DIR + 'bg_battle_ch2.png',
-      battle_ch3: ASSET_DIR + 'bg_battle_ch3.png',
-      battle_ch4: ASSET_DIR + 'bg_battle_ch4.png',
-      battle_ch5: ASSET_DIR + 'bg_battle_ch5.png'
+      camp:       ASSET_DIR + 'bg_camp.webp',
+      map:        ASSET_DIR + 'bg_map.webp',
+      trail:      ASSET_DIR + 'bg_trail.webp',
+      battle:     ASSET_DIR + 'bg_battle.webp',
+      battle_ch2: ASSET_DIR + 'bg_battle_ch2.webp',
+      battle_ch3: ASSET_DIR + 'bg_battle_ch3.webp',
+      battle_ch4: ASSET_DIR + 'bg_battle_ch4.webp',
+      battle_ch5: ASSET_DIR + 'bg_battle_ch5.webp'
     }
   };
 

@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="晨露森旅">
 <meta name="theme-color" content="#3E4A36">
 <title>晨露森旅</title>
+<link rel="preload" as="image" href="./assets/bg_camp.webp" fetchpriority="high">
 <style>
 /* =====================================================================
  * 晨露森旅 — index.html 樣式
@@ -324,11 +325,11 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
 .scene { position: absolute; inset: 0; overflow: hidden; }
 .scene > .scene-fallback, .scene > .scene-img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .scene-img { background-position: center bottom; background-size: cover; background-repeat: no-repeat; }
-.scene-img.bg-camp   { background-image: url("./assets/bg_camp.png"); }
-.scene-img.bg-map    { background-image: url("./assets/bg_map.png"); background-position: center; }
+.scene-img.bg-camp   { background-image: url("./assets/bg_camp.webp"), url("data:image/webp;base64,UklGRjwBAABXRUJQVlA4IDABAABwBwCdASoYAC4APrVWpE6nJKMiJWgA4BaJQBUk+2HKUiOtqCzZ6bpFi4p9mQp5G8YdZxs03oALGhKLus2sgUtVjrK6wAD+m2du8aHjw9rRsVDhCXTL6tiJVvBBZq1oxA6dOkTwPV6EQoZqQkEDVVz8FJek4xWJDsFj2sjgmZGDkZeCqqkWyhPwvf3Rm3rjwH17z3FTV6INJ9/AxDI1+fdqGEpKmzj0JF3QTgT091XLSmqHAvz3y/O46NbOFO/vcqaEYGZLHSH6CvilO8RJzTZQ8eFPq0iToGIHZKipqtddQpZg3X0VnaqnhrDxhj10SVH56n9KUfGF5C5iqt5sGUjocVOcK4TROxtWGIYypwHiQK9StLdKhPThbnJ6cNV7twEd0wSreXzrs57vvH1gAAAA"); }
+.scene-img.bg-map    { background-image: url("./assets/bg_map.webp"); background-position: center; }
 #screen-adventure > .scene { background: linear-gradient(180deg, #DCD3F0 0 50%, #C7BD87 50% 100%); }
 #screen-adventure .scene-img.bg-map { background-repeat: no-repeat; }
-.scene-img.bg-battle { background-image: url("./assets/bg_battle.png"); background-position: center; }
+.scene-img.bg-battle { background-image: url("./assets/bg_battle.webp"); background-position: center; }
 
 /* 戰場後備：草地條紋＋邊緣樹影 */
 .fallback-battle {
@@ -543,7 +544,7 @@ button.bond-story:active { transform: scale(.95); }
 }
 
 /* ---------- 10-1 營地 ---------- */
-#campCanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; }
+#campCanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; touch-action: none; -webkit-user-select: none; user-select: none; }
 .camp-pets { position: absolute; inset: 0; z-index: 3; pointer-events: none; } /* 若改用 DOM 精靈散步時的容器 */
 .camp-pets > * { pointer-events: auto; }
 .camp-hotspots { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
@@ -593,6 +594,20 @@ button.bond-story:active { transform: scale(.95); }
   transition: transform .3s var(--spring);
 }
 .camp-float:active { transform: scale(.94); }
+.camp-claim {
+  position: absolute; z-index: 5; left: 12px; top: calc(var(--hud-h) + 66px);
+  display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 8px 0 10px; border-radius: 18px;
+  font: inherit; font-size: 13px; font-weight: 800; color: #FFF8EA;
+  background: linear-gradient(180deg, #E9B865, #D39A45); border: 2px solid #A87332;
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.45), 0 3px 0 #8E5F28, 0 5px 10px rgba(60,40,15,.25);
+  animation: claimGlow 2.6s ease-in-out infinite;
+}
+.camp-claim[hidden] { display: none; }
+.camp-claim .ico { font-size: 18px; }
+.camp-claim b { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #FFF8EA; color: #A2662C; font-size: 12px; line-height: 20px; text-align: center; }
+.camp-claim:active { transform: scale(.94); }
+@keyframes claimGlow { 50% { box-shadow: inset 0 1.5px 0 rgba(255,255,255,.45), 0 3px 0 #8E5F28, 0 0 14px rgba(255,214,130,.9); } }
+#app.is-zen .camp-claim { display: none; }
 .ring {
   --pct: 0;
   width: 34px; height: 34px; border-radius: 50%;
@@ -721,7 +736,7 @@ button.bond-story:active { transform: scale(.95); }
 .trail-gate { /* 步道入口木牌 */
   position: relative; overflow: hidden;
   border-radius: 26px; padding: 16px 16px 18px;
-  background: linear-gradient(180deg, rgba(30,40,22,.62), rgba(30,40,22,.38)), url("./assets/bg_trail.png") center 70% / cover no-repeat, linear-gradient(180deg, #CFE0B9, #A9C291);
+  background: linear-gradient(180deg, rgba(30,40,22,.62), rgba(30,40,22,.38)), url("./assets/bg_trail.webp") center 70% / cover no-repeat, linear-gradient(180deg, #CFE0B9, #A9C291);
   border: 3px solid var(--sage-dd);
   box-shadow: inset 0 3px 0 rgba(255,255,255,.45), 0 6px 0 var(--sage-dd), 0 12px 20px rgba(40,25,10,.25);
   min-height: 300px; display: flex; flex-direction: column; justify-content: space-between;
@@ -962,7 +977,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
 #screen-battle > .scene > .scene-img { display: none; }
 #screen-battle > .scene { background: linear-gradient(180deg, var(--bf-edge-t, #A8AD83), var(--bf-edge-b, #AEA07A)); }
 .bf-fallback, .bf-img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.bf-img { background: url("./assets/bg_battle.png") center / 100% 100% no-repeat; }
+.bf-img { background: url("./assets/bg_battle.webp") center / 100% 100% no-repeat; }
 .bf-spots, .bf-units, .bf-fx { position: absolute; inset: 0; }
 .bf-spots { z-index: 3; }
 .bf-units { z-index: 5; pointer-events: none; }
@@ -1194,7 +1209,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
 .trail-top { position: absolute; z-index: 5; left: 0; right: 0; top: 0; padding: calc(var(--safe-t) + 10px) 12px 0; display: flex; align-items: center; gap: 10px; }
 .trail-top .ribbon { flex: 1; min-width: 0; height: 40px; font-size: 17px; }
 .trail-field { position: absolute; left: 0; right: 0; top: calc(var(--safe-t) + 60px); bottom: calc(var(--safe-b) + 92px); display: grid; place-items: center; }
-.trail-map { position: relative; width: var(--tm-w, 100%); height: var(--tm-h, 100%); border-radius: 22px; overflow: hidden; box-shadow: 0 0 0 3px rgba(255,248,230,.5), 0 10px 26px rgba(30,40,20,.35); background: url("./assets/bg_trail.png") center / 100% 100% no-repeat, linear-gradient(180deg, #CFE0B9, #A9C291); }
+.trail-map { position: relative; width: var(--tm-w, 100%); height: var(--tm-h, 100%); border-radius: 22px; overflow: hidden; box-shadow: 0 0 0 3px rgba(255,248,230,.5), 0 10px 26px rgba(30,40,20,.35); background: url("./assets/bg_trail.webp") center / 100% 100% no-repeat, linear-gradient(180deg, #CFE0B9, #A9C291); }
 .trail-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .trail-lines path { fill: none; stroke: rgba(255,250,232,.85); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 2 10; filter: drop-shadow(0 2px 0 rgba(90,60,30,.35)); }
 .trail-lines path.is-walked { stroke: #F2C14E; stroke-dasharray: none; stroke-width: 5; }
@@ -1889,6 +1904,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
       <div class="zen-btn"><button class="btn btn-wood" id="btnZen"><svg class="ico"><use href="#i-campfire"/></svg>靜心</button></div>
 
       <!-- 今日步數小泡泡（點擊開啟記步數彈窗） -->
+      <button class="camp-claim" id="campClaimAll" hidden><svg class="ico"><use href="#i-chest"/></svg><span>收下今天的</span><b id="claimAllCount">0</b></button>
       <button class="camp-float" id="campStepFloat" data-open="modalSteps">
         <span class="ring" id="campStepRing" style="--pct:0"><span><svg class="ico"><use href="#i-steps"/></svg></span></span>
         <span><span class="lbl">今日步數</span><br><span class="val t-num" id="campStepVal">0</span></span>
@@ -2769,7 +2785,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
   window.UI = UI;
 })();
 </script>
-<script src="data.js?v=10"></script>
-<script src="game.js?v=10"></script>
+<script src="data.js?v=12"></script>
+<script src="game.js?v=12"></script>
 </body>
 </html>
