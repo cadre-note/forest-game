@@ -17,7 +17,7 @@
   const META = {
     title: '晨露森旅',
     dataVersion: '2.0.0',
-    build: '第 13 版・12/09',          // 畫面上顯示的版本，用來確認手機是否已更新
+    build: '第 14 版・12/09',          // 畫面上顯示的版本，用來確認手機是否已更新
     saveKey: 'morningdew_save_v1',   // localStorage key；改結構時升版並在 game.js 做遷移
     dailyResetHour: 4                // 每日任務／每日步數於本地時間 04:00 重置（避開 23:00 前後仍在玩的時段）
   };
@@ -234,14 +234,15 @@
     laneOffsetPct: 2.5,                  // 關卡出怪表的 lane 0/1/2 轉為路徑左右微偏移，避免怪物完全重疊
     shockRadiusPct: 30,                  // 雷雲王震盪半徑（1.5）換算後 ≈ 戰場寬 30%
     knockbackPct: 10,                    // 擊退 1 格 ≈ 沿路徑後退戰場寬 10%
-    teamSize: 4,                         // 出戰前最多挑 4 隻
+    teamSize: 8,                         // 出戰前最多挑 8 隻（同時上場數依章節，見 CHAPTERS.deployCap）
     guardSnapPct: 4,                     // 守護點距離某條路徑 ≤ 戰場寬 4% 時，視為能阻擋該路徑
     autoSkill: { defaultOn: false },     // 右上角 AUTO：能量滿自動施放主動技
     lives: 5,                            // 泉水之心；一般怪漏 1 隻扣 1，Boss 扣 3
     energy: { start: 10, regenPerSec: 1, max: 60 },
-    maxDeployed: 4,
-    redeployCooldown: 20,                // 撤退後再部署冷卻（秒）
-    downedRedeployCooldown: 30,          // 被打倒後再部署冷卻（秒）
+    maxDeployed: 4,                      // 沒有設定章節上限時的預設；無盡晨霧為 endlessDeployCap
+    endlessDeployCap: 6,
+    redeployCooldown: 12,                // 撤退後再部署冷卻（秒）
+    downedRedeployCooldown: 18,          // 被打倒後再部署冷卻（秒）
     damage: {
       formula: 'max(atk × minRatio, atk − def) × 屬性倍率 × 暴擊倍率',
       minRatio: 0.15,
@@ -837,6 +838,7 @@
   const CHAPTERS = [
     {
       id: 'ch1',
+      deployCap: 4, enemyCountMul: 1, enemyHpMul: 1,   // 同時上場上限；敵人數量與血量隨上限溫和增加
       name: '晨露草原',
       desc: '晨霧還沒散去的草原，小怪物們剛睡醒。',
       stages: [
@@ -1054,6 +1056,7 @@
     },
     {
       id: 'ch2',
+      deployCap: 5, enemyCountMul: 1.1, enemyHpMul: 1.02,   // 同時上場上限；敵人數量與血量隨上限溫和增加
       name: '迷霧苔原',
       desc: '兩條小徑在霧裡交會，合流處有一汪微光泉水。',
       stages: [
@@ -1063,7 +1066,7 @@
           pos: { x: 70, y: 76 },
           statMul: 1.35,
           recommendLv: 9,
-          costCap: 48,
+          costCap: 57,
           tip: '分裂果凍被打倒會變成 2 隻小果凍，別讓牠們溜過去。',
           waves: [
             {
@@ -1108,7 +1111,7 @@
           pos: { x: 38, y: 64 },
           statMul: 1.45,
           recommendLv: 11,
-          costCap: 50,
+          costCap: 59,
           tip: '飛行蒲公英會飄過守護型頭頂，記得派遠程精靈。',
           waves: [
             {
@@ -1154,7 +1157,7 @@
           pos: { x: 64, y: 48 },
           statMul: 1.55,
           recommendLv: 13,
-          costCap: 52,
+          costCap: 61,
           tip: '護盾岩龜的泡泡破掉前很難打痛，用技能集中火力；花粉團記得配療癒。',
           waves: [
             {
@@ -1199,7 +1202,7 @@
           pos: { x: 45, y: 33 },
           statMul: 1.65,
           recommendLv: 15,
-          costCap: 54,
+          costCap: 64,
           tip: '四種怪物混合出現，五波連續進攻。',
           waves: [
             {
@@ -1254,7 +1257,7 @@
           pos: { x: 72, y: 21 },
           statMul: 1.75,
           recommendLv: 17,
-          costCap: 58,
+          costCap: 68,
           tip: '古木樹樁會不斷喚來小栗球，先清小怪再集中火力；左側泉水格能幫守護回血。',
           waves: [
             {
@@ -1298,6 +1301,7 @@
     },
     {
       id: 'ch3',
+      deployCap: 6, enemyCountMul: 1.1, enemyHpMul: 1.03,   // 同時上場上限；敵人數量與血量隨上限溫和增加
       name: '雷雲山谷',
       desc: '劈啪作響的靜電籠罩山谷，水屬性夥伴格外有精神。',
       stages: [
@@ -1307,7 +1311,7 @@
           pos: { x: 70, y: 76 },
           statMul: 1.85,
           recommendLv: 19,
-          costCap: 58,
+          costCap: 78,
           tip: '靜電天氣讓水屬性精靈攻速 +15%；飛行蒲公英要靠遠程處理。',
           waves: [
             {
@@ -1354,7 +1358,7 @@
           pos: { x: 38, y: 64 },
           statMul: 1.95,
           recommendLv: 21,
-          costCap: 60,
+          costCap: 81,
           tip: '整片花田都在打噴嚏！可以讓守護輪流上場分攤傷害。',
           waves: [
             {
@@ -1400,7 +1404,7 @@
           pos: { x: 64, y: 48 },
           statMul: 2.05,
           recommendLv: 23,
-          costCap: 62,
+          costCap: 84,
           tip: '大量高速怪從窪地湧出，五波不間斷。',
           waves: [
             {
@@ -1456,7 +1460,7 @@
           pos: { x: 45, y: 33 },
           statMul: 2.15,
           recommendLv: 25,
-          costCap: 64,
+          costCap: 86,
           tip: '決戰前的最後防線，雙菁英青苔岩同時壓境。',
           waves: [
             {
@@ -1514,7 +1518,7 @@
           pos: { x: 72, y: 21 },
           statMul: 2.25,
           recommendLv: 27,
-          costCap: 70,
+          costCap: 94,
           tip: '最終戰！水屬性精靈對雷雲王特別有效；狂怒後震盪更頻繁。',
           waves: [
             {
@@ -1565,6 +1569,7 @@
     },
     {
       id: 'ch4',
+      deployCap: 7, enemyCountMul: 1.15, enemyHpMul: 1.04,   // 同時上場上限；敵人數量與血量隨上限溫和增加
       name: '螢光夜林',
       desc: '螢火蟲點亮的夜林，路中央的泥沼會讓腳步慢下來。',
       stages: [
@@ -1574,7 +1579,7 @@
           pos: { x: 70, y: 76 },
           statMul: 2.3,
           recommendLv: 28,
-          costCap: 72,
+          costCap: 108,
           tip: '夜林裡的泥沼會讓怪物慢下來，把守護放在泥沼上，遠程在旁邊輸出最划算。',
           waves: [
             {
@@ -1611,7 +1616,7 @@
           pos: { x: 38, y: 64 },
           statMul: 2.38,
           recommendLv: 29,
-          costCap: 74,
+          costCap: 111,
           tip: '分裂果凍很吵，把牠們攔在泥沼裡打，小果凍比較不容易溜過去。',
           waves: [
             {
@@ -1649,7 +1654,7 @@
           pos: { x: 64, y: 48 },
           statMul: 2.46,
           recommendLv: 30,
-          costCap: 76,
+          costCap: 114,
           tip: '護盾岩龜的泡泡破掉前很難打痛，用技能集中火力；療癒要站在能照顧到守護的位置。',
           waves: [
             {
@@ -1694,7 +1699,7 @@
           pos: { x: 45, y: 33 },
           statMul: 2.54,
           recommendLv: 30,
-          costCap: 78,
+          costCap: 117,
           tip: '飛行怪會越過守護，記得留一隻遠程或療癒負責清空中的蒲公英。',
           waves: [
             {
@@ -1739,7 +1744,7 @@
           pos: { x: 72, y: 21 },
           statMul: 2.62,
           recommendLv: 30,
-          costCap: 80,
+          costCap: 120,
           tip: '關底古木樹樁會一直喚小栗球，守護先卡住泥沼，遠程集中火力；打倒領主後，霧湖水龍會加入你。',
           waves: [
             {
@@ -1784,6 +1789,7 @@
     },
     {
       id: 'ch5',
+      deployCap: 7, enemyCountMul: 1.15, enemyHpMul: 1.04,   // 同時上場上限；敵人數量與血量隨上限溫和增加
       name: '雲海花原',
       desc: '雲海上的花原，兩條小徑在花圃間交會，微風帶著花粉。',
       stages: [
@@ -1793,7 +1799,7 @@
           pos: { x: 70, y: 76 },
           statMul: 2.66,
           recommendLv: 30,
-          costCap: 82,
+          costCap: 123,
           tip: '兩條路會在中段匯合；匯合處擺一隻守護，兩邊的怪都會被卡住。',
           waves: [
             {
@@ -1832,7 +1838,7 @@
           pos: { x: 38, y: 64 },
           statMul: 2.72,
           recommendLv: 30,
-          costCap: 84,
+          costCap: 126,
           tip: '左右兩路強度不同時，先顧人多的那一邊；光屬性精靈在花粉微風下攻速 +15%。',
           waves: [
             {
@@ -1871,7 +1877,7 @@
           pos: { x: 64, y: 48 },
           statMul: 2.78,
           recommendLv: 30,
-          costCap: 86,
+          costCap: 129,
           tip: '飛行蒲公英會從兩邊同時飄來，遠程要放在能照顧到匯合處的花圃上。',
           waves: [
             {
@@ -1919,7 +1925,7 @@
           pos: { x: 45, y: 33 },
           statMul: 2.84,
           recommendLv: 30,
-          costCap: 88,
+          costCap: 132,
           tip: '護盾與肉盾混在一起，用技能先破盾；療癒別離守護太遠。',
           waves: [
             {
@@ -1968,7 +1974,7 @@
           pos: { x: 72, y: 21 },
           statMul: 2.9,
           recommendLv: 30,
-          costCap: 90,
+          costCap: 135,
           tip: '最終戰：雷雲王帶著小怪從兩路一起來。守護分守兩邊或卡在匯合處，都有可行的打法；打倒領主後，曦光鳳凰會加入你。',
           waves: [
             {
@@ -2066,11 +2072,33 @@
   const TRAIL = {
     name: '森林奇遇步道', bg: 'trail', costDew: 5, layers: 6,
     unlock: { stageClear: '1-1' },
-    revealPct: 60,                          // 每個節點有 60% 機率事先看得到事件類型，其餘顯示「？」
+    revealPct: 60,                          // 每個節點有 60% 機率事先看得到事件類型，其餘顯示「？」（各路線可覆寫）
+    // 左右兩條路：左邊安穩（獎勵穩定），右邊冒險（獎勵較多、偶爾空手）
+    lanes: [
+      { id: 'calm', name: '安穩小徑', revealPct: 70, weights: { forage: 30, rest: 20, blessing: 20, wish: 15, lost: 15 } },
+      { id: 'wild', name: '冒險林道', revealPct: 35, weights: { chest: 26, skirmish: 24, traveler: 14, meet: 16, wish: 8, empty: 12 } }
+    ],
     // 節點座標（bg_trail.png 百分比），由下往上：起點 → 第 1~6 層
     layout: { start: { x: 50, y: 93 }, layerY: [81, 70, 59, 48, 37, 26], leftX: 30, rightX: 70, jitterX: 5, final: { x: 50, y: 12 } },
     forageMatPool: ['mat_01', 'mat_02', 'mat_03'],
     events: [
+      { type: 'skirmish', name: '小小遭遇戰', icon: 'swords', weight: 0, desc: '一群搗蛋的小怪擋住了去路，派隊伍把牠們趕走吧！',
+        winReward: { mats: { random: [4, 7] }, items: { item_exp_berry: [1, 3], item_evo_stone: [0, 1] }, coins: [60, 110] },
+        loseReward: { mats: { random: [1, 2] } }, avoidReward: { dew: [1, 2] } },
+      { type: 'wish', name: '許願泉', icon: 'dew', weight: 0, desc: '清澈的泉水映著天空，丟一顆露珠，許一個願望（三選一）。',
+        options: [
+          { name: '露水', reward: { dew: [6, 10] } },
+          { name: '元氣森果', reward: { items: { item_exp_berry: [2, 4] } } },
+          { name: '素材', reward: { mats: { random: [5, 8] } } },
+          { name: '星塵', reward: { coins: [120, 200] } },
+          { name: '進化石', reward: { items: { item_evo_stone: 1 } } },
+          { name: '閃光護符', reward: { items: { item_shiny_charm: 1 } } }
+        ] },
+      { type: 'lost', name: '繞了點路', icon: 'steps', weight: 0, desc: '一不小心走岔了，多繞了一圈，卻在樹根下撿到東西。',
+        reward: { mats: { random: [2, 4] }, coins: [30, 60] } },
+      { type: 'meet', name: '精靈相遇', icon: 'heart', weight: 0, desc: '一隻熟悉的精靈從草叢探出頭，留下了一片碎片。' },
+      { type: 'empty', name: '靜悄悄的林道', icon: 'leaf', weight: 0, desc: '這段路什麼也沒有，只有風吹過樹葉的聲音。深呼吸一下也不錯。',
+        reward: { dew: [1, 1] } },
       { type: 'forage', name: '森林拾穫', icon: 'mat', weight: 34, desc: '撿到一大把素材和元氣森果！',
         reward: { mats: { random: [3, 6] }, items: { item_exp_berry: [1, 2] } } },
       { type: 'chest', name: '步道寶箱', icon: 'chest', weight: 22, desc: '藤蔓下藏著一個小寶箱…',
