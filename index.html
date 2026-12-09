@@ -1167,7 +1167,18 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
 .energy-orb::before { content: ""; position: absolute; left: 18%; top: 10%; width: 36%; height: 22%; border-radius: 50%; background: rgba(255,255,255,.55); filter: blur(1px); }
 .energy-orb b { position: relative; font-size: 26px; color: #FFF; text-shadow: 0 2px 0 var(--dew-dd), 1.5px 0 0 var(--dew-dd), -1.5px 0 0 var(--dew-dd), 0 -1.5px 0 var(--dew-dd); }
 .energy-orb small { position: absolute; bottom: 9px; font-size: 10px; color: #E8F4F8; }
-.deploy-bar { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; padding: 14px 2px 4px; }
+.deploy-bar { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; padding: 14px 2px 4px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+.deploy-bar::-webkit-scrollbar { display: none; }
+.deploy-bar .deploy-card { scroll-snap-align: start; }
+.deploy-meta { position: absolute; z-index: 21; left: 12px; right: 12px; bottom: calc(var(--safe-b) + 100px); display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+.deploy-count { pointer-events: none; font-size: 12px; color: #FFF7E4; background: rgba(52,40,26,.62); padding: 3px 10px; border-radius: 10px; }
+.deploy-count b { font-size: 14px; }
+.deploy-count.is-full { background: rgba(160,90,50,.75); }
+.replay-btn { pointer-events: auto; min-height: 32px; padding: 0 12px 2px; font-size: 13px; display: inline-flex; flex-direction: column; line-height: 1.1; }
+.replay-btn small { font-size: 10px; font-weight: 600; opacity: .85; }
+.replay-btn[hidden] { display: none; }
+.replay-btn.is-on { animation: claimGlow 2s ease-in-out infinite; }
 @media (max-width: 380px) { .deploy-dock { gap: 8px; padding-left: 8px; padding-right: 8px; } .energy-orb { width: 64px; height: 64px; } .energy-orb b { font-size: 22px; } .energy-orb small { bottom: 6px; } .deploy-bar { gap: 6px; } }
 .deploy-card {
   --el: var(--el-grass); --cd: 0;
@@ -1204,7 +1215,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
 .deploy-card.is-deployed { opacity: .45; }
 .deploy-card.is-selected { transform: translateY(-12px) scale(1.06); box-shadow: 0 4px 0 rgba(40,25,10,.55), 0 0 0 4px rgba(255,236,160,.9), 0 0 18px rgba(255,236,160,.9); }
 .deploy-card:active { transform: scale(.94); }
-.dock-hint { position: absolute; z-index: 21; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + 122px); max-width: calc(100% - 32px); width: max-content; text-align: center; font-size: 12.5px; line-height: 1.35; padding: 4px 12px; border-radius: 12px; background: rgba(52,40,26,.68); color: #FFF7E4; pointer-events: none; }
+.dock-hint { position: absolute; z-index: 21; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + 140px); max-width: calc(100% - 32px); width: max-content; text-align: center; font-size: 12.5px; line-height: 1.35; padding: 4px 12px; border-radius: 12px; background: rgba(52,40,26,.68); color: #FFF7E4; pointer-events: none; }
 
 /* ---------- 11-2 森林奇遇步道 ---------- */
 #screen-trail { background: #A9C291; }
@@ -1215,6 +1226,9 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
 .trail-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .trail-lines path { fill: none; stroke: rgba(255,250,232,.85); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 2 10; filter: drop-shadow(0 2px 0 rgba(90,60,30,.35)); }
 .trail-lines path.is-walked { stroke: #F2C14E; stroke-dasharray: none; stroke-width: 5; }
+.trail-lane { position: absolute; z-index: 3; transform: translateX(-50%); white-space: nowrap; font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 9px; color: #FFF8EA; pointer-events: none; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.trail-lane.is-calm { background: rgba(98,140,86,.92); }
+.trail-lane.is-wild { background: rgba(178,108,52,.92); }
 .trail-lines path.is-choice { stroke: rgba(255,250,232,.95); stroke-width: 4.5; }
 .trail-lines path.is-future { stroke: rgba(255,250,232,.45); stroke-width: 3; }
 .trail-node {
@@ -1459,7 +1473,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
 .gear-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 
 /* ---- 出戰選擇 ---- */
-.team-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 0 12px; flex: none; }
+.team-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 0 12px; flex: none; }
 .team-slot { position: relative; aspect-ratio: 1; border-radius: 18px; border: 3px dashed #CDB48B; background: #F6EDDA; display: grid; place-items: center; color: var(--ink-faint); font-size: 12px; }
 .team-slot.is-filled { border-style: solid; border-color: var(--sage-d); background: linear-gradient(180deg, #F3F8EA, #DCE8CB); }
 .team-slot .art { width: 78%; height: 78%; }
@@ -2084,6 +2098,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
     <div class="wave-banner" id="waveBanner"><div class="ribbon t-outline" id="waveBannerText">第 1 波</div></div>
     <div class="dock-hint" id="dockHint">點選下方精靈，再點發光的位置部署</div>
 
+    <div class="deploy-meta"><span class="deploy-count" id="deployCount">上場 0 / 4</span><button class="btn btn-honey btn-sm replay-btn" id="btnReplay" hidden>照上次佈陣</button></div>
     <div class="deploy-dock">
       <div class="energy-orb" id="energyOrb" style="--pct:16%"><b class="t-num" id="energyVal">10</b><small>能量</small></div>
       <div class="deploy-bar" id="deployBar"><!-- .deploy-card --></div>
@@ -2787,7 +2802,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
   window.UI = UI;
 })();
 </script>
-<script src="data.js?v=13"></script>
-<script src="game.js?v=13"></script>
+<script src="data.js?v=14"></script>
+<script src="game.js?v=14"></script>
 </body>
 </html>

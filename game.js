@@ -1715,7 +1715,8 @@
     teamPick = S.team.filter(function (id) { return S.pets[id]; }).slice(0, D.BATTLE_RULES.teamSize);
     if (!teamPick.length) teamPick = Object.keys(S.pets).slice(0, D.BATTLE_RULES.teamSize);
     var info = ctx.mode === 'endless' ? '無盡晨霧・撐越久獎勵越多' : (function () { var st = STAGE(ctx.id); return st.id + ' ' + st.name + '・' + D.DIFFICULTY[ctx.diff].name + '・推薦 Lv.' + (st.recommendLv + (ctx.diff === 'hard' ? 6 : 0)); })();
-    $('#teamStageInfo').textContent = info + '（最多 ' + D.BATTLE_RULES.teamSize + ' 隻）';
+    var cap = ctx.mode === 'endless' ? (D.BATTLE_RULES.endlessDeployCap || 6) : (D.CHAPTERS[STAGE(ctx.id).ci].deployCap || D.BATTLE_RULES.maxDeployed);
+    $('#teamStageInfo').textContent = info + '（帶 ' + D.BATTLE_RULES.teamSize + ' 隻・同時上場 ' + cap + ' 隻）';
     renderTeam(); UI.openModal('modalTeam');
   }
   function renderTeam() {
@@ -1862,7 +1863,7 @@
       lives: ctx.mode === 'endless' ? D.ENDLESS_MODE.lives : BR.lives, livesMax: ctx.mode === 'endless' ? D.ENDLESS_MODE.lives : BR.lives,
       energy: BR.energy.start, pets: [], enemies: [], projs: [], selected: null, totalCost: 0, loot: { coins: 0, mats: {} },
       waveShown: 0, kills: 0, team: S.team.filter(function (id) { return S.pets[id]; }).slice(0, BR.teamSize), cards: {}, uiT: 0, hintHidden: false,
-      laneFlip: 0, blessing: S.blessing || null };
+      laneFlip: 0, blessing: S.blessing || null, log: [], replay: null };
     if (B.blessing) { S.blessing = null; markDirty(); if (B.blessing.energy) B.energy += B.blessing.energy; }
     if (ctx.mode === 'stage') {
       B.stage = STAGE(ctx.id); B.diff = ctx.diff;
@@ -1878,7 +1879,7 @@
     UI.openOverlay('screen-battle');
     Camp.stop();
     requestAnimationFrame(function () {
-      layoutField(); buildSpots(); positionSpots(); renderDeployBar(); renderBattleHUD();
+      layoutField(); buildSpots(); positionSpots(); renderDeployBar(); renderBattleHUD(); renderDeployCount(); renderReplayBtn();
       if (B.BF.weather) setTimeout(function () { if (B.active) banner(B.BF.weather.name + '：' + B.BF.weather.desc.split('，').pop(), false); }, 300);
       else if (B.BF.terrain) setTimeout(function () { if (B.active) banner(B.BF.terrain.name + '：' + B.BF.terrain.desc, false); }, 300);
       B.lastTs = performance.now();
@@ -1886,12 +1887,14 @@
     });
   }
   function renderAutoBtn() { var b = $('#btnAuto'); b.classList.toggle('is-on', !!S.settings.auto); b.setAttribute('aria-pressed', S.settings.auto ? 'true' : 'false'); }
+  function chapterOf(st) { return st ? D.CHAPTERS[st.ci] : null; }
   function buildSchedule(st) {
-    var q = [], lastSpawn = 0;
+    var q = [], lastSpawn = 0, cm = (chapterOf(st) || {}).enemyCountMul || 1;
     st.waves.forEach(function (w, wi) {
       var start = wi === 0 ? w.delay : lastSpawn + w.delay, maxT = start;
       w.spawns.forEach(function (sp) {
-        for (var i = 0; i < sp.n; i++) {
+        var n = ENEMIES[sp.e] && ENEMIES[sp.e].isBoss ? sp.n : Math.round(sp.n * cm);   // 上場上限變多，小怪也溫和變多（Boss 不變）
+        for (var i = 0; i < n; i++) {
           var tt = start + (sp.at || 0) + sp.gap * i;
           q.push({ t: tt, wave: wi + 1, e: sp.e, lane: sp.lane == null ? 1 : sp.lane, elite: !!sp.elite, hpMul: sp.hpMul || 1 });
           maxT = Math.max(maxT, tt);
@@ -1920,8 +1923,8 @@
       var sc = D.ENDLESS_MODE.scaling, w = Math.max(1, B.endlessWave);
       return { hp: sc.statBase * (1 + sc.hpPerWave * (w - 1)), atk: sc.statBase * (1 + sc.atkPerWave * (w - 1)), def: sc.statBase * (1 + sc.defPerWave * (w - 1)), spd: 1 };
     }
-    var dm = D.DIFFICULTY[B.diff], m = B.stage.statMul;
-    return { hp: m * dm.hpMul, atk: m * dm.atkMul, def: m * dm.defMul, spd: dm.speedMul };
+    var dm = D.DIFFICULTY[B.diff], m = B.stage.statMul, ch = chapterOf(B.stage) || {};
+    return { hp: m * dm.hpMul * (ch.enemyHpMul || 1), atk: m * dm.atkMul, def: m * dm.defMul, spd: dm.speedMul };
   }
   function lanePath(lane) {
     if (B.paths.length < 2) return 0;
@@ -1981,11 +1984,55 @@
       bar.appendChild(c);
     });
   }
+  /* ---------- 照上次佈陣：依上次通關時的順序與位置，能量夠就自動擺上去 ---------- */
+  function renderReplayBtn() {
+    var b = $('#btnReplay'); if (!b) return;
+    var f = B.mode === 'stage' && S.formations && S.formations[B.stage.id];
+    var usable = f && f.some(function (x) { return B.cards[x.id]; });
+    b.hidden = !usable || (B.replay && !B.replay.length) || B.replayDone;
+    b.classList.toggle('is-on', !!B.replay);
+    b.innerHTML = B.replay ? '佈陣中…<small>點一下停止</small>' : '照上次佈陣';
+  }
+  function toggleReplay() {
+    if (B.replay) { B.replay = null; renderReplayBtn(); UI.toast('已停止自動佈陣'); return; }
+    var f = (S.formations || {})[B.stage.id] || [];
+    B.replay = f.filter(function (x) { return B.cards[x.id] && !B.cards[x.id].deployed; }).map(function (x) { return { id: x.id, spot: x.spot }; });
+    B.selected = null; updatePlacing();
+    $('#dockHint').style.display = ''; $('#dockHint').textContent = '照上次佈陣：能量夠就會依序擺上場';
+    Sound.play('click'); renderReplayBtn();
+  }
+  function replayTick() {
+    var q = B.replay;
+    while (q.length) {
+      var h = q[0], card = B.cards[h.id];
+      if (!card || card.deployed) { q.shift(); continue; }
+      if (onFieldCount() >= deployCap() || B.t < card.cdUntil || B.energy < card.cost) return;
+      var role = PETS[h.id].role, sp = B.spots.filter(function (s) { return s.id === h.spot; })[0];
+      if (!sp || (sp.unit && sp.type !== 'spring') || !spotFits(sp, role)) sp = B.spots.filter(function (s) { return !s.unit && spotFits(s, role); })[0];
+      q.shift();
+      if (!sp) continue;
+      deployPet(h.id, sp);
+      return;
+    }
+    B.replay = null; B.replayDone = true; renderReplayBtn();
+    $('#dockHint').textContent = '佈陣完成，能量滿了記得放大招'; setTimeout(function () { if (B.active) $('#dockHint').style.display = 'none'; }, 3500);
+  }
+  function deployCap() {
+    if (B.mode === 'endless') return BR.endlessDeployCap || 6;
+    var ch = chapterOf(B.stage); return Math.min(B.team.length, (ch && ch.deployCap) || BR.maxDeployed);
+  }
+  function onFieldCount() { return B.pets.filter(function (u) { return !u.dead; }).length; }
+  function renderDeployCount() {
+    var c = $('#deployCount'); if (!c) return;
+    var n = onFieldCount(), cap = deployCap();
+    c.innerHTML = '上場 <b>' + n + '</b> / ' + cap; c.classList.toggle('is-full', n >= cap);
+  }
   function selectCard(id) {
     var card = B.cards[id];
     closeUnitActions();
     if (card.deployed) { UI.toast(petName(id) + ' 已經在場上了'); return; }
     if (B.t < card.cdUntil) { UI.toast('還在休息，' + Math.ceil(card.cdUntil - B.t) + ' 秒後可再上場'); Sound.play('bump'); return; }
+    if (B.selected !== id && onFieldCount() >= deployCap()) { UI.toast('這關最多同時上場 ' + deployCap() + ' 隻，可以先撤退一隻再換人'); Sound.play('bump'); return; }
     B.selected = B.selected === id ? null : id;
     Sound.play('click');
     updatePlacing();
@@ -2022,7 +2069,8 @@
     u.dom = makeUnitDom(petArt(id), P.fallback, 0.15, 'pet is-spawn' + (sp.type === 'spring' ? ' on-spring' : ''), isShiny(id));
     u.dom.addEventListener('click', function (ev) { ev.stopPropagation(); onPetTap(u); });
     sp.unit = u; B.cards[id].deployed = u; B.pets.push(u);
-    B.selected = null; updatePlacing();
+    B.log.push({ id: id, spot: sp.id });
+    B.selected = null; updatePlacing(); renderDeployCount();
     Sound.play('deploy'); fxRing(u.x, u.y, B.W * 0.16, true);
     if (!B.hintHidden) { B.hintHidden = true; setTimeout(function () { if (B.active) $('#dockHint').textContent = S.settings.auto ? 'AUTO 開啟中：能量滿會自動施放大招' : '能量條滿了，點精靈施放大招！'; }, 600); setTimeout(function () { if (B.active) $('#dockHint').style.display = 'none'; }, 6000); }
   }
@@ -2069,7 +2117,7 @@
     B.cards[u.id].deployed = null; B.cards[u.id].cdUntil = B.t + cd;
     B.pets = B.pets.filter(function (p) { return p !== u; });
     u.dom.classList.add('is-dying'); setTimeout(function () { u.dom.remove(); }, 400);
-    updatePlacing();
+    updatePlacing(); renderDeployCount();
   }
 
   /* ---------- 數值輔助 ---------- */
@@ -2106,7 +2154,9 @@
   /* ---------- 傷害與治療 ---------- */
   function hitEnemy(en, r, src) {
     if (en.dead) return;
-    var dmg = r.dmg, cls = (r.crit ? 'is-crit ' : '') + (r.em > 1 ? 'is-strong' : r.em < 1 ? 'is-weak' : '');
+    var tired = en.blockT > 20 ? Math.min(2.5, 1 + Math.floor((en.blockT - 20) / 10 + 1) * 0.25) : 1;   // 被擋超過 20 秒會累：每 10 秒受傷 +25%，避免僵持
+    if (tired > 1 && !en.tiredShown) { en.tiredShown = true; floatText(en.x, en.y - B.W * 0.22, '累了…', 'is-text'); }
+    var dmg = Math.round(r.dmg * tired), cls = (r.crit ? 'is-crit ' : '') + (r.em > 1 ? 'is-strong' : r.em < 1 ? 'is-weak' : '');
     if (en.shield > 0) {                              // 護盾岩龜：護盾吸收並大幅減傷
       en.shield -= dmg;
       dmg = Math.max(1, Math.round(dmg * (1 - en.E.special.reducePct / 100)));
@@ -2226,6 +2276,7 @@
       return a + (p.passive && p.passive.type === 'energyRegen' ? p.passive.add : 0) + (p.trait && p.trait.type === 'energyRegen' ? p.trait.add : 0);
     }, 0);
     B.energy = Math.min(BR.energy.max, B.energy + regen * dt);
+    if (B.replay) replayTick();
 
     if (B.mode === 'endless' && B.t >= B.nextWaveT && !B.queue.length) queueEndlessWave();
     while (B.queue.length && B.queue[0].t <= B.t) {
@@ -2324,6 +2375,7 @@
       }
       if (en.stunT > 0) return;
       if (bl) {
+        en.blockT = (en.blockT || 0) + dt;
         en.atkT -= dt * rate;
         if (en.atkT <= 0) {
           en.atkT = en.atkInt;
@@ -2479,6 +2531,7 @@
         if (!rec.clear) list = list.concat(tagged(grant(st.rewards.first, dm.rewardMul), '首通'));
         if (stars === 3 && rec.stars < 3) list = list.concat(tagged(grant(st.rewards.threeStar, dm.rewardMul), '三星'));
         rec.clear = true; rec.stars = Math.max(rec.stars, stars);
+        if (B.log.length) { var seen = {}; S.formations = S.formations || {}; S.formations[st.id] = B.log.filter(function (x) { if (seen[x.id]) return false; seen[x.id] = 1; return true; }); }
         var exp = Math.round(st.rewards.clear.exp * dm.rewardMul);
         var ups = 0; team.forEach(function (id) { ups += addExp(id, exp); });
         list.push({ k: 'exp', n: exp, tag: '每隻' });
@@ -2573,7 +2626,8 @@
     return { forage: { art: D.ASSETS.materials.mat_01, fb: D.MATERIALS.mat_01.fallback },
       chest: { art: D.ASSETS.props.trailChest, fb: { color: '#C99B6C', glyph: '箱' } },
       final: { art: D.ASSETS.props.trailChest, fb: { color: '#C99B6C', glyph: '箱' } },
-      traveler: { ico: '#i-steps' }, blessing: { ico: '#i-star' }, rest: { ico: '#i-leaf' } }[type];
+      traveler: { ico: '#i-steps' }, blessing: { ico: '#i-star' }, rest: { ico: '#i-leaf' },
+      skirmish: { ico: '#i-swords' }, wish: { ico: '#i-dew' }, lost: { ico: '#i-flag' }, meet: { ico: '#i-heart' }, empty: { ico: '#i-leaf' } }[type];
   }
   function renderTrailEntrance() {
     var info = $('#trailInfo'), btn = $('#btnTrailStart'), act = S.trail.active, unlocked = trailUnlocked();
@@ -2594,8 +2648,10 @@
       var layers = [];
       for (var i = 0; i < TR.layers; i++) {
         layers.push([0, 1].map(function (side) {
-          var e = weighted(TR.events.map(function (x) { return [x.type, x.weight]; }));
-          return { type: e, revealed: Math.random() * 100 < TR.revealPct, jx: rand(-TR.layout.jitterX, TR.layout.jitterX) };
+          var lane = TR.lanes ? TR.lanes[side] : null, w = lane ? lane.weights : null;
+          var e = weighted(w ? Object.keys(w).map(function (k) { return [k, w[k]]; }) : TR.events.map(function (x) { return [x.type, x.weight]; }));
+          var rp = lane && lane.revealPct != null ? lane.revealPct : TR.revealPct;
+          return { type: e, revealed: Math.random() * 100 < rp, jx: rand(-TR.layout.jitterX, TR.layout.jitterX) };
         }));
       }
       S.trail.active = { layer: 0, layers: layers, picks: [], loot: [] };
@@ -2627,6 +2683,11 @@
     $('#trailLayer').textContent = '第 ' + act.layer + ' / ' + TR.layers + ' 層';
     var box = $('#trailNodes'); box.innerHTML = '';
     var lines = '', cur = act.layer, picks = act.picks;
+    if (TR.lanes) [0, 1].forEach(function (side) {   // 路線名稱固定在起點兩側：左安穩、右冒險
+      var tag = el('span', 'trail-lane is-' + TR.lanes[side].id, (side ? '冒險林道 →' : '← 安穩小徑'));
+      tag.style.left = (side ? 80 : 20) + '%'; tag.style.top = '94%';
+      box.appendChild(tag);
+    });
     var prevPos = function (l) { return l === 0 ? nodePos(-1) : nodePos(l - 1, picks[l - 1]); };
     for (var l = 0; l < TR.layers; l++) [0, 1].forEach(function (side) {   // 走過的只畫實際路線；眼前畫兩個選項；之後的左右各一條平行小路，不交錯
       var to = nodePos(l, side), fp, cls;
@@ -2702,8 +2763,51 @@
     UI.openModal('modalTrailEvent');
   }
   function addTrailLoot(list) { var act = S.trail.active; list.forEach(function (r) { act.loot.push(r); }); markDirty(); }
+  function teamPower() {                          // 小小遭遇戰：用隊伍戰力估算，前 4 強加總
+    var ids = S.team.filter(function (id) { return S.pets[id]; });
+    if (!ids.length) ids = Object.keys(S.pets);
+    var pw = ids.map(function (id) { var s = petStats(id); return s.atk * 2 + s.hp * 0.25 + s.def; }).sort(function (a, b) { return b - a; }).slice(0, 4);
+    return pw.reduce(function (a, b) { return a + b; }, 0);
+  }
   function resolveTrailEvent(nd) {
     var ev = EVT[nd.type];
+    if (nd.type === 'skirmish') {
+      var lead = S.team.filter(function (id) { return S.pets[id]; })[0] || Object.keys(S.pets)[0];
+      var need = 260 + (S.trail.runs || 0) * 6, rate = clamp(0.55 + (teamPower() - need) / need * 0.5, 0.6, 0.96);
+      trailEventModal(ev.name, ev.desc + '（預估勝率約 ' + Math.round(rate * 100) + '%，輸了也有一點收穫）', { art: petArt(lead), fb: PETS[lead].fallback }, null, [
+        { label: '迎戰', cls: 'btn-honey', onClick: function () {
+          var win = Math.random() < rate, got = grant(win ? ev.winReward : ev.loseReward); addTrailLoot(got);
+          Sound.play(win ? 'victory' : 'bump');
+          UI.closeModal('modalTrailEvent');
+          setTimeout(function () {
+            trailEventModal(win ? '趕跑小怪了！' : '小怪溜走了', win ? petName(lead) + ' 帶著大家把小怪趕跑，撿到牠們掉下的東西。' : '小怪一溜煙跑掉了，只撿到一點點東西。下次再來！', { art: petArt(lead), fb: PETS[lead].fallback }, got);
+          }, 220);
+        } },
+        { label: '繞路走', cls: 'btn-cream', onClick: function () { addTrailLoot(grant(ev.avoidReward)); UI.closeModal('modalTrailEvent'); afterTrailEvent(); } }
+      ]);
+      return;
+    }
+    if (nd.type === 'wish') {
+      var pool = ev.options.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3);
+      trailEventModal(ev.name, ev.desc, trailIcon('wish'), null, pool.map(function (o) {
+        return { label: '<b>' + o.name + '</b>', cls: 'btn-sage', onClick: function () {
+          var got = grant(o.reward); addTrailLoot(got); Sound.play('coin'); UI.closeModal('modalTrailEvent');
+          setTimeout(function () { trailEventModal('願望實現了', '泉水閃了一下光，送來了你想要的東西。', trailIcon('wish'), got); }, 220);
+        } };
+      }));
+      return;
+    }
+    if (nd.type === 'meet') {
+      var own = Object.keys(S.pets), mp = pick(own), res = obtainPet(mp, false);
+      addTrailLoot([{ k: 'shard', id: mp, n: 1 }]); Sound.play('hatch');
+      trailEventModal(ev.name, petName(mp) + '從草叢探出頭，留下了一片碎片。' + (res.starUp ? '升到 ★' + res.starUp + '！' : res.exp ? '已經滿星，轉成經驗值。' : ''), { art: petArt(mp), fb: PETS[mp].fallback }, null);
+      return;
+    }
+    if (nd.type === 'lost' || nd.type === 'empty') {
+      var got3 = grant(ev.reward); addTrailLoot(got3); Sound.play('pop');
+      trailEventModal(ev.name, ev.desc, trailIcon(nd.type), got3);
+      return;
+    }
     if (nd.type === 'forage' || nd.type === 'rest') {
       var got = grant(ev.reward); addTrailLoot(got); Sound.play('pop');
       trailEventModal(ev.name, ev.desc, trailIcon(nd.type), got);
@@ -3207,6 +3311,7 @@
     $('#campBottle').addEventListener('click', function () { Camp.openBottle(); });
     $('#campBasket').addEventListener('click', function () { Camp.openBasket(); });
     $('#campClaimAll').addEventListener('click', claimAll);
+    $('#btnReplay').addEventListener('click', function (e) { e.stopPropagation(); if (B && B.active) toggleReplay(); });
     $('#btnZen').addEventListener('click', function () { setZen(true); });
     $('#btnSeasonClaim').addEventListener('click', claimSeason);
     $('#petBond').addEventListener('click', function (e) { var b = e.target.closest('[data-story]'); if (b) openBondStory(+b.dataset.story); });
