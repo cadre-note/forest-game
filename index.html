@@ -594,6 +594,20 @@ button.bond-story:active { transform: scale(.95); }
   transition: transform .3s var(--spring);
 }
 .camp-float:active { transform: scale(.94); }
+.camp-claim {
+  position: absolute; z-index: 5; left: 12px; top: calc(var(--hud-h) + 66px);
+  display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 8px 0 10px; border-radius: 18px;
+  font: inherit; font-size: 13px; font-weight: 800; color: #FFF8EA;
+  background: linear-gradient(180deg, #E9B865, #D39A45); border: 2px solid #A87332;
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.45), 0 3px 0 #8E5F28, 0 5px 10px rgba(60,40,15,.25);
+  animation: claimGlow 2.6s ease-in-out infinite;
+}
+.camp-claim[hidden] { display: none; }
+.camp-claim .ico { font-size: 18px; }
+.camp-claim b { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #FFF8EA; color: #A2662C; font-size: 12px; line-height: 20px; text-align: center; }
+.camp-claim:active { transform: scale(.94); }
+@keyframes claimGlow { 50% { box-shadow: inset 0 1.5px 0 rgba(255,255,255,.45), 0 3px 0 #8E5F28, 0 0 14px rgba(255,214,130,.9); } }
+#app.is-zen .camp-claim { display: none; }
 .ring {
   --pct: 0;
   width: 34px; height: 34px; border-radius: 50%;
@@ -1890,6 +1904,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
       <div class="zen-btn"><button class="btn btn-wood" id="btnZen"><svg class="ico"><use href="#i-campfire"/></svg>靜心</button></div>
 
       <!-- 今日步數小泡泡（點擊開啟記步數彈窗） -->
+      <button class="camp-claim" id="campClaimAll" hidden><svg class="ico"><use href="#i-chest"/></svg><span>收下今天的</span><b id="claimAllCount">0</b></button>
       <button class="camp-float" id="campStepFloat" data-open="modalSteps">
         <span class="ring" id="campStepRing" style="--pct:0"><span><svg class="ico"><use href="#i-steps"/></svg></span></span>
         <span><span class="lbl">今日步數</span><br><span class="val t-num" id="campStepVal">0</span></span>
@@ -2770,7 +2785,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
   window.UI = UI;
 })();
 </script>
-<script src="data.js?v=11"></script>
-<script src="game.js?v=11"></script>
+<script src="data.js?v=12"></script>
+<script src="game.js?v=12"></script>
 </body>
 </html>

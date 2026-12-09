@@ -184,7 +184,7 @@
       blessing: null, basket: null,
       titles: [],
       team: D.ECONOMY.newPlayer.pets.slice(),
-      settings: { sound: true, speed: 1, auto: !!(D.BATTLE_RULES.autoSkill && D.BATTLE_RULES.autoSkill.defaultOn) },
+      settings: { sound: false, speed: 1, auto: !!(D.BATTLE_RULES.autoSkill && D.BATTLE_RULES.autoSkill.defaultOn) },
       welcomed: false
     };
   }
@@ -571,16 +571,50 @@
     var chest = D.DAILY_ACTIVITY_CHESTS.some(function (c, i) { return act >= c.need && S.daily.chests.indexOf(i) < 0; });
     var stepD = D.STEP_MILESTONES.daily.some(function (m, i) { return S.steps.today >= m.steps && S.steps.claimed.indexOf(i) < 0; });
     var stepL = D.STEP_MILESTONES.lifetime.some(function (m, i) { return S.steps.lifetime >= m.steps && S.steps.lifeClaimed.indexOf(i) < 0; });
+    // 紓壓為主：紅點只在「有東西可以領」或「精靈可以進化」時出現，召喚、升級、未完成任務都不提醒
     UI.setDot('quests', q || chest || stepD || stepL);
-    var canSummon = S.tickets > 0 || S.dew >= summonCost(1);
-    UI.setDot('nest', canSummon || buildingUpgradable('nest'));
-    UI.setDot('campfire', buildingUpgradable('campfire') || (campEff().dailyFreeDew > 0 && !S.daily.freeDew));
-    UI.setDot('workshop', buildingUpgradable('workshop'));
-    UI.setDot('pets', canSummon || Object.keys(S.pets).some(evoReady));
-    var trailQuest = D.DAILY_QUESTS.find(function (x) { return x.type === 'trailRun'; });
-    UI.setDot('explore', trailUnlocked() && (!!S.trail.active || (trailQuest && questProg(trailQuest) < trailQuest.target)));
-    var next = STAGES.find(function (s) { return stageUnlocked(s) && !stageCleared(s.id); });
-    UI.setDot('adventure', !!next);
+    UI.setDot('nest', false);
+    UI.setDot('campfire', campEff().dailyFreeDew > 0 && !S.daily.freeDew);
+    UI.setDot('workshop', false);
+    UI.setDot('pets', Object.keys(S.pets).some(evoReady));
+    UI.setDot('explore', false);
+    renderClaimAll();
+    UI.setDot('adventure', false);
+  }
+  /* ---------- 一鍵收下今天的：收成籃、營火露水、已完成的任務與寶箱、步數里程碑 ---------- */
+  function claimables() {
+    var out = { basket: !!S.basket, freeDew: campEff().dailyFreeDew > 0 && !S.daily.freeDew, quests: [], chests: [], stepD: [], stepL: [] };
+    D.DAILY_QUESTS.forEach(function (q) { if (questClaimable(q)) out.quests.push(q); });
+    D.STEP_MILESTONES.daily.forEach(function (m, i) { if (S.steps.today >= m.steps && S.steps.claimed.indexOf(i) < 0) out.stepD.push(i); });
+    D.STEP_MILESTONES.lifetime.forEach(function (m, i) { if (S.steps.lifetime >= m.steps && S.steps.lifeClaimed.indexOf(i) < 0) out.stepL.push(i); });
+    var act = activityNow() + out.quests.reduce(function (s, q) { return s + (q.activity || 0); }, 0);   // 先領任務會加活躍度，寶箱一起算
+    D.DAILY_ACTIVITY_CHESTS.forEach(function (c, i) { if (act >= c.need && S.daily.chests.indexOf(i) < 0) out.chests.push(i); });
+    out.count = (out.basket ? 1 : 0) + (out.freeDew ? 1 : 0) + out.quests.length + out.chests.length + out.stepD.length + out.stepL.length;
+    return out;
+  }
+  function renderClaimAll() {
+    var b = $('#campClaimAll'); if (!b) return;
+    var c = claimables(); b.hidden = !c.count; $('#claimAllCount').textContent = c.count;
+  }
+  function claimAll() {
+    var c = claimables(); if (!c.count) return;
+    var list = [], what = [];
+    if (c.basket) {
+      var bk = S.basket, mats = {}; for (var i = 0; i < bk.mats; i++) { var m = pick(D.TRAIL.forageMatPool); mats[m] = (mats[m] || 0) + 1; }
+      list = list.concat(grant({ dew: bk.dew, mats: mats })); S.basket = null; $('#campBasket').hidden = true; what.push('收成籃');
+    }
+    if (c.freeDew) { S.daily.freeDew = true; list = list.concat(grant({ dew: campEff().dailyFreeDew })); what.push('營火露水'); }
+    c.quests.forEach(function (q) { S.daily.claimed.push(q.id); list = list.concat(grant(q.rewards)); });
+    if (c.quests.length) what.push(c.quests.length + ' 個任務');
+    var act = activityNow();
+    var nCh = 0;
+    D.DAILY_ACTIVITY_CHESTS.forEach(function (ch, i) { if (act >= ch.need && S.daily.chests.indexOf(i) < 0) { S.daily.chests.push(i); list = list.concat(grant(ch.rewards)); nCh++; } });
+    if (nCh) what.push(nCh + ' 個活躍寶箱');
+    c.stepD.forEach(function (i) { S.steps.claimed.push(i); list = list.concat(grant(D.STEP_MILESTONES.daily[i].rewards)); });
+    c.stepL.forEach(function (i) { S.steps.lifeClaimed.push(i); list = list.concat(grant(D.STEP_MILESTONES.lifetime[i].rewards)); });
+    if (c.stepD.length || c.stepL.length) what.push('步數里程碑');
+    showRewards('今天的收穫', list, 'coin', '收下了' + what.join('、') + '。');
+    markDirty(); refreshDots();
   }
 
   /* ---------- 靜心白噪音：營火聲、雨聲（程式即時合成，不需音檔） ---------- */
@@ -695,7 +729,7 @@
       var B = box.getBoundingClientRect(); if (!B.width) return;
       var rel = function (el) { var r = el.getBoundingClientRect(); return r.width ? { l: r.left - B.left, r: r.right - B.left, t: r.top - B.top, b: r.bottom - B.top } : null; };
       var obs = [];
-      document.querySelectorAll('.hud > *, #campStepFloat, #btnZen').forEach(function (el) { var r = rel(el); if (r) obs.push(r); });
+      document.querySelectorAll('.hud > *, #campStepFloat, #campClaimAll:not([hidden]), #btnZen').forEach(function (el) { var r = rel(el); if (r) obs.push(r); });
       var tb = document.querySelector('.tabbar'), tbTop = tb ? tb.getBoundingClientRect().top - B.top : B.height;
       var pad = 10, placed = [], W = B.width;
       var hit = function (a, b) { return a.l < b.r + pad && a.r > b.l - pad && a.t < b.b + pad && a.b > b.t - pad; };
@@ -3172,6 +3206,7 @@
     // 營地小奇遇與靜心模式
     $('#campBottle').addEventListener('click', function () { Camp.openBottle(); });
     $('#campBasket').addEventListener('click', function () { Camp.openBasket(); });
+    $('#campClaimAll').addEventListener('click', claimAll);
     $('#btnZen').addEventListener('click', function () { setZen(true); });
     $('#btnSeasonClaim').addEventListener('click', claimSeason);
     $('#petBond').addEventListener('click', function (e) { var b = e.target.closest('[data-story]'); if (b) openBondStory(+b.dataset.story); });
@@ -3437,7 +3472,8 @@
   function init() {
     var isNew = load(), urlSteps = stepsFromUrl();
     setTimeout(function () { try { prefetchArt(); } catch (e) { } }, 1500);
-    Sound.on = S.settings.sound !== false;
+    if (!S.settings.soundOffOnce) { S.settings.soundOffOnce = true; S.settings.sound = false; markDirty(); }   // 改版：音效預設關閉，舊存檔也先關一次
+    Sound.on = S.settings.sound === true;
     $('#btnSound').setAttribute('aria-pressed', Sound.on ? 'true' : 'false');
     var off = isNew ? { gain: 0 } : settleOffline();
     checkDay();
@@ -3471,6 +3507,7 @@
     get save() { return S; }, get battle() { return B; },
     startTrail: startTrail, chooseTrail: chooseTrail, trailEventModal: function () { return trailEventModal.apply(null, arguments); },
     ambient: Ambient, startBreath: startBreath, stopBreath: stopBreath, setZen: setZen, openStepsPrefill: openStepsPrefill, exportSave: exportSave,
+    claimAll: claimAll, claimables: claimables,
     camp: Camp, bondTouch: bondTouch, bondInfo: bondInfo, openBondStory: openBondStory, renderBond: renderBond, openPet: openPet,
     step: function (sec, dt) { dt = dt || 0.05; for (var t = 0; t < sec && B.active; t += dt) update(dt); if (B.active) render(dt); },
     deploy: function (id, spotId) { var sp = B.spots.find(function (s) { return s.id === spotId; }); B.selected = id; onSpotTap(sp); },
