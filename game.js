@@ -645,7 +645,10 @@
       var self = this;
       var im = new Image(); im.onload = function () { self.ratio = im.naturalWidth / im.naturalHeight; self.resize(); }; im.src = D.ASSETS.backgrounds.camp;
       window.addEventListener('resize', function () { self.resize(); });
-      this.canvas.addEventListener('pointerdown', function (e) { self.tap(e); });
+      this.canvas.addEventListener('pointerdown', function (e) { self.down(e); });
+      this.canvas.addEventListener('pointermove', function (e) { self.move(e); });
+      this.canvas.addEventListener('pointerup', function (e) { self.up(e); });
+      this.canvas.addEventListener('pointercancel', function (e) { self.up(e, true); });
       UI.setArt($('#campBottle .art'), D.ASSETS.props.campBottle, { color: '#CFE6EE', glyph: '瓶' });
       UI.setArt($('#campBasket .art'), D.ASSETS.props.campBasket, { color: '#C99B6C', glyph: '籃' });
       this.bottleT = rand(D.CAMP_EVENTS.bottle.firstDelaySec[0], D.CAMP_EVENTS.bottle.firstDelaySec[1]);
@@ -768,7 +771,7 @@
       // 夜晚：大家圍著營火睡覺
       if (a.period === 'night') {
         pets.forEach(function (p, i) {
-          if (p.goal === 'sleep') return;
+          if (p.goal === 'sleep' || p.dragging) return;
           var s = self.SLEEP_SLOTS[i % self.SLEEP_SLOTS.length];
           p.goal = 'sleep'; p.asleep = false; p.act = null; p.tx = s[0] + rand(-1.5, 1.5); p.ty = s[1] + rand(-1, 1); p.walking = true;
         });
@@ -777,7 +780,7 @@
       pets.forEach(function (p) { if (p.goal === 'sleep') { p.goal = null; p.asleep = false; p.wait = rand(0.5, 2); self.emote(p, '～', 1.6); } });
       this.lifeT -= dt; if (this.lifeT > 0 || !pets.length) return;
       this.lifeT = rand(2.5, 5);
-      var idle = pets.filter(function (p) { return !p.walking && !p.act && p.jump <= 0; });
+      var idle = pets.filter(function (p) { return !p.walking && !p.act && p.jump <= 0 && !p.dragging; });
       if (!idle.length) return;
       var p = pick(idle), r = Math.random();
       if (a.period === 'dawn' && r < 0.6) { p.act = { k: 'stretch', t: 1.4, d: 1.4 }; this.emote(p, '～', 1.6); return; }
@@ -1038,6 +1041,7 @@
         if (p.jump > 0) p.jump = Math.max(0, p.jump - dt * 1.6);
         if (p.act) { p.act.t -= dt; if (p.act.t <= 0) p.act = null; }
         if (p.emote) { p.emote.t += dt; if (p.emote.t > p.emote.life) p.emote = null; }
+        if (p.dragging) return;
         if (p.walking) {
           var dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.hypot(dx, dy);
           var sp = (p.goal === 'sleep' || p.goal === 'shelter' ? 7 : self.amb.period === 'dawn' ? 4 : 5.5) * dt;
@@ -1056,7 +1060,7 @@
       });
       for (var i = 0; i < this.pets.length; i++) for (var j = i + 1; j < this.pets.length; j++) {
         var a = this.pets[i], b = this.pets[j], dx = b.x - a.x, dy = (b.y - a.y) * 1.6, d = Math.hypot(dx, dy);
-        if (a.asleep || b.asleep) continue;
+        if (a.asleep || b.asleep || a.dragging || b.dragging) continue;
         if (d > 0 && d < 9) { var push = (9 - d) * 0.5 * dt * 4; a.x -= dx / d * push; b.x += dx / d * push; a.y -= dy / d * push * 0.5; b.y += dy / d * push * 0.5; }
       }
       this.pets.forEach(function (p) { p.x = clamp(p.x, A.x0, A.x1); p.y = clamp(p.y, A.y0, A.y1); });
@@ -1083,11 +1087,11 @@
       this.driftDraw(c);
       this.fireGlow(c, t);
       var pf = { dusk: 'brightness(.92) sepia(.12)', night: 'brightness(.74) saturate(.85) hue-rotate(8deg)' }[this.amb.period] || '';
-      this.pets.slice().sort(function (a, b) { return a.y - b.y; }).forEach(function (p) {
+      this.pets.slice().sort(function (a, b) { return (a.dragging ? 999 : a.y) - (b.dragging ? 999 : b.y); }).forEach(function (p) {
         var pos = self.toPx(p.x, p.y), x = pos[0], y = pos[1], s = self.size(p) * (0.4 + 0.6 * p.spawn);
         var breath = Math.sin(t * 2.4 + p.ph);
         var bob = p.walking ? Math.abs(Math.sin(t * 9 + p.ph)) * s * 0.06 : 0;
-        var jumpH = p.jump > 0 ? Math.sin((1 - p.jump) * Math.PI) * s * 0.55 : 0;
+        var jumpH = p.dragging ? s * (0.16 + Math.sin(t * 6) * 0.015) : p.jump > 0 ? Math.sin((1 - p.jump) * Math.PI) * s * 0.55 : 0;
         var shiny = isShiny(p.id);
         c.fillStyle = 'rgba(55,70,40,' + (0.26 - jumpH / s * 0.12) + ')';
         c.beginPath(); c.ellipse(x, y, s * 0.32 * (1 - jumpH / s * 0.4), s * 0.09, 0, 0, Math.PI * 2); c.fill();
@@ -1098,6 +1102,7 @@
         }
         var sx = 1 + breath * 0.035, sy = 1 - breath * 0.035, jx = 0;
         if (p.asleep) { var sb = Math.sin(t * 1.3 + p.ph); sx = 1.06 + sb * 0.02; sy = 0.9 - sb * 0.02; }
+        if (p.dragging) { sx = 0.96; sy = 1.08; }
         if (p.act && p.act.k === 'stretch') { var k2 = Math.sin((1 - p.act.t / p.act.d) * Math.PI); sy *= 1 + k2 * 0.14; sx *= 1 - k2 * 0.06; }
         if (p.act && p.act.k === 'shiver') jx = Math.sin(t * 60) * s * 0.012;
         if (p.act && p.act.k === 'sit') { sy *= 0.95; sx *= 1.03; }
@@ -1180,10 +1185,39 @@
       for (var i = 0; i < (hearts || 3); i++) this.hearts.push({ x: pos[0] + rand(-s * 0.25, s * 0.25), y: pos[1] - s * 0.9, t: -i * 0.12, ph: rand(0, 6), s: rand(0.9, 1.3) });
       return { pos: pos, s: s };
     },
-    tap: function (e) {
+    /* ---------- 點一下：說話；按住拖曳：把精靈搬到別的地方 ---------- */
+    drag: null,
+    down: function (e) {
       if ($('#app').classList.contains('is-zen')) return;
-      var r = this.canvas.getBoundingClientRect();
-      var hit = this.hit(e.clientX - r.left, e.clientY - r.top);
+      var r = this.canvas.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+      var hit = this.hit(mx, my); if (!hit) return;
+      var pos = this.toPx(hit.x, hit.y);
+      this.drag = { p: hit, id: e.pointerId, sx: mx, sy: my, ox: pos[0] - mx, oy: pos[1] - my, moved: false };
+      try { this.canvas.setPointerCapture(e.pointerId); } catch (er) { }
+    },
+    move: function (e) {
+      var d = this.drag; if (!d || e.pointerId !== d.id) return;
+      var r = this.canvas.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+      if (!d.moved && Math.hypot(mx - d.sx, my - d.sy) < 9) return;
+      var p = d.p, R = this.rect(), A = this.AREA;
+      if (!d.moved) { d.moved = true; p.dragging = true; p.walking = false; p.asleep = false; p.act = null; p.emote = null; Sound.play('pop'); }
+      var nx = (mx + d.ox - R.x) / R.w * 100, ny = (my + d.oy - R.y) / R.h * 100;
+      if (nx < p.x - 0.3) p.face = -1; else if (nx > p.x + 0.3) p.face = 1;
+      p.x = clamp(nx, A.x0, A.x1); p.y = clamp(ny, A.y0, A.y1); p.tx = p.x; p.ty = p.y;
+      e.preventDefault();
+    },
+    up: function (e, cancel) {
+      var d = this.drag; if (!d || e.pointerId !== d.id) return;
+      this.drag = null;
+      var p = d.p;
+      if (!d.moved) { if (!cancel) this.tap(e, p); return; }
+      p.dragging = false; p.jump = 0.5; p.walking = false; p.wait = rand(10, 18);   // 放下後在新位置待一會兒
+      if (this.amb.period === 'night') { p.goal = 'sleep'; p.asleep = true; } else { p.goal = null; this.emote(p, pick(['♪', '！', '♡']), 1.6); }
+      Sound.play('heart');
+    },
+    tap: function (e, hit) {
+      if ($('#app').classList.contains('is-zen')) return;
+      if (!hit) { var r = this.canvas.getBoundingClientRect(); hit = this.hit(e.clientX - r.left, e.clientY - r.top); }
       if (!hit) return;
       if (hit.asleep) { hit.asleep = false; hit.wakeT = 3; }
       var h = this.hop(hit);
@@ -3393,8 +3427,16 @@
     refreshHUD(); refreshBuildingLabels(); refreshDots();
     renderMap(); renderTrailEntrance(); renderForge(); renderPets();
   }
+  function prefetchArt() {                          // 營地顯示後，趁空檔先把其他畫面的背景和隊伍精靈載好，切換時不用等
+    var list = [D.ASSETS.backgrounds.map, D.ASSETS.backgrounds.trail, D.ASSETS.backgrounds.battle];
+    Object.keys(S.pets).forEach(function (id) { list.push(petArt(id)); });
+    Object.keys(D.ASSETS.backgrounds).forEach(function (k) { if (/^battle_/.test(k)) list.push(D.ASSETS.backgrounds[k]); });
+    var i = 0;
+    (function next() { if (i >= list.length) return; var im = new Image(); im.onload = im.onerror = function () { setTimeout(next, 60); }; im.src = list[i++]; })();
+  }
   function init() {
     var isNew = load(), urlSteps = stepsFromUrl();
+    setTimeout(function () { try { prefetchArt(); } catch (e) { } }, 1500);
     Sound.on = S.settings.sound !== false;
     $('#btnSound').setAttribute('aria-pressed', Sound.on ? 'true' : 'false');
     var off = isNew ? { gain: 0 } : settleOffline();
