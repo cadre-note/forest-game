@@ -1786,6 +1786,9 @@
       });
       pool.appendChild(c);
     });
+    var ready = D.SYNERGIES.filter(function (s) { return s.pets.every(function (id) { return teamPick.indexOf(id) >= 0; }); });
+    var near = D.SYNERGIES.filter(function (s) { var n = s.pets.filter(function (id) { return teamPick.indexOf(id) < 0; }); return n.length === 1 && S.pets[n[0]]; });
+    $('#teamSyn').innerHTML = ready.length || near.length ? (ready.length ? '<p class="ts-h">可以觸發的連攜（一起派上場）</p><ul>' + synHTML(ready) + '</ul>' : '') + (near.length ? '<p class="ts-h is-soft">再帶 1 隻就能觸發</p><ul class="is-near">' + synHTML(near) + '</ul>' : '') : '';
     $('#btnTeamGo').disabled = !teamPick.length;
   }
 
@@ -2172,7 +2175,7 @@
   function unitRadius(u) { var k = BR.rangeUnitPct[u.role] || 12; return u.st.range * k / 100 * B.W; }
   function buffSum(u, type, key) { return u.buffs.reduce(function (a, b) { return a + (b.type === type ? (b[key] || 0) : 0); }, 0); }
   function auraSum(stat) { return B.pets.reduce(function (a, p) { return a + (p.passive && p.passive.type === 'auraBuff' && p.passive.stat === stat ? p.passive.pct : 0); }, 0); }
-  function effAtk(u) { return u.st.atk * (1 + u.buffs.reduce(function (a, b) { return b.type === 'atkUp' ? Math.max(a, b.pct) : a; }, 0) / 100); }
+  function effAtk(u) { return u.st.atk * (1 + (u.buffs.reduce(function (a, b) { return b.type === 'atkUp' ? Math.max(a, b.pct) : a; }, 0) + buffSum(u, 'synAtk', 'pct')) / 100); }
   function traitMul(u, en) { return u.trait && u.trait.type === 'vsFlying' && en.flying ? 1 + u.trait.pct / 100 : 1; }
   function cheer(p, src) {                          // 河石小水獺：被治療的夥伴攻擊上升
     var t = src.trait; if (!t || t.type !== 'healAtkUp' || p.dead) return;
@@ -2187,7 +2190,7 @@
     return m;
   }
   function dmgReducePct(u) {
-    return u.buffs.reduce(function (a, b) { return b.type === 'dmgReduce' ? Math.max(a, b.pct) : a; }, 0) + (u.trait && u.trait.type === 'dmgTaken' ? u.trait.pct : 0) + (u.st.dmgDown || 0) + (B.blessing && B.blessing.dmgDownPct ? B.blessing.dmgDownPct : 0);
+    return u.buffs.reduce(function (a, b) { return b.type === 'dmgReduce' ? Math.max(a, b.pct) : a; }, 0) + buffSum(u, 'synDR', 'pct') + (u.trait && u.trait.type === 'dmgTaken' ? u.trait.pct : 0) + (u.st.dmgDown || 0) + (B.blessing && B.blessing.dmgDownPct ? B.blessing.dmgDownPct : 0);
   }
   function enemyDef(en) { return en.def * (1 - (en.defDownT > 0 ? en.defDownPct : 0) / 100); }
   function enemyPos(en) { var p = pathAt(en.path, en.prog); return { x: p.x + p.nx * en.lane * B.W, y: p.y + p.ny * en.lane * B.W, dx: p.dx }; }
@@ -2340,13 +2343,55 @@
     }
     requestAnimationFrame(battleLoop);
   }
+  /* ---------- 夥伴連攜 ---------- */
+  function synOf(id) { return D.SYNERGIES.filter(function (s) { return s.pets.indexOf(id) >= 0; }); }
+  function updateSynergies(dt) {
+    var alive = B.pets.filter(function (p) { return !p.dead; });
+    var key = alive.map(function (p) { return p.id; }).sort().join(',');
+    if (key !== B.synKey) {                          // 場上成員變了才重新計算
+      B.synKey = key;
+      var ids = alive.map(function (p) { return p.id; }), prev = B.synActive || [];
+      alive.forEach(function (p) { p.buffs = p.buffs.filter(function (b) { return !b.syn; }); });
+      B.synEnergy = 0; B.synRegen = 0;
+      B.synActive = D.SYNERGIES.filter(function (s) { return s.pets.every(function (id) { return ids.indexOf(id) >= 0; }); }).map(function (s) { return s.id; });
+      B.synActive.forEach(function (sid) {
+        var s = D.SYNERGIES.find(function (x) { return x.id === sid; }), e = s.eff;
+        var who = e.target === 'team' ? alive : alive.filter(function (p) { return s.pets.indexOf(p.id) >= 0; });
+        who.forEach(function (p) {
+          if (e.def) p.buffs.push({ type: 'buff', stat: 'def', pct: e.def, t: 1e9, syn: true });
+          if (e.atk) p.buffs.push({ type: 'synAtk', pct: e.atk, t: 1e9, syn: true });
+          if (e.aspd) p.buffs.push({ type: 'aspd', mul: 1 + e.aspd / 100, t: 1e9, syn: true });
+          if (e.dmgReduce) p.buffs.push({ type: 'synDR', pct: e.dmgReduce, t: 1e9, syn: true });
+        });
+        if (e.energy) B.synEnergy += e.energy;
+        if (e.regen) B.synRegen += e.regen;
+        if (prev.indexOf(sid) < 0) {                   // 新觸發：提示一下
+          alive.forEach(function (p) { if (s.pets.indexOf(p.id) >= 0) floatText(p.x, p.y - B.W * 0.2, '連攜！', 'is-text'); });
+          UI.toast('連攜「' + s.name + '」：' + s.desc.split('：').pop(), 'good');
+          S.synSeen = S.synSeen || {}; if (!S.synSeen[sid]) { S.synSeen[sid] = 1; markDirty(); }
+        }
+      });
+    }
+    if (B.synRegen) {
+      B.synRegenT = (B.synRegenT || 0) + dt;
+      if (B.synRegenT >= 2) { B.synRegenT -= 2; alive.forEach(function (q) { healPet(q, q.maxHp * B.synRegen / 100 * 2, true); }); }
+    }
+  }
+  function synHTML(list, ownedOnly) {                // 連攜清單（夥伴詳細頁、隊伍畫面共用）
+    return list.map(function (s) {
+      var names = s.pets.map(function (id) { var has = !!S.pets[id]; return '<span class="' + (has ? '' : 'is-missing') + '">' + (has ? petName(id) : '？？？') + '</span>'; }).join('＋');
+      return '<li><b>' + s.name + '</b>' + names + '<small>' + s.desc.split('：').pop() + '</small></li>';
+    }).join('');
+  }
   function update(dt) {
     B.t += dt;
     var regen = BR.energy.regenPerSec + B.pets.reduce(function (a, p) {
       return a + (p.passive && p.passive.type === 'energyRegen' ? p.passive.add : 0) + (p.trait && p.trait.type === 'energyRegen' ? p.trait.add : 0);
     }, 0);
+    regen += B.synEnergy || 0;
     B.energy = Math.min(BR.energy.max, B.energy + regen * dt);
     if (B.replay) replayTick();
+    updateSynergies(dt);
 
     if (B.mode === 'endless' && B.t >= B.nextWaveT && !B.queue.length) queueEndlessWave();
     while (B.queue.length && B.queue[0].t <= B.t) {
@@ -3196,6 +3241,7 @@
     $('#petSkillName').textContent = sk.name;
     $('#petSkillCd').textContent = '能量 ' + sk.cd + ' 秒充滿' + (sk.duration ? '・持續 ' + sk.duration + ' 秒' : '') + (P.trait ? '・特性：' + P.trait.desc : '');
     $('#petSkillDesc').textContent = P.skill.desc + (br ? '（路線強化：' + br.desc + '）' : '');
+    var sl = synOf(id); $('#petSyn').hidden = !sl.length; $('#petSyn').innerHTML = sl.length ? '<h6>夥伴連攜（一起在場上時觸發）</h6><ul>' + synHTML(sl) + '</ul>' : '';
     // 進化頁
     var track = $('#evoTrack'); track.innerHTML = '';
     (P.noEvolve ? [0] : [0, 1, 2]).forEach(function (k) {
@@ -3772,7 +3818,7 @@
 
   // 測試與除錯用（不影響遊戲）
   window.MorningDew = {
-    openNews: openNews,
+    openNews: openNews, openTeam: openTeam,
     get save() { return S; }, get battle() { return B; },
     startTrail: startTrail, chooseTrail: chooseTrail, trailEventModal: function () { return trailEventModal.apply(null, arguments); },
     ambient: Ambient, startBreath: startBreath, stopBreath: stopBreath, setZen: setZen, openStepsPrefill: openStepsPrefill, exportSave: exportSave,

@@ -1134,6 +1134,18 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
 }
 .wave-banner.is-show { animation: bannerIn 1.8s var(--soft) forwards; }
 .wave-banner .ribbon { font-size: 22px; min-width: 210px; }
+/* 夥伴連攜 */
+.pet-syn { margin-top: 10px; padding-top: 8px; border-top: 1.5px dashed #E2CFA6; }
+.pet-syn h6, .team-syn .ts-h { margin: 0 0 4px; font-size: 13px; color: #8A6A3E; font-weight: 700; }
+.pet-syn ul, .team-syn ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pet-syn li, .team-syn li { font-size: 12.5px; line-height: 1.45; color: #5B4630; background: rgba(255,248,230,.85); border-radius: 10px; padding: 5px 8px; }
+.pet-syn li b, .team-syn li b { color: #B0702A; margin-right: 6px; }
+.pet-syn li small, .team-syn li small { display: block; color: #7A6852; font-size: 12px; }
+.pet-syn .is-missing, .team-syn .is-missing { color: #B9AA94; }
+.team-syn { margin: 2px 14px 6px; max-height: 128px; overflow-y: auto; }
+.team-syn .ts-h.is-soft { color: #A08E74; margin-top: 4px; }
+.team-syn ul.is-near li { opacity: .78; }
+
 /* 這次新增 */
 .news-h { margin: 14px 4px 8px; font-size: 15px; color: #6B4E2E; }
 .news-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -2486,6 +2498,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
                 <h5 id="petSkillName">苔絨護盾</h5>
                 <div class="sk-cd" id="petSkillCd">冷卻 18 秒</div>
                 <p id="petSkillDesc"></p>
+                <div class="pet-syn" id="petSyn" hidden></div>
               </div>
             </div>
           </div>
@@ -2553,6 +2566,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
         <div style="display:flex;justify-content:center;margin:6px 0 4px"><div class="ribbon t-outline">選擇出戰夥伴</div></div>
         <p class="t-small t-soft" style="text-align:center;margin:8px 0" id="teamStageInfo"></p>
         <div class="team-slots" id="teamSlots"></div>
+        <div class="team-syn" id="teamSyn"></div>
         <div class="modal-body"><div class="pet-grid team-pool" id="teamPool"></div></div>
         <div class="modal-foot"><button class="btn btn-honey btn-lg" id="btnTeamGo"><svg class="ico"><use href="#i-swords"/></svg>出發</button></div>
       </div>
@@ -2858,7 +2872,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
   window.UI = UI;
 })();
 </script>
-<script src="data.js?v=24"></script>
-<script src="game.js?v=24"></script>
+<script src="data.js?v=25"></script>
+<script src="game.js?v=25"></script>
 </body>
 </html>

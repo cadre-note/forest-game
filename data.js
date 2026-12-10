@@ -17,7 +17,7 @@
   const META = {
     title: '晨露森旅',
     dataVersion: '2.0.0',
-    build: '第 24 版・12/10',          // 畫面上顯示的版本，用來確認手機是否已更新
+    build: '第 25 版・12/10',          // 畫面上顯示的版本，用來確認手機是否已更新
     whatsNew: {                      // 改版後第一次打開時跳出一次（新玩家不跳）
       id: 'v22',
       pets: ['pet_18', 'pet_19', 'pet_20', 'pet_21', 'pet_22', 'pet_23'],
@@ -29,7 +29,8 @@
         '第 4、5 章換上新的關底 Boss',
         '第一次遇到新怪物時，會跳出一行打法說明',
         '第 3、4、5 章首次通關各送一隻新夥伴（已通關的會自動補發）',
-        '鍛造工坊新增 3 件裝備，需要第 3–5 章掉落的新素材'
+        '鍛造工坊新增 3 件裝備，需要第 3–5 章掉落的新素材',
+        '夥伴連攜：指定的夥伴同時在場上會觸發加成，共 11 組（夥伴詳細頁看得到）'
       ]
     },
     saveKey: 'morningdew_save_v1',   // localStorage key；改結構時升版並在 game.js 做遷移
@@ -2704,6 +2705,24 @@
   };
 
   /* ---------------------------------------------------------------
+   * 夥伴連攜：組合裡的夥伴「同時在場上」就會觸發（不用全部帶進隊伍以外的地方）
+   * eff.target：members＝只加成組合成員；team＝全隊。可用：def / atk / aspd（%）、dmgReduce（%）、regen（每秒回復最大 HP %）、energy（每秒部署能量）
+   * --------------------------------------------------------------- */
+  const SYNERGIES = [
+    { id: 'syn_01', name: '森林鄰居', pets: ['pet_08', 'pet_18'], desc: '松鼠和熊熊住隔壁：兩隻防禦 +15%。', eff: { target: 'members', def: 15 } },
+    { id: 'syn_02', name: '苔蘚好夥伴', pets: ['pet_01', 'pet_21'], desc: '一個在土上、一個在土裡：兩隻防禦 +15%。', eff: { target: 'members', def: 15 } },
+    { id: 'syn_03', name: '橡實好朋友', pets: ['pet_02', 'pet_19'], desc: '都戴著橡實：兩隻攻擊 +15%。', eff: { target: 'members', atk: 15 } },
+    { id: 'syn_04', name: '提燈夜巡', pets: ['pet_19', 'pet_21', 'pet_23'], desc: '三盞小燈照亮夜路：三隻攻擊速度 +15%。', eff: { target: 'members', aspd: 15 } },
+    { id: 'syn_05', name: '晨光小隊', pets: ['pet_03', 'pet_05', 'pet_09'], desc: '早起的三個好朋友：全隊攻擊速度 +10%。', eff: { target: 'team', aspd: 10 } },
+    { id: 'syn_06', name: '冰與火', pets: ['pet_15', 'pet_17'], desc: '一冰一熱剛剛好：兩隻攻擊 +18%。', eff: { target: 'members', atk: 18 } },
+    { id: 'syn_07', name: '午茶時光', pets: ['pet_14', 'pet_16', 'pet_17'], desc: '麻糬、南瓜派和熱可可湊成一桌：部署能量每秒 +0.4。', eff: { energy: 0.4 } },
+    { id: 'syn_08', name: '海的孩子', pets: ['pet_20', 'pet_22'], desc: '水獺和小鯨魚一起唱歌：全隊每秒回復 0.5% HP。', eff: { target: 'team', regen: 0.5 } },
+    { id: 'syn_09', name: '霧湖之歌', pets: ['pet_04', 'pet_07', 'pet_12'], desc: '霧湖邊的三個老朋友：三隻攻擊 +12%、防禦 +12%。', eff: { target: 'members', atk: 12, def: 12 } },
+    { id: 'syn_10', name: '森林之王', pets: ['pet_01', 'pet_06', 'pet_11'], desc: '獅虎帶著老朋友守護森林：全隊防禦 +10%。', eff: { target: 'team', def: 10 } },
+    { id: 'syn_11', name: '日與月', pets: ['pet_10', 'pet_13'], desc: '月光和曦光輪流守夜：全隊受到的傷害 −10%。', eff: { target: 'team', dmgReduce: 10 } }
+  ];
+
+  /* ---------------------------------------------------------------
    * 匯出（深度凍結，避免 game.js 意外改到原始資料）
    * --------------------------------------------------------------- */
   function deepFreeze(o) {
@@ -2725,7 +2744,7 @@
     EQUIP_SLOTS, CRAFT_QUALITIES, SUBSTAT_POOL, CRAFT_RECIPES,
     CAMP_BUILDINGS,
     DAILY_QUESTS, DAILY_ACTIVITY_CHESTS, WELLBEING, SEASONS, BOND, ENEMY_VARIANTS,
-    STEP_MILESTONES
+    STEP_MILESTONES, SYNERGIES
   });
 
   root.GAME_DATA = GAME_DATA;
