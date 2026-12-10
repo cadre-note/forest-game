@@ -1572,6 +1572,11 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
 @keyframes basketWobble { 0%,100% { rotate: 0deg; } 15% { rotate: -8deg; } 30% { rotate: 7deg; } 45% { rotate: -4deg; } 60% { rotate: 0deg; } }
 .zen-btn { position: absolute; z-index: 6; right: 12px; bottom: calc(var(--tab-h) + 12px); }
 .zen-btn .btn { min-height: 40px; padding: 0 14px 2px; font-size: 13px; }
+.crew-btn { position: absolute; z-index: 6; left: 12px; bottom: calc(var(--tab-h) + 12px); }
+.crew-btn .btn { min-height: 40px; padding: 0 12px 2px; font-size: 13px; }
+#crewPool .pet-card .pick-no.crew-heart { left: auto; right: 6px; top: 30px; transform: none; width: 26px; height: 26px; font-size: 15px; line-height: 24px; color: #fff; background: #E9776B; border: 2px solid #fff; }
+#crewPool .pet-card .pick-no.crew-heart:empty { display: none; }
+#app.is-zen .crew-btn { opacity: 0; pointer-events: none; transition: opacity .8s; }
 #app.is-zen .hud, #app.is-zen .tabbar, #app.is-zen .camp-hotspots, #app.is-zen .camp-float, #app.is-zen .zen-btn, #app.is-zen .camp-prop { opacity: 0; pointer-events: none; transition: opacity .8s; }
 #app.is-zen #screen-camp .scene::after { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 55% at 50% 40%, transparent 40%, rgba(40,30,15,.35)); pointer-events: none; transition: opacity 1s; }
 .zen-exit { position: absolute; z-index: 60; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; padding-bottom: calc(var(--safe-b) + 34px); }
@@ -1918,6 +1923,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
       <button class="camp-prop" id="campBottle" hidden aria-label="漂流木信瓶"><div class="art"></div></button>
       <button class="camp-prop is-basket" id="campBasket" hidden aria-label="下班收成籃"><div class="art"></div><span class="prop-tip">下班收成</span></button>
       <div class="zen-btn"><button class="btn btn-wood" id="btnZen"><svg class="ico"><use href="#i-campfire"/></svg>靜心</button></div>
+      <div class="crew-btn"><button class="btn btn-wood" id="btnCrew"><svg class="ico"><use href="#i-heart"/></svg>營地成員</button></div>
 
       <!-- 今日步數小泡泡（點擊開啟記步數彈窗） -->
       <button class="camp-claim" id="campClaimAll" hidden><svg class="ico"><use href="#i-chest"/></svg><span>收下今天的</span><b id="claimAllCount">0</b></button>
@@ -2488,6 +2494,19 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
   </div>
 
   <!-- 出戰選擇（抽屜） -->
+  <div class="modal-wrap is-sheet" id="modalCrew" role="dialog" aria-label="營地成員">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal">
+      <button class="btn btn-rose btn-round modal-close" data-close aria-label="關閉"><svg class="ico"><use href="#i-close"/></svg></button>
+      <div class="paper">
+        <div class="sheet-grip"></div>
+        <div style="display:flex;justify-content:center;margin:6px 0 4px"><div class="ribbon t-outline">營地成員</div></div>
+        <p class="t-small t-soft" style="text-align:center;margin:8px 0" id="crewInfo"></p>
+        <div class="modal-body"><div class="pet-grid team-pool" id="crewPool"></div></div>
+        <div class="modal-foot"><button class="btn btn-honey btn-lg" id="btnCrewSave"><svg class="ico"><use href="#i-heart"/></svg>就是牠們了</button></div>
+      </div>
+    </div>
+  </div>
   <div class="modal-wrap is-sheet" id="modalTeam" role="dialog" aria-label="選擇出戰夥伴">
     <div class="modal-backdrop" data-close></div>
     <div class="modal">
@@ -2802,7 +2821,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
   window.UI = UI;
 })();
 </script>
-<script src="data.js?v=14"></script>
-<script src="game.js?v=14"></script>
+<script src="data.js?v=15"></script>
+<script src="game.js?v=15"></script>
 </body>
 </html>

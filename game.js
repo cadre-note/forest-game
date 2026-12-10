@@ -460,7 +460,7 @@
   }
   function obtainPet(id, shiny) {
     var st = S.pets[id];
-    if (!st) { st = S.pets[id] = newPetState(); st.shiny = !!shiny; return { id: id, isNew: true, shiny: !!shiny }; }
+    if (!st) { st = S.pets[id] = newPetState(); st.shiny = !!shiny; if (S.campCrew && S.campCrew.length && S.campCrew.length < 6) S.campCrew.push(id); return { id: id, isNew: true, shiny: !!shiny }; }   // 新夥伴：營地有空位就直接來營地
     var res = { id: id, shiny: !!shiny };
     if (shiny && !st.shiny && D.SHINY.dupUpgrades) { st.shiny = true; res.shinyUp = true; }
     var R = D.STAR_RULES;
@@ -729,7 +729,7 @@
       var B = box.getBoundingClientRect(); if (!B.width) return;
       var rel = function (el) { var r = el.getBoundingClientRect(); return r.width ? { l: r.left - B.left, r: r.right - B.left, t: r.top - B.top, b: r.bottom - B.top } : null; };
       var obs = [];
-      document.querySelectorAll('.hud > *, #campStepFloat, #campClaimAll:not([hidden]), #btnZen').forEach(function (el) { var r = rel(el); if (r) obs.push(r); });
+      document.querySelectorAll('.hud > *, #campStepFloat, #campClaimAll:not([hidden]), #btnZen, #btnCrew').forEach(function (el) { var r = rel(el); if (r) obs.push(r); });
       var tb = document.querySelector('.tabbar'), tbTop = tb ? tb.getBoundingClientRect().top - B.top : B.height;
       var pad = 10, placed = [], W = B.width;
       var hit = function (a, b) { return a.l < b.r + pad && a.r > b.l - pad && a.t < b.b + pad && a.b > b.t - pad; };
@@ -772,9 +772,9 @@
       }
       return this.imgs[src];
     },
-    sync: function () {                                // 依存檔同步營地精靈
+    sync: function () {                                // 依存檔同步營地精靈（只顯示「營地成員」，避免擠在一起）
       var A = this.AREA, self = this;
-      var ids = Object.keys(S.pets);
+      var ids = campCrew();
       this.pets = this.pets.filter(function (p) { return ids.indexOf(p.id) >= 0; });
       ids.forEach(function (id) {
         self.img(id);
@@ -1718,6 +1718,36 @@
     var cap = ctx.mode === 'endless' ? (D.BATTLE_RULES.endlessDeployCap || 6) : (D.CHAPTERS[STAGE(ctx.id).ci].deployCap || D.BATTLE_RULES.maxDeployed);
     $('#teamStageInfo').textContent = info + '（帶 ' + D.BATTLE_RULES.teamSize + ' 隻・同時上場 ' + cap + ' 隻）';
     renderTeam(); UI.openModal('modalTeam');
+  }
+  /* ---------- 營地成員：最多 6 隻喜歡的精靈留在營地，其他在精靈屋休息 ---------- */
+  var CREW_MAX = 6, crewPick = [];
+  function campCrew() {
+    var own = Object.keys(S.pets);
+    var c = (S.campCrew || []).filter(function (id) { return S.pets[id]; });
+    if (!c.length) c = own.slice(0, CREW_MAX);             // 沒設定過：先放最早的 6 隻
+    return c.slice(0, CREW_MAX);
+  }
+  function openCrew() { crewPick = campCrew().slice(); renderCrew(); UI.openModal('modalCrew'); }
+  function renderCrew() {
+    var pool = $('#crewPool'); pool.innerHTML = '';
+    $('#crewInfo').textContent = '點選喜歡的精靈留在營地陪你（' + crewPick.length + ' / ' + CREW_MAX + '），其他會在精靈屋休息';
+    Object.keys(S.pets).forEach(function (id) {
+      var c = petCard(id), k = crewPick.indexOf(id);
+      c.appendChild(el('span', 'pick-no crew-heart', k >= 0 ? '♥' : ''));
+      if (k >= 0) c.classList.add('is-picked');
+      c.addEventListener('click', function () {
+        var j = crewPick.indexOf(id);
+        if (j >= 0) { if (crewPick.length <= 1) { UI.toast('營地至少留一隻陪你'); return; } crewPick.splice(j, 1); }
+        else if (crewPick.length >= CREW_MAX) { UI.toast('營地最多 ' + CREW_MAX + ' 隻，先取消一隻再換'); Sound.play('bump'); return; }
+        else crewPick.push(id);
+        Sound.play('pop'); renderCrew();
+      });
+      pool.appendChild(c);
+    });
+  }
+  function saveCrew() {
+    S.campCrew = crewPick.slice(); markDirty(); UI.closeModal('modalCrew');
+    Camp.sync(); UI.toast('營地成員更新好了', 'good');
   }
   function renderTeam() {
     var slots = $('#teamSlots'); slots.innerHTML = '';
@@ -3311,6 +3341,8 @@
     $('#campBottle').addEventListener('click', function () { Camp.openBottle(); });
     $('#campBasket').addEventListener('click', function () { Camp.openBasket(); });
     $('#campClaimAll').addEventListener('click', claimAll);
+    $('#btnCrew').addEventListener('click', openCrew);
+    $('#btnCrewSave').addEventListener('click', saveCrew);
     $('#btnReplay').addEventListener('click', function (e) { e.stopPropagation(); if (B && B.active) toggleReplay(); });
     $('#btnZen').addEventListener('click', function () { setZen(true); });
     $('#btnSeasonClaim').addEventListener('click', claimSeason);
@@ -3612,7 +3644,7 @@
     get save() { return S; }, get battle() { return B; },
     startTrail: startTrail, chooseTrail: chooseTrail, trailEventModal: function () { return trailEventModal.apply(null, arguments); },
     ambient: Ambient, startBreath: startBreath, stopBreath: stopBreath, setZen: setZen, openStepsPrefill: openStepsPrefill, exportSave: exportSave,
-    claimAll: claimAll, claimables: claimables,
+    claimAll: claimAll, claimables: claimables, openCrew: openCrew, campCrew: campCrew,
     camp: Camp, bondTouch: bondTouch, bondInfo: bondInfo, openBondStory: openBondStory, renderBond: renderBond, openPet: openPet,
     step: function (sec, dt) { dt = dt || 0.05; for (var t = 0; t < sec && B.active; t += dt) update(dt); if (B.active) render(dt); },
     deploy: function (id, spotId) { var sp = B.spots.find(function (s) { return s.id === spotId; }); B.selected = id; onSpotTap(sp); },
