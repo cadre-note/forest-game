@@ -868,7 +868,10 @@ button.bond-story:active { transform: scale(.95); }
 .nest-info p { font-size: 12px; color: #FFFBEF; text-shadow: 0 1px 0 var(--sage-dd); }
 .nest-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .nest-actions .btn { flex: 1; padding: 0 8px 2px; flex-direction: column; gap: 0; line-height: 1.1; min-height: 52px; }
-.filter-row { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; }
+.filter-row { display: flex; gap: 8px; margin-bottom: 8px; overflow-x: auto; }
+.sort-row { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+.sort-row > span { font-size: 13px; color: #FFF8EA; text-shadow: 0 1px 0 rgba(0,0,0,.3); }
+.seg.seg-sm > button { padding-top: 5px; padding-bottom: 5px; font-size: 13px; }
 .pet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .pet-card {
   --el: var(--el-grass);
@@ -1134,6 +1137,35 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
 }
 .wave-banner.is-show { animation: bannerIn 1.8s var(--soft) forwards; }
 .wave-banner .ribbon { font-size: 22px; min-width: 210px; }
+/* 夥伴卡片：功能標籤、稀有度框 */
+.pet-card .pc-tag { position: absolute; left: 50%; bottom: 31%; transform: translateX(-50%); z-index: 2; white-space: nowrap; font-size: 10.5px; line-height: 1; padding: 2px 7px 2px 2px; border-radius: 10px; display: inline-flex; align-items: center; gap: 3px; background: rgba(255,250,238,.94); color: #6B4E2E; box-shadow: 0 1px 2px rgba(60,40,20,.18); }
+.pet-card[data-r="SSR"] { border-color: #D9A94C; box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 5px 0 #B98A35, 0 9px 14px rgba(40,25,10,.22), 0 0 0 2px rgba(243,212,138,.7); }
+.pet-card[data-r="UR"] { border-color: #B993E0; box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 5px 0 #9474BE, 0 9px 14px rgba(40,25,10,.22), 0 0 0 2px rgba(232,212,250,.85), 0 0 12px rgba(200,170,240,.6); }
+.pet-card.is-unowned .pc-tag { opacity: .7; }
+.pet-card .pc-tag .ts-role { position: static; width: 16px; height: 16px; border: 0; border-radius: 50%; display: inline-grid; place-items: center; color: #fff; font-size: 10px; }
+
+/* 隊伍分布 */
+.team-slot .ts-role { position: absolute; right: -4px; bottom: -6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #fff; color: #fff; font-size: 13px; }
+.ts-role[data-role="guardian"], .td-role[data-role="guardian"].is-active { background: #8C7A5B; }
+.ts-role[data-role="ranged"], .td-role[data-role="ranged"].is-active { background: #C27C55; }
+.ts-role[data-role="healer"], .td-role[data-role="healer"].is-active { background: #6E9E7A; }
+.team-slot.is-filled[data-el="grass"] { background: #E5EED8; }
+.team-slot.is-filled[data-el="water"] { background: #DCEAF0; }
+.team-slot.is-filled[data-el="light"] { background: #F6ECCD; }
+.team-dist { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; margin: 8px 0 4px; }
+.td-role { flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 5px 8px; border-radius: 14px; border: 1.5px solid #D9C49C; background: #FFF8EA; font: inherit; font-size: 13.5px; color: #5B4630; white-space: nowrap; }
+.td-role b { color: #A2611E; }
+.td-role.is-active { color: #fff; border-color: transparent; }
+.td-role.is-active b { color: #fff; }
+.td-role.is-warn { border-color: #E39A86; background: #FFF0EA; }
+.td-el { display: inline-flex; gap: 3px; margin-left: auto; flex: none; }
+.td-el i { font-style: normal; font-size: 12px; padding: 2px 5px; border-radius: 9px; white-space: nowrap; }
+.td-el i[data-el="grass"] { background: #DDEBC8; color: #4E6B34; }
+.td-el i[data-el="water"] { background: #D6E8F0; color: #3E6A80; }
+.td-el i[data-el="light"] { background: #F6E7B8; color: #8A6A1E; }
+.team-warn { margin: 0 2px 4px; font-size: 13.5px; color: #B9614B; text-align: center; }
+.pet-card .pc-role { position: absolute; left: 50%; top: 7px; transform: translateX(-50%); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #fff; color: #fff; font-size: 12px; z-index: 2; }
+
 /* 夥伴遠征 */
 .exped-board { padding: 14px 14px 16px; }
 .exped-title { margin: 0 0 4px; text-align: center; font-size: 19px; color: #6B4E2E; }
@@ -1176,14 +1208,21 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
 
 /* 夥伴連攜 */
 .pet-syn { margin-top: 10px; padding-top: 8px; border-top: 1.5px dashed #E2CFA6; }
-.pet-syn h6, .team-syn .ts-h { margin: 0 0 4px; font-size: 13px; color: #8A6A3E; font-weight: 700; }
+.pet-syn h6, .team-syn .ts-h { margin: 0 0 6px; font-size: 14px; color: #8A6A3E; font-weight: 700; }
 .pet-syn ul, .team-syn ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.pet-syn li, .team-syn li { font-size: 12.5px; line-height: 1.45; color: #5B4630; background: rgba(255,248,230,.85); border-radius: 10px; padding: 5px 8px; }
+.pet-syn li, .team-syn li { font-size: 14px; line-height: 1.45; color: #5B4630; background: rgba(255,248,230,.85); border-radius: 10px; padding: 5px 8px; }
 .pet-syn li b, .team-syn li b { color: #B0702A; margin-right: 6px; }
-.pet-syn li small, .team-syn li small { display: block; color: #7A6852; font-size: 12px; }
+.pet-syn li small, .team-syn li small { display: block; color: #7A6852; font-size: 13.5px; }
 .pet-syn .is-missing, .team-syn .is-missing { color: #B9AA94; }
 .pet-syn li span, .team-syn li span { display: inline-block; white-space: nowrap; }
-.team-syn { margin: 2px 14px 6px; max-height: 128px; overflow-y: auto; }
+.team-syn { margin: 4px 2px 8px; }
+.syn-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.syn-chip { padding: 7px 10px; border-radius: 12px; background: #FFF1D2; border: 1.5px solid #E3B45C; line-height: 1.35; }
+.syn-chip b { display: block; font-size: 14.5px; color: #A2611E; }
+.syn-chip span { display: block; font-size: 13.5px; color: #6B5A45; }
+.syn-chip.is-near { background: rgba(255,250,236,.8); border: 1.5px dashed #D9C49C; }
+.syn-chip.is-near b { color: #8A7656; }
+.syn-more { margin: 6px 0 0; text-align: center; font-size: 13px; color: #A08E74; }
 .team-syn .ts-h.is-soft { color: #A08E74; margin-top: 4px; }
 .team-syn ul.is-near li { opacity: .78; }
 
@@ -1257,7 +1296,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
 .replay-btn small { font-size: 10px; font-weight: 600; opacity: .85; }
 .replay-btn[hidden] { display: none; }
 .replay-btn.is-on { animation: claimGlow 2s ease-in-out infinite; }
-@media (max-width: 380px) { .deploy-dock { gap: 8px; padding-left: 8px; padding-right: 8px; } .energy-orb { width: 64px; height: 64px; } .energy-orb b { font-size: 21px; line-height: 1; transform: translateY(-7px); } .energy-orb small { bottom: 5px; font-size: 9.5px; } .deploy-bar { gap: 6px; } }
+@media (max-width: 380px) { .pet-card .pc-tag { font-size: 9.5px; padding-right: 5px; } .deploy-dock { gap: 8px; padding-left: 8px; padding-right: 8px; } .energy-orb { width: 64px; height: 64px; } .energy-orb b { font-size: 21px; line-height: 1; transform: translateY(-7px); } .energy-orb small { bottom: 5px; font-size: 9.5px; } .deploy-bar { gap: 6px; } }
 .deploy-card {
   --el: var(--el-grass); --cd: 0;
   position: relative; flex: 0 1 62px; min-width: 50px;
@@ -1370,7 +1409,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
 .modal-title { position: absolute; left: 50%; top: -18px; transform: translateX(-50%); z-index: 2; }
 .modal-close { position: absolute; right: -6px; top: -10px; z-index: 3; }
 .modal-close.btn-round { width: 40px; height: 40px; }
-.modal-body { overflow-y: auto; min-height: 0; margin: 0 -4px; padding: 4px 4px 2px; }
+.modal-body { overflow-y: auto; overflow-x: hidden; overscroll-behavior-x: none; min-height: 0; margin: 0 -4px; padding: 4px 4px 2px; }   /* 只能上下滑，不能左右滑 */
 .modal-foot { display: flex; gap: 10px; margin-top: 14px; }
 .modal-foot .btn { flex: 1; }
 
@@ -2153,6 +2192,14 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
             <button data-subtab="petfilter:healer">療癒</button>
           </div>
         </div>
+        <div class="sort-row">
+          <span>排序</span>
+          <div class="seg seg-sm" data-subtab-group="petsort" id="petSort">
+            <button class="is-active" data-subtab="petsort:default">預設</button>
+            <button data-subtab="petsort:level">等級</button>
+            <button data-subtab="petsort:rarity">稀有度</button>
+          </div>
+        </div>
         <div class="pet-grid" id="petGrid"><!-- .pet-card ×6 --></div>
       </div>
     </section>
@@ -2639,6 +2686,8 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
         <div style="display:flex;justify-content:center;margin:6px 0 4px"><div class="ribbon t-outline">選擇出戰夥伴</div></div>
         <p class="t-small t-soft" style="text-align:center;margin:8px 0" id="teamStageInfo"></p>
         <div class="team-slots" id="teamSlots"></div>
+        <div class="team-dist" id="teamDist"></div>
+        <p class="team-warn" id="teamWarn" hidden></p>
         <div class="team-syn" id="teamSyn"></div>
         <div class="modal-body"><div class="pet-grid team-pool" id="teamPool"></div></div>
         <div class="modal-foot"><button class="btn btn-honey btn-lg" id="btnTeamGo"><svg class="ico"><use href="#i-swords"/></svg>出發</button></div>
@@ -2945,7 +2994,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
   window.UI = UI;
 })();
 </script>
-<script src="data.js?v=27"></script>
-<script src="game.js?v=27"></script>
+<script src="data.js?v=29"></script>
+<script src="game.js?v=29"></script>
 </body>
 </html>

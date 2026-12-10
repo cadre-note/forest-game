@@ -1140,7 +1140,7 @@
           c.fillStyle = g; c.beginPath(); c.arc(x, y - s * 0.45 - jumpH, s * 0.6, 0, 7); c.fill();
         }
         var sx = 1 + breath * 0.035, sy = 1 - breath * 0.035, jx = 0;
-        if (p.asleep) { var sb = Math.sin(t * 1.3 + p.ph); sx = 1.06 + sb * 0.02; sy = 0.9 - sb * 0.02; }
+        if (p.asleep) { var sb = Math.sin(t * 1.3 + p.ph); sx = 1.01 + sb * 0.012; sy = 0.985 - sb * 0.012; }   // 睡覺：只有很輕的呼吸起伏，不再壓扁
         if (p.dragging) { sx = 0.96; sy = 1.08; }
         if (p.act && p.act.k === 'stretch') { var k2 = Math.sin((1 - p.act.t / p.act.d) * Math.PI); sy *= 1 + k2 * 0.14; sx *= 1 - k2 * 0.06; }
         if (p.act && p.act.k === 'shiver') jx = Math.sin(t * 60) * s * 0.012;
@@ -1732,7 +1732,7 @@
    * ================================================================= */
   var teamCtx = null, teamPick = [];
   function openTeam(ctx) {
-    teamCtx = ctx;
+    teamCtx = ctx; teamRole = null;
     teamPick = S.team.filter(function (id) { return S.pets[id] && !isAway(id); }).slice(0, D.BATTLE_RULES.teamSize);
     if (!teamPick.length) teamPick = Object.keys(S.pets).filter(function (id) { return !isAway(id); }).slice(0, D.BATTLE_RULES.teamSize);
     var info = ctx.mode === 'endless' ? '無盡晨霧・撐越久獎勵越多' : (function () { var st = STAGE(ctx.id); return st.id + ' ' + st.name + '・' + D.DIFFICULTY[ctx.diff].name + '・推薦 Lv.' + (st.recommendLv + (ctx.diff === 'hard' ? 6 : 0)); })();
@@ -1771,15 +1771,27 @@
     S.campCrew = crewPick.slice(); markDirty(); UI.closeModal('modalCrew');
     Camp.sync(); UI.toast('營地成員更新好了', 'good');
   }
+  var teamRole = null;
   function renderTeam() {
     var slots = $('#teamSlots'); slots.innerHTML = '';
     for (var i = 0; i < D.BATTLE_RULES.teamSize; i++) {
-      var id = teamPick[i], s = el('div', 'team-slot' + (id ? ' is-filled' : ''), id ? '<div class="art"></div><span class="ts-cost">' + petStats(id).cost + '</span>' : '空位');
-      if (id) UI.setArt(s.querySelector('.art'), D.ASSETS.pets[id], PETS[id].fallback);
+      var id = teamPick[i], s = el('div', 'team-slot' + (id ? ' is-filled' : ''), id ? '<div class="art"></div><span class="ts-cost">' + petStats(id).cost + '</span><span class="ts-role" data-role="' + PETS[id].role + '"><svg class="ico"><use href="#i-role-' + PETS[id].role + '"/></svg></span>' : '空位');
+      if (id) { UI.setArt(s.querySelector('.art'), D.ASSETS.pets[id], PETS[id].fallback); s.dataset.el = PETS[id].element; }
       slots.appendChild(s);
     }
+    // 隊伍分布：職業（可點來篩選下方夥伴）＋屬性
+    var cnt = { guardian: 0, ranged: 0, healer: 0 }, ec = { grass: 0, water: 0, light: 0 };
+    teamPick.forEach(function (id) { cnt[PETS[id].role]++; ec[PETS[id].element]++; });
+    var dist = $('#teamDist');
+    dist.innerHTML = ['guardian', 'ranged', 'healer'].map(function (r) {
+      return '<button class="td-role' + (teamRole === r ? ' is-active' : '') + (teamPick.length && !cnt[r] && r !== 'ranged' ? ' is-warn' : '') + '" data-role="' + r + '"><svg class="ico"><use href="#i-role-' + r + '"/></svg>' + D.ROLES[r].name + ' <b>' + cnt[r] + '</b></button>';
+    }).join('') + '<span class="td-el">' + ['grass', 'water', 'light'].map(function (e) { return '<i data-el="' + e + '">' + D.ELEMENTS[e].name + ec[e] + '</i>'; }).join('') + '</span>';
+    $$('.td-role', dist).forEach(function (b) { b.addEventListener('click', function () { teamRole = teamRole === b.dataset.role ? null : b.dataset.role; Sound.play('click'); renderTeam(); }); });
+    var warn = teamPick.length ? (!cnt.guardian ? '沒有守護型，怪物會直接走過去' : !cnt.healer ? '沒有療癒型，受傷了沒人補血' : '') : '';
+    $('#teamWarn').textContent = warn; $('#teamWarn').hidden = !warn;
     var pool = $('#teamPool'); pool.innerHTML = '';
     Object.keys(S.pets).forEach(function (id) {
+      if (teamRole && PETS[id].role !== teamRole) return;
       var c = petCard(id), k = teamPick.indexOf(id);
       c.appendChild(el('span', 'pick-no', k >= 0 ? String(k + 1) : ''));
       if (k >= 0) c.classList.add('is-picked');
@@ -1796,7 +1808,10 @@
     });
     var ready = D.SYNERGIES.filter(function (s) { return s.pets.every(function (id) { return teamPick.indexOf(id) >= 0; }); });
     var near = D.SYNERGIES.filter(function (s) { var n = s.pets.filter(function (id) { return teamPick.indexOf(id) < 0; }); return n.length === 1 && S.pets[n[0]]; });
-    $('#teamSyn').innerHTML = ready.length || near.length ? (ready.length ? '<p class="ts-h">可以觸發的連攜（一起派上場）</p><ul>' + synHTML(ready) + '</ul>' : '') + (near.length ? '<p class="ts-h is-soft">再帶 1 隻就能觸發</p><ul class="is-near">' + synHTML(near) + '</ul>' : '') : '';
+    var chips = ready.slice(0, 4).map(function (s) { return '<div class="syn-chip"><b>✦ ' + s.name + '</b><span>' + s.desc.split('：').pop().replace(/。$/, '') + '</span></div>'; })
+      .concat(near.slice(0, 2).map(function (s) { var miss = s.pets.filter(function (id) { return teamPick.indexOf(id) < 0; })[0]; return '<div class="syn-chip is-near"><b>' + s.name + '</b><span>再帶 ' + petName(miss) + '</span></div>'; }));
+    var more = Math.max(0, ready.length - 4) + Math.max(0, near.length - 2);
+    $('#teamSyn').innerHTML = chips.length ? '<div class="syn-chips">' + chips.join('') + '</div>' + (more ? '<p class="syn-more">還有 ' + more + ' 組，夥伴詳細頁看得到</p>' : '') : '';
     $('#btnTeamGo').disabled = !teamPick.length;
   }
 
@@ -3282,6 +3297,9 @@
     c.dataset.el = P.element;
     c.querySelector('.pc-name').textContent = st ? petName(id) : P.name;
     var rb = c.querySelector('.badge-rarity'); rb.dataset.r = P.rarity; rb.textContent = P.rarity === 'UR' ? '傳說' : P.rarity;
+    c.dataset.r = P.rarity;
+    var tg = el('span', 'pc-tag', '<i class="ts-role" data-role="' + P.role + '"><svg class="ico"><use href="#i-role-' + P.role + '"/></svg></i>' + D.ROLES[P.role].name + (D.PET_TAGS[id] ? '・' + D.PET_TAGS[id] : ''));
+    c.appendChild(tg);
     c.querySelector('.pc-lv').textContent = st ? 'Lv.' + st.lv : '???';
     var a = c.querySelector('.art'); UI.setArt(a, st ? petArt(id) : D.ASSETS.pets[id], P.fallback);
     if (shiny) { c.classList.add('is-shiny'); var sb = el('span', 'shiny-badge', '✦ 閃光'); c.appendChild(sb); }
@@ -3313,7 +3331,16 @@
   }
   function renderPets() {
     var grid = $('#petGrid'); grid.innerHTML = '';
-    D.PETS.filter(function (p) { return petFilter === 'all' || p.role === petFilter; }).forEach(function (P) {
+    var sortBy = S.settings.petSort || 'default', RANK = { R: 1, SR: 2, SSR: 3, UR: 4 };
+    $$('#petSort button').forEach(function (b) { b.classList.toggle('is-active', b.dataset.subtab === 'petsort:' + sortBy); });
+    var list = D.PETS.filter(function (p) { return petFilter === 'all' || p.role === petFilter; });
+    if (sortBy !== 'default') list = list.map(function (p, i) { return { P: p, i: i }; }).sort(function (a, b) {   // 已擁有在前；等級或稀有度由高到低，同分照原順序
+      var sa = S.pets[a.P.id], sb = S.pets[b.P.id];
+      if (!!sa !== !!sb) return sa ? -1 : 1;
+      var lv = (sb ? sb.lv : 0) - (sa ? sa.lv : 0), rr = RANK[b.P.rarity] - RANK[a.P.rarity];
+      return (sortBy === 'level' ? lv || rr : rr || lv) || a.i - b.i;
+    }).map(function (x) { return x.P; });
+    list.forEach(function (P) {
       var c = petCard(P.id);
       if (S.pets[P.id] && evoReady(P.id)) c.classList.add('dot-host', 'has-dot');
       c.addEventListener('click', function () {
@@ -3571,6 +3598,7 @@
     });
     document.addEventListener('md:subtab', function (e) {
       if (e.detail.group === 'petfilter') { petFilter = e.detail.name; renderPets(); }
+      if (e.detail.group === 'petsort') { S.settings.petSort = e.detail.name; markDirty(); renderPets(); }
       if (e.detail.group === 'explore') { if (e.detail.name === 'forge') renderForge(); else if (e.detail.name === 'exped') renderExped(); else renderTrailEntrance(); }
       if (e.detail.group === 'quest') renderQuests();
     });
