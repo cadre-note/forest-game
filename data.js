@@ -17,7 +17,7 @@
   const META = {
     title: '晨露森旅',
     dataVersion: '2.0.0',
-    build: '第 18 版・12/10',          // 畫面上顯示的版本，用來確認手機是否已更新
+    build: '第 19 版・12/10',          // 畫面上顯示的版本，用來確認手機是否已更新
     saveKey: 'morningdew_save_v1',   // localStorage key；改結構時升版並在 game.js 做遷移
     dailyResetHour: 4                // 每日任務／每日步數於本地時間 04:00 重置（避開 23:00 前後仍在玩的時段）
   };
@@ -47,7 +47,8 @@
       pet_17: ASSET_DIR + 'pet_season_04.webp',
       pet_18: ASSET_DIR + 'pet_18.webp',
       pet_19: ASSET_DIR + 'pet_19.webp',
-      pet_20: ASSET_DIR + 'pet_20.webp'
+      pet_20: ASSET_DIR + 'pet_20.webp',
+      pet_21: ASSET_DIR + 'pet_21.webp'
     },
     // 進化立繪：[一階 Lv.10, 二階 Lv.30]
     petEvo: {
@@ -63,7 +64,8 @@
       pet_10: [ASSET_DIR + 'pet_10_evo1.webp', ASSET_DIR + 'pet_10_evo2.webp'],
       pet_18: [ASSET_DIR + 'pet_18_evo1.webp', ASSET_DIR + 'pet_18_evo2.webp'],
       pet_19: [ASSET_DIR + 'pet_19_evo1.webp', ASSET_DIR + 'pet_19_evo2.webp'],
-      pet_20: [ASSET_DIR + 'pet_20_evo1.webp', ASSET_DIR + 'pet_20_evo2.webp']
+      pet_20: [ASSET_DIR + 'pet_20_evo1.webp', ASSET_DIR + 'pet_20_evo2.webp'],
+      pet_21: [ASSET_DIR + 'pet_21_evo1.webp', ASSET_DIR + 'pet_21_evo2.webp']
     },
     enemies: {
       enemy_01: ASSET_DIR + 'enemy_01.webp',
@@ -79,7 +81,8 @@
       enemy_11: ASSET_DIR + 'enemy_11.webp',
       enemy_12: ASSET_DIR + 'enemy_12.webp',
       enemy_13: ASSET_DIR + 'enemy_13.webp',
-      enemy_14: ASSET_DIR + 'enemy_14.webp'
+      enemy_14: ASSET_DIR + 'enemy_14.webp',
+      enemy_15: ASSET_DIR + 'enemy_15.webp'
     },
     materials: {
       mat_01: ASSET_DIR + 'mat_01.webp',
@@ -109,7 +112,8 @@
       battle_ch2: ASSET_DIR + 'bg_battle_ch2.webp',
       battle_ch3: ASSET_DIR + 'bg_battle_ch3.webp',
       battle_ch4: ASSET_DIR + 'bg_battle_ch4.webp',
-      battle_ch5: ASSET_DIR + 'bg_battle_ch5.webp'
+      battle_ch5: ASSET_DIR + 'bg_battle_ch5.webp',
+      battle_mist: ASSET_DIR + 'bg_battle_mist.webp'
     }
   };
 
@@ -177,7 +181,7 @@
     multiCostDew: 95,          // 十連 95 露水（約 95 折）
     rates: { R: 55, SR: 36, SSR: 7, UR: 2 },      // 基礎機率 %，加總 100（UR＝傳說）
     poolByRarity: {
-      R:   ['pet_01', 'pet_02', 'pet_08', 'pet_19'],
+      R:   ['pet_01', 'pet_02', 'pet_08', 'pet_19', 'pet_21'],
       SR:  ['pet_03', 'pet_04', 'pet_05', 'pet_07', 'pet_09'],
       SSR: ['pet_06', 'pet_18', 'pet_20'],
       UR:  ['pet_10']
@@ -216,7 +220,8 @@
       pet_10: ['月輝鹿靈', '星虹月鹿'],
       pet_18: ['蜂巢守衛熊', '金蜜聖盾熊'],
       pet_19: ['星羽貓頭鷹', '月冠夜梟'],
-      pet_20: ['荷葉水獺', '泉語水獺王']
+      pet_20: ['荷葉水獺', '泉語水獺王'],
+      pet_21: ['鐵盾礦工鼴鼠', '金燈寶石鼴鼠']
     }
   };
 
@@ -347,6 +352,18 @@
       guardianSpots: [{ id: 'g1', x: 38, y: 35 }, { id: 'g2', x: 69, y: 34 }, { id: 'g3', x: 36, y: 51 }, { id: 'g4', x: 62, y: 70 }, { id: 'g5', x: 50, y: 86 }],
       supportSpots: [
         { id: 's1', x: 23, y: 34 }, { id: 's2', x: 54, y: 33 }, { id: 's3', x: 78, y: 45 }, { id: 's4', x: 29, y: 80 }, { id: 's5', x: 71, y: 82 }
+      ],
+      springSpots: []
+    },
+    endless: {
+      name: '無盡晨霧', bg: 'battle_mist', paintedTiles: true, weather: null,
+      paths: [
+        [[50, 2], [49, 10], [54, 20], [53, 30], [34, 38], [22, 46], [46, 54], [74, 62], [68, 70], [52, 78], [49, 86], [49, 94]]
+      ],
+      guardianSpots: [{ id: 'g1', x: 54, y: 20 }, { id: 'g2', x: 53, y: 30 }, { id: 'g3', x: 22, y: 46 }, { id: 'g4', x: 74, y: 62 }, { id: 'g5', x: 52, y: 78 }],
+      supportSpots: [
+        { id: 's1', x: 25, y: 16 }, { id: 's2', x: 76, y: 17 }, { id: 's3', x: 75, y: 44 },
+        { id: 's4', x: 24, y: 64 }, { id: 's5', x: 24, y: 81 }, { id: 's6', x: 75, y: 83 }
       ],
       springSpots: []
     }
@@ -795,6 +812,29 @@
         ]
       },
       fallback: { color: '#B8D4DE', glyph: '獺' }
+    },
+    {
+      id: 'pet_21', name: '礦燈小鼴鼠', role: 'guardian', element: 'light', rarity: 'R',
+      lore: '戴著頭燈的小鼴鼠，最喜歡在土裡挖亮晶晶的東西，挖到了就會開心地分給大家。',
+      base: { hp: 900, atk: 64, def: 82, aspd: 1.4, range: 1, block: 2, critRate: 5 },
+      growth: { hp: 45, atk: 3.6, def: 4.2 },
+      cost: 10,
+      trait: { type: 'coinOnKill', add: 1, desc: '掘寶：自己打倒的怪物多掉 1 枚金幣' },
+      skill: {
+        id: 'sk_drill', name: '鑽地突擊', cd: 16, initialCd: 6, duration: 0, target: 'blocked',
+        desc: '從土裡鑽出來，對擋住的怪物造成攻擊力 140% 傷害並暈眩 2 秒。',
+        effects: [{ type: 'damage', atkPct: 140 }, { type: 'stun', sec: 2 }]
+      },
+      classChange: {
+        cost: { coins: 1500, mats: { mat_01: 12, mat_03: 4 } },
+        branches: [
+          { id: 'pet_21_a', name: '礦坑守衛', desc: '更耐打：HP +15%，阻擋數 +1。',
+            statMul: { hp: 1.15 }, skillMod: {}, passive: { type: 'blockAdd', add: 1 } },
+          { id: 'pet_21_b', name: '尋寶礦工', desc: '挖更多：掘寶改為多掉 3 枚金幣，技能冷卻 −4 秒。',
+            statMul: {}, skillMod: { cdAdd: -4 }, passive: { type: 'coinOnKill', add: 2 } }
+        ]
+      },
+      fallback: { color: '#B89870', glyph: '鼴' }
     }
   ];
 
@@ -943,6 +983,15 @@
       special: { type: 'windPulse', interval: 12, atkPct: 60, defIgnorePct: 50, enrage: { hpPctBelow: 30, interval: 8 } },
       rewards: { coins: 230, drops: [{ id: 'mat_01', chance: 100, n: 4 }, { id: 'mat_02', chance: 100, n: 4 }, { id: 'mat_03', chance: 100, n: 3 }] },
       fallback: { color: '#F2EBD3', glyph: '后' }
+    },
+    {
+      id: 'enemy_15', name: '沼澤青蛙王', type: 'Boss', element: 'water',
+      desc: '坐在荷葉上打瞌睡的青蛙王，提燈一晃就會叫來螢火迷光蟲。第 4 章關底 Boss。',
+      stats: { hp: 11500, atk: 105, def: 65, speed: 0.13, atkInterval: 2.2 },
+      leakDamage: 3, isBoss: true,
+      special: { type: 'summon', enemy: 'enemy_11', interval: 10, count: 2, enrage: { hpPctBelow: 40, interval: 7, count: 3 } },
+      rewards: { coins: 220, drops: [{ id: 'mat_01', chance: 100, n: 4 }, { id: 'mat_02', chance: 100, n: 4 }, { id: 'mat_03', chance: 100, n: 3 }] },
+      fallback: { color: '#9CC08A', glyph: '蛙' }
     }
   ];
 
@@ -1873,7 +1922,7 @@
           statMul: 2.62,
           recommendLv: 30,
           costCap: 120,
-          tip: '關底古木樹樁會一直喚小栗球，守護先卡住泥沼，遠程集中火力；打倒領主後，霧湖水龍會加入你。',
+          tip: '關底沼澤青蛙王會一直叫出會隱身的螢火迷光蟲，多帶遠程打飛行，草屬性對青蛙王特別有效；打倒領主後，霧湖水龍會加入你。',
           waves: [
             {
               delay: 5,
@@ -1900,7 +1949,7 @@
             {
               delay: 12,
               spawns: [
-                { e: 'enemy_09', lane: 1, n: 1, gap: 0, at: 0 },
+                { e: 'enemy_15', lane: 1, n: 1, gap: 0, at: 0 },
                 { e: 'enemy_01', lane: 1, n: 3, gap: 4, at: 8 }
               ]
             }
@@ -2154,7 +2203,7 @@
   // 無盡模式：通關 3-5（普通）後解鎖；漏到泉水之心歸零即結束（無懲罰）
   const ENDLESS_MODE = {
     id: 'endless', name: '無盡晨霧', unlock: { stageClear: '3-5', difficulty: 'normal' },
-    battlefield: 'ch1', lives: 5,
+    battlefield: 'endless', lives: 5,
     waveInterval: 8,                     // 每波之間間隔（秒）
     scaling: {                           // 第 w 波（從 1 開始）的怪物倍率，線性成長避免後期暴衝
       hpPerWave: 0.12,                   // HP 倍率 = statBase × (1 + 0.12 × (w − 1))
@@ -2522,7 +2571,8 @@
       pet_17: ['熱可可兔的耳朵一碰到冷風就會捲起來，像小小的杯子。', '它說冬天最棒的事，是有人陪著喝一杯熱的。', '它在你的口袋塞了一顆小暖爐，說這樣手就不冷了。', '它把最後一口熱可可讓給你，說今天辛苦了。'],
       pet_18: ['蜜光熊熊每天會分一小匙蜂蜜給身邊的小蜜蜂，說這是好朋友的薪水。', '它說擋在前面不是因為不怕，是想讓後面的人可以放心。', '它把盾牌上的蜂蜜擦乾淨，才敢讓你摸摸看。', '它在你的茶裡加了一點蜂蜜，說今天也辛苦了。'],
       pet_19: ['橡帽貓頭鷹白天常常打瞌睡，帽子會慢慢滑下來。', '它說看得遠不是為了比較，是為了早一點發現誰需要幫忙。', '它把撿到最漂亮的葉子夾進你的書裡當書籤。', '它整晚守在樹枝上，說只要你睡得好，它就不睏。'],
-      pet_20: ['河石小水獺有一顆最喜歡的石頭，睡覺時也抱著。', '它說石頭被河水磨了很久才變得這麼圓，慢慢來也很好。', '它在你手心放了一顆小石頭，說握著會比較安心。', '它朝你潑了一點水花，說笑一下，今天就會順一點。']
+      pet_20: ['河石小水獺有一顆最喜歡的石頭，睡覺時也抱著。', '它說石頭被河水磨了很久才變得這麼圓，慢慢來也很好。', '它在你手心放了一顆小石頭，說握著會比較安心。', '它朝你潑了一點水花，說笑一下，今天就會順一點。'],
+      pet_21: ['礦燈小鼴鼠的頭燈其實是螢火蟲朋友送的，它每天都會擦得亮亮的。', '它說土裡很暗，所以更要記得帶一盞燈。', '它挖到一顆小水晶，偷偷放在你的枕頭旁邊。', '它說挖累了就躺一下，寶石又不會跑掉。']
     }
   };
 

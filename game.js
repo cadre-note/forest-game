@@ -1802,7 +1802,7 @@
     f.style.setProperty('--bf-w', w + 'px'); f.style.setProperty('--bf-h', h + 'px'); f.style.setProperty('--bw', w + 'px');
     f.style.left = (W - w) / 2 + 'px'; f.style.top = top + 'px';
     f.classList.toggle('is-full', full);
-    var EC = { battle: ['#AEAE82', '#B8B98B'], battle_ch2: ['#A8AD83', '#AEA07A'], battle_ch3: ['#A2A77D', '#AA9C76'], battle_ch4: ['#5B756B', '#566F64'], battle_ch5: ['#E1DAE9', '#EADEC7'] }[B.BF.bg] || ['#A8AD83', '#AEA07A'];
+    var EC = { battle: ['#AEAE82', '#B8B98B'], battle_ch2: ['#A8AD83', '#AEA07A'], battle_ch3: ['#A2A77D', '#AA9C76'], battle_ch4: ['#5B756B', '#566F64'], battle_ch5: ['#E1DAE9', '#EADEC7'], battle_mist: ['#A0A994', '#BEC4B0'] }[B.BF.bg] || ['#A8AD83', '#AEA07A'];
     $('#screen-battle').style.setProperty('--bf-edge-t', EC[0]); $('#screen-battle').style.setProperty('--bf-edge-b', EC[1]);
     $('.bf-img', f).style.backgroundImage = 'url("' + D.ASSETS.backgrounds[B.BF.bg] + '")';
     B.W = w; B.H = h;
@@ -2216,6 +2216,7 @@
     if (en.blockedBy) { en.blockedBy.blocking = en.blockedBy.blocking.filter(function (x) { return x !== en; }); en.blockedBy = null; }
     var EL = en.elite ? D.ELITE_MODIFIER : null, sp = en.E.special;
     var coins = en.child ? (sp && sp.childCoins) || 1 : Math.round(en.E.rewards.coins * (EL ? EL.coinsMul : 1));
+    if (src && src.trait && src.trait.type === 'coinOnKill') coins += src.trait.add + (src.passive && src.passive.type === 'coinOnKill' ? src.passive.add : 0);   // 礦燈小鼴鼠：掘寶
     B.loot.coins += coins;
     if (!en.child) en.E.rewards.drops.forEach(function (d) {
       if (Math.random() * 100 < d.chance * (EL ? EL.dropChanceMul : 1)) B.loot.mats[d.id] = (B.loot.mats[d.id] || 0) + d.n;
@@ -2411,7 +2412,7 @@
           en.sumT = enr ? sp.enrage.interval : sp.interval;
           var cnt = enr ? sp.enrage.count : sp.count;
           for (var k = 0; k < cnt; k++) { var m = spawnEnemy({ e: sp.enemy, lane: 1, elite: false, hpMul: 1 }, { path: en.path, prog: Math.max(0, en.prog - 0.025 - k * 0.015) }); m.lane += (k - (cnt - 1) / 2) * 0.03; }
-          floatText(en.x, en.y - B.W * 0.24, '召喚小栗球！', 'is-text'); Sound.play('crack');
+          floatText(en.x, en.y - B.W * 0.24, '召喚' + ENEMIES[sp.enemy].name + '！', 'is-text'); Sound.play('crack');
         }
       }
       if (sp && sp.type === 'blink') {                  // 螢火迷光蟲：定時熄燈躲起來
