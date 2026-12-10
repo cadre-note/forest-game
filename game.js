@@ -3601,6 +3601,8 @@
   }
   function prefetchArt() {                          // 營地顯示後，趁空檔先把其他畫面的背景和隊伍精靈載好，切換時不用等
     var list = [D.ASSETS.backgrounds.map, D.ASSETS.backgrounds.trail, D.ASSETS.backgrounds.battle];
+    var ss = { 3: 'spring', 4: 'spring', 5: 'spring', 9: 'autumn', 10: 'autumn', 11: 'autumn', 12: 'winter', 1: 'winter', 2: 'winter' }[new Date(now()).getMonth() + 1];
+    if (ss) list.unshift('./assets/bg_camp_' + ss + '.webp');
     Object.keys(S.pets).forEach(function (id) { list.push(petArt(id)); });
     Object.keys(D.ASSETS.backgrounds).forEach(function (k) { if (/^battle_/.test(k)) list.push(D.ASSETS.backgrounds[k]); });
     var i = 0;

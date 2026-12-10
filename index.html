@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" href="./favicon.png?v=1">
 <meta name="theme-color" content="#3E4A36">
 <title>晨露森旅</title>
-<link rel="preload" as="image" href="./assets/bg_camp.webp" fetchpriority="high">
+<script>/* 依手機月份先載入當季營地背景 */(function(){var m=new Date().getMonth()+1,s=[3,4,5].indexOf(m)>=0?'_spring':[9,10,11].indexOf(m)>=0?'_autumn':[12,1,2].indexOf(m)>=0?'_winter':'';var l=document.createElement('link');l.rel='preload';l.as='image';l.href='./assets/bg_camp'+s+'.webp';l.setAttribute('fetchpriority','high');document.head.appendChild(l);})();</script>
 <style>
 /* =====================================================================
  * 晨露森旅 — index.html 樣式
@@ -374,15 +374,15 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
 /* ---------- 營地：四季色調、時段光線、晨霧 ---------- */
 .camp-tone { position: absolute; inset: 0; pointer-events: none; transition: background 1.2s ease; }
 #screen-camp .scene-img.bg-camp, #screen-camp .scene-fallback { transition: filter 1.2s ease; }
-#screen-camp[data-season="spring"] .scene-img.bg-camp, #screen-camp[data-season="spring"] .scene-fallback { filter: hue-rotate(-6deg) saturate(1.05) brightness(1.03); }
+#screen-camp[data-season="spring"] .scene-img.bg-camp { background-image: url("./assets/bg_camp_spring.webp"), url("data:image/webp;base64,UklGRlIBAABXRUJQVlA4IEYBAACwBwCdASoYAC4APrVWpU6nJKMiJWgA4BaJQBOmZMDKSSTvqFvfUqc5d2D3hMe+EpXqTe5haoSKVyY/JyOnl3G2+aAE913AAP7oSqOfXfbKqDhRrbUXJQN9DD/NIwpBt657cRXX79lYNSN5++1Z3T7IA2c1m16yf+Z2Hms4rvEJOTf5Pk3bLeBVpGvO+DDhYS9IOqiJq7hjpsCtQD5/GFncE0D5/vgryMOeJLj51O8GpYp513HTyz8AZyHFv+1ox4ajbi7RdUXGwj0p8kQCJrI7MlD9e5QRMHWT/5ncD8n0rskTnTgs+JtAJEchrlHdxeoceGu5LE4ugzlHumLGQ9uU1yn2rvlRDE8PnT1LxuP9KAfmu6bipFExfs70720cZN8rT6YRnit71snljPtoWXcQZXfZpbWxe0CwPy7iZA4ZPLei5kAAAA=="); }
 #screen-camp[data-season="summer"] .scene-img.bg-camp, #screen-camp[data-season="summer"] .scene-fallback { filter: saturate(1.1); }
-#screen-camp[data-season="autumn"] .scene-img.bg-camp, #screen-camp[data-season="autumn"] .scene-fallback { filter: sepia(.32) hue-rotate(-16deg) saturate(1.22); }
-#screen-camp[data-season="winter"] .scene-img.bg-camp, #screen-camp[data-season="winter"] .scene-fallback { filter: saturate(.68) brightness(1.06) contrast(.97); }
+#screen-camp[data-season="autumn"] .scene-img.bg-camp { background-image: url("./assets/bg_camp_autumn.webp"), url("data:image/webp;base64,UklGRqIBAABXRUJQVlA4IJYBAACwBwCdASoYAC4APrVKokynI6MiKrgKAOAWiWgAnTKEhSgIvjncpYIhKs6X9YAkq/m/iImOGzdIpa82ZcuFXsKelWLFffYAAP6Is+ZHW4uxNceWl3tDKwBdrWzLPAklCJc8iddmJ+DMwC5Fn+yNw78neUtKz1N5ZrNG1IClXkpEAfTAeW8NNv3IRkq2BXUUUTL2WsoFQA6w6REdrX65EKeGl88bxkmI5Btec5leL6t3oZeTuTLj6WGXQpmla66Wg6ldTX8u5Ro9M9nmMqLwkRIadT3Gf6ogOO8olvF9k9bH/np9Sv3W2gj/y22iXhn7k8vvDnuO/Zb/I9HWT/Kg0sCWycUaGCLWrKQU+NUI/0f6iZEUpV9voN+T1B1C3fqiuamZZcm1aNffJB1MTCKTE1bNtk+o3pkgqGwyJFhvff1/Od5qv5qj1Hur1NuWqsXBk9H4PgK4VP8wKmebv9O0ESinLyvKUni+7YYbnrkUYtDnd/RKZFuZ/lnMeaUG2zr8x3W5AhF8MZJuks+jCHTebchEa6ABlQAA"); }
+#screen-camp[data-season="winter"] .scene-img.bg-camp { background-image: url("./assets/bg_camp_winter.webp"), url("data:image/webp;base64,UklGRqIBAABXRUJQVlA4IJYBAADQBwCdASoYAC4APrVSn00nJKKiJWzI4BaJQBS76yBy2bQcdm4HxOY+38+Kb6PzGWrbOTPEoh7CNsLbus0L4irMlAkFbo0awAD+4il8X1av0iKmkO2jtoEA5XeN8i6z8rh5MscczdPJU+SMTeM5LBqX0OA1OD5aBkYh67rfIcYjSpxZF4RWqAoBzubFb/IKOCCNJgGaSRN1C4+OaI7swOE+QT5x1gZIUxQ645QgGIMpVXu/E7X7+MW7g2p2gfXSNtdR4OJJqmlnLtNvSmYXSxs1uZp/+xgee773L7P9VGm/HE9oBHo2P+ZHnDDqJ/9+MBiIPTbqy0FqLzU5HANJXJdBShXIog6npuJzDKz5sxQZqDy8y/w78j2jMNoLI5exN4qtX9NSXhCi+N5y+xZsM3eCsrhg1iLt/3WGPKpVwgdN33wxhvDEPCsoE+JSACDErIsjlF8y5QFh6aT+Sig0jwMKWmuQvvEqa+w4NY0WJx1CEreqavbR441mPWuVHx5OP9gEEOfD2ENAh/eSzYz7xzg40GyfBsAA"); }
 .camp-grade { position: absolute; inset: 0; z-index: 2; pointer-events: none; transition: background 1.2s ease; }
-#screen-camp[data-season="spring"] .camp-grade { background: radial-gradient(ellipse 80% 45% at 20% 0%, rgba(255,205,222,.26), transparent 70%); }
+#screen-camp[data-season="spring"] .camp-grade { background: radial-gradient(ellipse 80% 45% at 20% 0%, rgba(255,205,222,.10), transparent 70%); }
 #screen-camp[data-season="summer"] .camp-grade { background: radial-gradient(ellipse 70% 40% at 80% 0%, rgba(255,240,170,.26), transparent 70%); }
-#screen-camp[data-season="autumn"] .camp-grade { background: linear-gradient(180deg, rgba(255,170,80,.14), rgba(214,110,50,.10)); }
-#screen-camp[data-season="winter"] .camp-grade { background: radial-gradient(60% 22% at 0% 100%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%), radial-gradient(60% 22% at 100% 100%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%), radial-gradient(45% 30% at 0% 62%, rgba(255,255,255,.28), rgba(255,255,255,0) 70%), radial-gradient(45% 30% at 100% 60%, rgba(255,255,255,.28), rgba(255,255,255,0) 70%), linear-gradient(180deg, rgba(232,242,255,.30), rgba(226,236,248,.14) 60%, rgba(255,250,240,.06)); }
+#screen-camp[data-season="autumn"] .camp-grade { background: linear-gradient(180deg, rgba(255,190,110,.05), rgba(214,110,50,.04)); }
+#screen-camp[data-season="winter"] .camp-grade { background: radial-gradient(60% 22% at 0% 100%, rgba(255,255,255,.25), rgba(255,255,255,0) 70%), radial-gradient(60% 22% at 100% 100%, rgba(255,255,255,.25), rgba(255,255,255,0) 70%), linear-gradient(180deg, rgba(232,242,255,.10), rgba(226,236,248,.04)); }
 .camp-grade::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(70,88,110,.32), rgba(80,98,118,.18)); opacity: 0; transition: opacity 2s ease; }
 #screen-camp[data-rain="1"] .camp-grade::after { opacity: 1; }
 #screen-camp[data-rain="1"] .sunbeam { opacity: 0 !important; }
@@ -2822,7 +2822,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
   window.UI = UI;
 })();
 </script>
-<script src="data.js?v=15"></script>
-<script src="game.js?v=15"></script>
+<script src="data.js?v=16"></script>
+<script src="game.js?v=16"></script>
 </body>
 </html>
