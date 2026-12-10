@@ -17,7 +17,7 @@
   const META = {
     title: '晨露森旅',
     dataVersion: '2.0.0',
-    build: '第 16 版・12/10',          // 畫面上顯示的版本，用來確認手機是否已更新
+    build: '第 17 版・12/10',          // 畫面上顯示的版本，用來確認手機是否已更新
     saveKey: 'morningdew_save_v1',   // localStorage key；改結構時升版並在 game.js 做遷移
     dailyResetHour: 4                // 每日任務／每日步數於本地時間 04:00 重置（避開 23:00 前後仍在玩的時段）
   };
@@ -44,7 +44,10 @@
       pet_14: ASSET_DIR + 'pet_season_01.webp',
       pet_15: ASSET_DIR + 'pet_season_02.webp',
       pet_16: ASSET_DIR + 'pet_season_03.webp',
-      pet_17: ASSET_DIR + 'pet_season_04.webp'
+      pet_17: ASSET_DIR + 'pet_season_04.webp',
+      pet_18: ASSET_DIR + 'pet_18.webp',
+      pet_19: ASSET_DIR + 'pet_19.webp',
+      pet_20: ASSET_DIR + 'pet_20.webp'
     },
     // 進化立繪：[一階 Lv.10, 二階 Lv.30]
     petEvo: {
@@ -57,7 +60,10 @@
       pet_07: [ASSET_DIR + 'pet_07_evo1.webp', ASSET_DIR + 'pet_07_evo2.webp'],
       pet_08: [ASSET_DIR + 'pet_08_evo1.webp', ASSET_DIR + 'pet_08_evo2.webp'],
       pet_09: [ASSET_DIR + 'pet_09_evo1.webp', ASSET_DIR + 'pet_09_evo2.webp'],
-      pet_10: [ASSET_DIR + 'pet_10_evo1.webp', ASSET_DIR + 'pet_10_evo2.webp']
+      pet_10: [ASSET_DIR + 'pet_10_evo1.webp', ASSET_DIR + 'pet_10_evo2.webp'],
+      pet_18: [ASSET_DIR + 'pet_18_evo1.webp', ASSET_DIR + 'pet_18_evo2.webp'],
+      pet_19: [ASSET_DIR + 'pet_19_evo1.webp', ASSET_DIR + 'pet_19_evo2.webp'],
+      pet_20: [ASSET_DIR + 'pet_20_evo1.webp', ASSET_DIR + 'pet_20_evo2.webp']
     },
     enemies: {
       enemy_01: ASSET_DIR + 'enemy_01.webp',
@@ -166,9 +172,9 @@
     multiCostDew: 95,          // 十連 95 露水（約 95 折）
     rates: { R: 55, SR: 36, SSR: 7, UR: 2 },      // 基礎機率 %，加總 100（UR＝傳說）
     poolByRarity: {
-      R:   ['pet_01', 'pet_02', 'pet_08'],
+      R:   ['pet_01', 'pet_02', 'pet_08', 'pet_19'],
       SR:  ['pet_03', 'pet_04', 'pet_05', 'pet_07', 'pet_09'],
-      SSR: ['pet_06'],
+      SSR: ['pet_06', 'pet_18', 'pet_20'],
       UR:  ['pet_10']
     },
     pitySSR: 40,               // 連續 40 抽未出 SSR 以上，第 40 抽必定 SSR 或 UR（依 7:2 權重）
@@ -202,7 +208,10 @@
       pet_07: ['冰晶狐寶', '九尾星霜狐'],
       pet_08: ['茶壺松鼠', '秋楓茶會松鼠'],
       pet_09: ['雛菊刺蝟', '日冕花刺蝟'],
-      pet_10: ['月輝鹿靈', '星虹月鹿']
+      pet_10: ['月輝鹿靈', '星虹月鹿'],
+      pet_18: ['蜂巢守衛熊', '金蜜聖盾熊'],
+      pet_19: ['星羽貓頭鷹', '月冠夜梟'],
+      pet_20: ['荷葉水獺', '泉語水獺王']
     }
   };
 
@@ -712,6 +721,75 @@
         effects: [{ type: 'heal', atkPct: 120, target: 'allAllies' }, { type: 'energy', add: 4 }]
       },
       fallback: { color: '#EAD2BC', glyph: '兔' }
+    },
+    {
+      id: 'pet_18', name: '蜜光熊熊', role: 'guardian', element: 'light', rarity: 'SSR',
+      lore: '抱著木頭蜂蜜蓋當盾牌的小熊，身邊總跟著一隻小蜜蜂，站在前面時大家都覺得安心。',
+      base: { hp: 1250, atk: 76, def: 115, aspd: 1.4, range: 1, block: 3, critRate: 5 },
+      growth: { hp: 62, atk: 4.3, def: 5.8 },
+      cost: 15,
+      trait: { type: 'dmgTaken', pct: 15, desc: '厚毛：自身受到的傷害 −15%' },
+      skill: {
+        id: 'sk_honey_wall', name: '金蜜護壁', cd: 22, initialCd: 8, duration: 8, target: 'allAllies',
+        desc: '8 秒內全場夥伴受到的傷害 −25%，自身防禦 +40%。',
+        effects: [{ type: 'dmgReduce', pct: 25 }, { type: 'buff', stat: 'def', pct: 40 }]
+      },
+      classChange: {
+        cost: { coins: 4000, mats: { mat_01: 15, mat_03: 10 } },
+        branches: [
+          { id: 'pet_18_a', name: '蜂巢堡壘', desc: '更厚的牆：HP +20%，阻擋數 +1。',
+            statMul: { hp: 1.20 }, skillMod: {}, passive: { type: 'blockAdd', add: 1 } },
+          { id: 'pet_18_b', name: '金蜜庇護者', desc: '全隊守護：技能減傷提高到 35%，在場時全隊防禦 +10%。',
+            statMul: { def: 1.05 }, skillMod: { effectOverride: { dmgReduce: { pct: 35 } } }, passive: { type: 'auraBuff', stat: 'def', pct: 10, target: 'allAllies' } }
+        ]
+      },
+      fallback: { color: '#E8C27A', glyph: '熊' }
+    },
+    {
+      id: 'pet_19', name: '橡帽貓頭鷹', role: 'ranged', element: 'grass', rarity: 'R',
+      lore: '戴著橡實帽的貓頭鷹寶寶，眼睛在暗處特別亮，再遠的地方也看得清清楚楚。',
+      base: { hp: 450, atk: 96, def: 30, aspd: 1.5, range: 4, block: 0, critRate: 12 },
+      growth: { hp: 21, atk: 5, def: 1.5 },
+      cost: 10,
+      trait: { type: 'vsFlying', pct: 50, desc: '夜視：攻擊飛行怪物時傷害 +50%' },
+      skill: {
+        id: 'sk_moon_arrow', name: '月影羽箭', cd: 18, initialCd: 6, duration: 0, target: 'highestHp',
+        desc: '對射程內 HP 最高的 1 隻怪物造成攻擊力 300% 傷害。',
+        effects: [{ type: 'damage', atkPct: 300 }]
+      },
+      classChange: {
+        cost: { coins: 1500, mats: { mat_01: 10, mat_03: 4 } },
+        branches: [
+          { id: 'pet_19_a', name: '月影狙手', desc: '打王特化：射程 +1，技能傷害提高到 400%。',
+            statMul: {}, skillMod: { effectOverride: { damage: { atkPct: 400 } } }, passive: { type: 'rangeAdd', add: 1 } },
+          { id: 'pet_19_b', name: '林梢連弩', desc: '連射：普攻同時打 2 隻（每隻 80%），HP +10%。',
+            statMul: { hp: 1.10 }, skillMod: {}, passive: { type: 'multiTarget', targets: 2, dmgPct: 80 } }
+        ]
+      },
+      fallback: { color: '#C9B98E', glyph: '鷹' }
+    },
+    {
+      id: 'pet_20', name: '河石小水獺', role: 'healer', element: 'water', rarity: 'SSR',
+      lore: '總是抱著一顆最喜歡的河石，會替累了的夥伴潑一點清涼的水花打氣。',
+      base: { hp: 620, atk: 95, def: 40, aspd: 2, range: 2, block: 0, critRate: 5 },
+      growth: { hp: 29, atk: 5, def: 2.1 },
+      cost: 14,
+      trait: { type: 'healAtkUp', pct: 15, sec: 4, desc: '打氣水花：被它治療的夥伴攻擊 +15%（4 秒）' },
+      skill: {
+        id: 'sk_bubble_spring', name: '泡泡泉湧', cd: 22, initialCd: 8, duration: 8, target: 'allAllies',
+        desc: '治療全場夥伴（攻擊力 140%），8 秒內全場攻擊速度 ×1.3。',
+        effects: [{ type: 'heal', atkPct: 140, target: 'allAllies' }, { type: 'aspd', mul: 1.3, target: 'allAllies' }]
+      },
+      classChange: {
+        cost: { coins: 4000, mats: { mat_02: 15, mat_03: 10 } },
+        branches: [
+          { id: 'pet_20_a', name: '泉語祭司', desc: '治療特化：攻擊 +15%，技能附加 6 秒持續回復。',
+            statMul: { atk: 1.15 }, skillMod: { addEffects: [{ type: 'hot', maxHpPct: 2, tick: 1, sec: 6 }] }, passive: { type: 'none' } },
+          { id: 'pet_20_b', name: '泡泡鼓手', desc: '增益特化：技能攻速提高到 ×1.45，冷卻 −4 秒。',
+            statMul: { hp: 1.05 }, skillMod: { cdAdd: -4, effectOverride: { aspd: { mul: 1.45 } } }, passive: { type: 'none' } }
+        ]
+      },
+      fallback: { color: '#B8D4DE', glyph: '獺' }
     }
   ];
 
@@ -2387,7 +2465,10 @@
       pet_14: ['櫻花麻糬被戳一下會凹進去，慢慢彈回來，它覺得很好玩。', '它說春天不用趕，花會自己開。', '它把一片花瓣貼在你的手背上，說這是春天的印章。', '它說每一片落下的花瓣不是結束，是在鋪一條回來的路。'],
       pet_15: ['薄荷剉冰一走近，空氣就涼一點點。', '它說夏天很長，但可以一口一口吃完。', '它偷偷在你的水杯放了一片薄荷葉，說這樣比較有精神。', '它融化了一點點，但說沒關係，你在，它就覺得很清涼。'],
       pet_16: ['楓糖南瓜派紅貓的毛是楓葉的顏色，走過的地方有甜甜的味道。', '它說秋天適合慢慢吃、慢慢走、慢慢想。', '它收集落葉，在你腳邊堆成一張軟軟的床。', '它把最甜的一塊南瓜派留給你，說這是秋天給你的禮物。'],
-      pet_17: ['熱可可兔的耳朵一碰到冷風就會捲起來，像小小的杯子。', '它說冬天最棒的事，是有人陪著喝一杯熱的。', '它在你的口袋塞了一顆小暖爐，說這樣手就不冷了。', '它把最後一口熱可可讓給你，說今天辛苦了。']
+      pet_17: ['熱可可兔的耳朵一碰到冷風就會捲起來，像小小的杯子。', '它說冬天最棒的事，是有人陪著喝一杯熱的。', '它在你的口袋塞了一顆小暖爐，說這樣手就不冷了。', '它把最後一口熱可可讓給你，說今天辛苦了。'],
+      pet_18: ['蜜光熊熊每天會分一小匙蜂蜜給身邊的小蜜蜂，說這是好朋友的薪水。', '它說擋在前面不是因為不怕，是想讓後面的人可以放心。', '它把盾牌上的蜂蜜擦乾淨，才敢讓你摸摸看。', '它在你的茶裡加了一點蜂蜜，說今天也辛苦了。'],
+      pet_19: ['橡帽貓頭鷹白天常常打瞌睡，帽子會慢慢滑下來。', '它說看得遠不是為了比較，是為了早一點發現誰需要幫忙。', '它把撿到最漂亮的葉子夾進你的書裡當書籤。', '它整晚守在樹枝上，說只要你睡得好，它就不睏。'],
+      pet_20: ['河石小水獺有一顆最喜歡的石頭，睡覺時也抱著。', '它說石頭被河水磨了很久才變得這麼圓，慢慢來也很好。', '它在你手心放了一顆小石頭，說握著會比較安心。', '它朝你潑了一點水花，說笑一下，今天就會順一點。']
     }
   };
 

@@ -2154,6 +2154,13 @@
   function unitRadius(u) { var k = BR.rangeUnitPct[u.role] || 12; return u.st.range * k / 100 * B.W; }
   function buffSum(u, type, key) { return u.buffs.reduce(function (a, b) { return a + (b.type === type ? (b[key] || 0) : 0); }, 0); }
   function auraSum(stat) { return B.pets.reduce(function (a, p) { return a + (p.passive && p.passive.type === 'auraBuff' && p.passive.stat === stat ? p.passive.pct : 0); }, 0); }
+  function effAtk(u) { return u.st.atk * (1 + u.buffs.reduce(function (a, b) { return b.type === 'atkUp' ? Math.max(a, b.pct) : a; }, 0) / 100); }
+  function traitMul(u, en) { return u.trait && u.trait.type === 'vsFlying' && en.flying ? 1 + u.trait.pct / 100 : 1; }
+  function cheer(p, src) {                          // 河石小水獺：被治療的夥伴攻擊上升
+    var t = src.trait; if (!t || t.type !== 'healAtkUp' || p.dead) return;
+    p.buffs = p.buffs.filter(function (b) { return b.type !== 'atkUp'; });
+    p.buffs.push({ type: 'atkUp', pct: t.pct, t: t.sec });
+  }
   function effDef(u) { return u.st.def * (1 + (buffSum(u, 'buff', 'pct') + auraSum('def')) / 100); }
   function effBlock(u) { return u.role === 'guardian' ? u.st.block + buffSum(u, 'block', 'add') : 0; }
   function effAspdMul(u) {
@@ -2162,7 +2169,7 @@
     return m;
   }
   function dmgReducePct(u) {
-    return u.buffs.reduce(function (a, b) { return b.type === 'dmgReduce' ? Math.max(a, b.pct) : a; }, 0) + (u.st.dmgDown || 0) + (B.blessing && B.blessing.dmgDownPct ? B.blessing.dmgDownPct : 0);
+    return u.buffs.reduce(function (a, b) { return b.type === 'dmgReduce' ? Math.max(a, b.pct) : a; }, 0) + (u.trait && u.trait.type === 'dmgTaken' ? u.trait.pct : 0) + (u.st.dmgDown || 0) + (B.blessing && B.blessing.dmgDownPct ? B.blessing.dmgDownPct : 0);
   }
   function enemyDef(en) { return en.def * (1 - (en.defDownT > 0 ? en.defDownPct : 0) / 100); }
   function enemyPos(en) { var p = pathAt(en.path, en.prog); return { x: p.x + p.nx * en.lane * B.W, y: p.y + p.ny * en.lane * B.W, dx: p.dx }; }
@@ -2251,6 +2258,7 @@
     floatText(u.x, u.y - B.W * 0.17, sk.name, 'is-text');
     var radius = unitRadius(u) * (sk.target === 'enemiesInRange3Lanes' ? 1.25 : 1);
     var foes = sk.target === 'blocked' ? (u.blocking.length ? u.blocking.slice() : enemiesNear(u, unitRadius(u), true)) : enemiesNear(u, radius, u.role === 'guardian');
+    if (sk.target === 'highestHp') foes = foes.sort(function (a, b) { return b.hp - a.hp; }).slice(0, 1);
     var allies = sk.target === 'allAllies' ? B.pets.slice() : B.pets.filter(function (p) { return dist(p, u) <= unitRadius(u); });
     fxRing(u.x, u.y, radius * 2, true);
     sk.effects.forEach(function (e) {
@@ -2258,16 +2266,16 @@
       switch (e.type) {
         case 'buff': u.buffs.push({ type: 'buff', stat: e.stat, pct: e.pct, t: sk.duration }); break;
         case 'block': u.buffs.push({ type: 'block', add: e.add, t: sk.duration }); break;
-        case 'aspd': u.buffs.push({ type: 'aspd', mul: e.mul, t: sk.duration }); break;
+        case 'aspd': (e.target === 'allAllies' ? B.pets : [u]).forEach(function (p) { p.buffs = p.buffs.filter(function (b) { return !(b.type === 'aspd' && b.team); }); p.buffs.push({ type: 'aspd', mul: e.mul, t: sk.duration, team: e.target === 'allAllies' }); }); break;
         case 'energy': B.energy = Math.min(BR.energy.max, B.energy + e.add); floatText(u.x, u.y - B.W * 0.22, '+' + e.add + ' 能量', 'is-text'); break;
         case 'heal':
           (e.target === 'self' ? [u] : e.target === 'allAllies' ? B.pets.slice() : allies).forEach(function (p) {
-            healPet(p, e.maxHpPct ? p.maxHp * e.maxHpPct / 100 : u.st.atk * e.atkPct / 100 * (1 + u.st.healPct / 100));
+            healPet(p, e.maxHpPct ? p.maxHp * e.maxHpPct / 100 : u.st.atk * e.atkPct / 100 * (1 + u.st.healPct / 100)); cheer(p, u);
           });
           Sound.play('heal'); break;
         case 'hot': (sk.target === 'allAllies' ? B.pets : allies).forEach(function (p) { p.buffs.push({ type: 'hot', pct: e.maxHpPct, t: dur, acc: 0 }); }); break;
         case 'dmgReduce': (sk.target === 'allAllies' ? B.pets : allies).forEach(function (p) { p.buffs.push({ type: 'dmgReduce', pct: e.pct, t: sk.duration }); }); break;
-        case 'damage': foes.forEach(function (en) { hitEnemy(en, calcDmg(u.st.atk * e.atkPct / 100, enemyDef(en), u.el, en.el, u.st.critRate, u.st.critDmg), u); }); break;
+        case 'damage': foes.forEach(function (en) { hitEnemy(en, calcDmg(effAtk(u) * e.atkPct / 100, enemyDef(en), u.el, en.el, u.st.critRate, u.st.critDmg, traitMul(u, en)), u); }); break;
         case 'knockback':
           foes.forEach(function (en) {
             if (en.dead || en.boss) return;
@@ -2288,7 +2296,7 @@
     if (types.indexOf('energy') >= 0) return true;
     var hurt = B.pets.some(function (p) { return p.hp / p.maxHp < 0.7; });
     if (types.indexOf('heal') >= 0 || types.indexOf('hot') >= 0 || types.indexOf('dmgReduce') >= 0) { if (hurt) return true; }
-    if (sk.target === 'blocked' || sk.target === 'self') return u.blocking.length > 0 || enemiesNear(u, unitRadius(u) * 1.3).length > 0;
+    if (sk.target === 'blocked' || sk.target === 'self' || u.role === 'guardian') return u.blocking.length > 0 || enemiesNear(u, unitRadius(u) * 1.3).length > 0;
     return enemiesNear(u, unitRadius(u) * (sk.target === 'enemiesInRange3Lanes' ? 1.25 : 1)).length > 0;
   }
 
@@ -2338,7 +2346,7 @@
         if (!hurt) { u.atkT = 0.25; return; }
         u.atkT = u.st.aspd;
         pulse(u.dom, 'is-attacking');
-        shootProj(u, hurt, function () { healPet(hurt, u.st.atk * (1 + u.st.healPct / 100)); });
+        shootProj(u, hurt, function () { healPet(hurt, u.st.atk * (1 + u.st.healPct / 100)); cheer(hurt, u); });
         Sound.play('heal');
         return;
       }
@@ -2357,7 +2365,7 @@
       lunge(u, targets[0], u.role === 'guardian' ? 0.32 : -0.08);
       var mul = targets.length > 1 && u.passive && u.passive.dmgPct ? u.passive.dmgPct / 100 : 1;
       targets.forEach(function (en) {
-        var res = calcDmg(u.st.atk, enemyDef(en), u.el, en.el, u.st.critRate, u.st.critDmg, mul);
+        var res = calcDmg(effAtk(u), enemyDef(en), u.el, en.el, u.st.critRate, u.st.critDmg, mul * traitMul(u, en));
         if (u.role === 'guardian') { hitEnemy(en, res, u); applyTrait(u, en); Sound.play('hit'); }
         else { shootProj(u, en, function () { hitEnemy(en, res, u); applyTrait(u, en); }); Sound.play('shoot'); }
       });
