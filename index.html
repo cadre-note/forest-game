@@ -942,6 +942,7 @@ button.bond-story:active { transform: scale(.95); }
 .speed-label { font-size: 15px; font-weight: 900; }
 .build-tag { text-align: center; font-size: 11px; color: var(--ink-soft); opacity: .8; margin: 6px 0 0; }
 .build-tag:empty { display: none; }
+@media (max-height: 700px) { .modal-wrap:not(.is-sheet) { padding-top: calc(var(--safe-t) + 32px); } }
 html.ios-fill { height: var(--app-h); overflow: hidden; }
 html.ios-fill body { height: var(--app-h); overflow: visible; }
 html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto; }
