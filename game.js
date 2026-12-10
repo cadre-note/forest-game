@@ -1707,6 +1707,7 @@
     grantPreview({ coins: st.rewards.clear.coins }, mul, '通關', list);
     list.push({ k: 'exp', n: st.rewards.clear.exp * mul, tag: '每隻' });
     if (st.lord && !S.pets[st.lord]) list.push({ k: 'pet', id: st.lord, n: 1, tag: '領主' });
+    if (st.gift && !(S.gifts && S.gifts[st.id])) list.push({ k: 'pet', id: st.gift, n: 1, tag: '通關禮' });
     renderRewards($('#stageRewards'), list);
     var sw = $('#btnSweep'); sw.hidden = rec.stars < 3;
     sw.innerHTML = '掃蕩 <span class="sub"><svg class="ico" style="font-size:14px"><use href="#i-dew"/></svg> ' + D.SWEEP.costDew + '</span>';
@@ -2004,6 +2005,7 @@
     }
     B.enemies.push(en);
     var p = enemyPos(en); en.x = p.x; en.y = p.y;
+    if (E.tip && !item.child && S.seenEnemies && !S.seenEnemies[item.e]) { S.seenEnemies[item.e] = 1; markDirty(); enemyTip(item.e); }
     if (en.boss && !from) { banner(E.name + ' 出現！', true); Sound.play('shock'); }
     return en;
   }
@@ -2332,7 +2334,10 @@
     if (!B.active) return;
     var dt = Math.min(0.05, Math.max(0, (ts - B.lastTs) / 1000));
     B.lastTs = ts;
-    if (!B.paused) { for (var i = 0; i < B.speed; i++) { update(dt); if (!B.active) return; } render(dt); }
+    if (!B.paused) {
+      if (B.hold > 0) { B.hold -= dt; render(0); }      // 新怪物說明：畫面停一下
+      else { for (var i = 0; i < B.speed; i++) { update(dt); if (!B.active) return; } render(dt); }
+    }
     requestAnimationFrame(battleLoop);
   }
   function update(dt) {
@@ -2611,6 +2616,15 @@
     $('#battleFx').appendChild(p);
     requestAnimationFrame(function () { requestAnimationFrame(function () { p.style.transform = 'translate(' + to.x + 'px,' + ty + 'px) rotate(' + ang + 'deg)'; }); });
     B.projs.push({ t: t, cb: function () { p.remove(); cb(); } });
+  }
+  function enemyTip(eid) {                         // 第一次遇到有特殊玩法的怪物：停一下，跳出一行說明
+    var E = ENEMIES[eid], box = $('#enemyTip');
+    if (!box) { box = el('div', 'enemy-tip', '<div class="art"></div><div><b></b><p></p></div>'); box.id = 'enemyTip'; $('#screen-battle').appendChild(box); }
+    UI.setArt($('.art', box), D.ASSETS.enemies[eid], E.fallback);
+    $('b', box).textContent = '新怪物：' + E.name; $('p', box).textContent = E.tip;
+    box.classList.remove('is-show'); void box.offsetWidth; box.classList.add('is-show');
+    clearTimeout(box._t); box._t = setTimeout(function () { box.classList.remove('is-show'); }, 3600);
+    B.hold = 1.2;
   }
   function banner(text, boss) {
     var b = $('#waveBanner'); $('#waveBannerText').textContent = text;
@@ -3588,6 +3602,25 @@
     renderPets(); refreshHUD();
   }
   /* 領主收服：通關 3-5／4-5／5-5 後獲得對應領主（舊存檔已通關者也會補發） */
+  function openNews() {
+    var N = D.META.whatsNew, box = $('#newsBody'); box.innerHTML = '';
+    function grid(title, ids, isPet) {
+      box.appendChild(el('h4', 'news-h', title));
+      var g = el('div', 'news-grid');
+      ids.forEach(function (id) {
+        var def = isPet ? PETS[id] : ENEMIES[id], c = el('div', 'news-card', '<div class="art"></div><span></span>');
+        UI.setArt($('.art', c), isPet ? D.ASSETS.pets[id] : D.ASSETS.enemies[id], def.fallback);
+        $('span', c).innerHTML = def.name + (isPet ? '<i>' + def.rarity + '</i>' : def.isBoss ? '<i>Boss</i>' : '');
+        g.appendChild(c);
+      });
+      box.appendChild(g);
+    }
+    grid('新夥伴', N.pets, true);
+    grid('新怪物', N.enemies, false);
+    box.appendChild(el('h4', 'news-h', '新玩法'));
+    var ul = el('ul', 'news-notes'); N.notes.forEach(function (t) { ul.appendChild(el('li', '', t)); }); box.appendChild(ul);
+    UI.openModal('modalNews');
+  }
   function checkLordClaims() {
     if (!S || busyNow()) return;
     var got = [];
@@ -3595,7 +3628,18 @@
       if (!st.lord || S.pets[st.lord] || !stageCleared(st.id)) return;
       obtainPet(st.lord, false); got.push({ k: 'pet', id: st.lord, n: 1, tag: '領主' });
     });
-    if (got.length) { markDirty(); renderPets(); showRewards('領主收服', got, 'hatch', '打倒關底領主後，牠被你的耐心打動，決定加入營地。'); }
+    var gifts = [];
+    STAGES.forEach(function (st) {                   // 第 3–5 章首次通關禮：指定新夥伴（已擁有就換成碎片）
+      if (!st.gift || !stageCleared(st.id)) return;
+      S.gifts = S.gifts || {}; if (S.gifts[st.id]) return;
+      S.gifts[st.id] = 1;
+      var r = obtainPet(st.gift, false);
+      gifts.push(r.isNew ? { k: 'pet', id: st.gift, n: 1, tag: '通關禮' } : { k: 'shard', id: st.gift, n: 1, tag: '通關禮' });
+    });
+    if (got.length || gifts.length) {
+      markDirty(); renderPets();
+      showRewards(got.length ? '領主收服' : '通關禮物', got.concat(gifts), 'hatch', got.length ? '打倒關底領主後，牠被你的耐心打動，決定加入營地。' : '一路走到這裡的你，遇見了新的旅伴。');
+    }
   }
 
   /* =================================================================
@@ -3691,6 +3735,12 @@
     if (!S.settings.soundOffOnce) { S.settings.soundOffOnce = true; S.settings.sound = false; markDirty(); }   // 改版：音效預設關閉，舊存檔也先關一次
     Sound.on = S.settings.sound === true;
     $('#btnSound').setAttribute('aria-pressed', Sound.on ? 'true' : 'false');
+    if (!S.seenEnemies) {
+      S.seenEnemies = {};
+      var OLD = /^enemy_0[1-9]$/;
+      STAGES.forEach(function (st) { if (!stageCleared(st.id)) return; st.waves.forEach(function (w) { w.spawns.forEach(function (sp) { if (OLD.test(sp.e)) S.seenEnemies[sp.e] = 1; }); }); });
+      markDirty();
+    }
     var off = isNew ? { gain: 0 } : settleOffline();
     checkDay();
     Object.keys(S.pets).forEach(queueEvoIfReady);
@@ -3702,10 +3752,12 @@
     setTimeout(function () {
       UI.hideSplash();
       if (!S.welcomed) {
-        S.welcomed = true; markDirty();
+        S.welcomed = true; S.newsSeen = D.META.whatsNew.id; markDirty();
         var starter = D.ECONOMY.newPlayer.pets.map(function (id) { return { k: 'pet', id: id, n: 1, tag: '夥伴' }; });
         showRewards('歡迎來到晨露森旅', [{ k: 'dew', n: D.ECONOMY.newPlayer.dew, tag: '新手禮' }].concat(starter), 'hatch');
         setTimeout(function () { UI.toast('點左上角「今日步數」記錄步數換露水', 'good'); }, 2400);
+      } else if (S.newsSeen !== D.META.whatsNew.id) {
+        S.newsSeen = D.META.whatsNew.id; markDirty(); openNews();
       } else if (urlSteps != null) {
         openStepsPrefill(urlSteps);
       } else if (off.basket) {
@@ -3720,6 +3772,7 @@
 
   // 測試與除錯用（不影響遊戲）
   window.MorningDew = {
+    openNews: openNews,
     get save() { return S; }, get battle() { return B; },
     startTrail: startTrail, chooseTrail: chooseTrail, trailEventModal: function () { return trailEventModal.apply(null, arguments); },
     ambient: Ambient, startBreath: startBreath, stopBreath: stopBreath, setZen: setZen, openStepsPrefill: openStepsPrefill, exportSave: exportSave,

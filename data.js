@@ -17,7 +17,20 @@
   const META = {
     title: '晨露森旅',
     dataVersion: '2.0.0',
-    build: '第 21 版・12/10',          // 畫面上顯示的版本，用來確認手機是否已更新
+    build: '第 22 版・12/10',          // 畫面上顯示的版本，用來確認手機是否已更新
+    whatsNew: {                      // 改版後第一次打開時跳出一次（新玩家不跳）
+      id: 'v22',
+      pets: ['pet_18', 'pet_19', 'pet_20', 'pet_21', 'pet_22', 'pet_23'],
+      enemies: ['enemy_10', 'enemy_11', 'enemy_12', 'enemy_13', 'enemy_14', 'enemy_15'],
+      notes: [
+        '營地成員：挑 6 隻喜歡的夥伴住在營地（營地左下角）',
+        '營地會跟著季節換上春、夏、秋、冬的景色',
+        '第 2–5 章有自己的地圖，無盡模式換成晨霧戰場',
+        '第 4、5 章換上新的關底 Boss',
+        '第一次遇到新怪物時，會跳出一行打法說明',
+        '第 3、4、5 章首次通關各送一隻新夥伴（已通關的會自動補發）'
+      ]
+    },
     saveKey: 'morningdew_save_v1',   // localStorage key；改結構時升版並在 game.js 做遷移
     dailyResetHour: 4                // 每日任務／每日步數於本地時間 04:00 重置（避開 23:00 前後仍在玩的時段）
   };
@@ -930,6 +943,7 @@
     {
       id: 'enemy_04', name: '噴嚏花粉團', type: '持續微傷', element: 'grass',
       desc: '一直打噴嚏的花粉球，阻擋牠的夥伴會被噴得受不了。',
+      tip: '擋住牠的夥伴會一直受到小傷害，記得帶補血。',
       stats: { hp: 380, atk: 25, def: 15, speed: 0.3, atkInterval: 1.6 },
       leakDamage: 1, isBoss: false,
       // 被阻擋時，對「正在阻擋牠的所有夥伴」每秒造成 12 點真實傷害（無視防禦，隨關卡倍率成長）
@@ -940,6 +954,7 @@
     {
       id: 'enemy_05', name: '氣噗噗雷雲王', type: 'Boss', element: 'light',
       desc: '氣到冒煙的大雷雲，每隔一陣子就重重踏地震盪四周。',
+      tip: '每隔一陣子重踏地面，附近的夥伴會被震暈。',
       stats: { hp: 9000, atk: 120, def: 60, speed: 0.15, atkInterval: 2.0 },
       leakDamage: 3, isBoss: true,
       // 範圍震盪：每 9 秒對自身半徑 1.5 格內所有夥伴造成 180 傷害（無視 50% 防禦）並暈眩 1 秒
@@ -957,6 +972,7 @@
     {
       id: 'enemy_06', name: '飛行蒲公英', type: '飛行', element: 'grass',
       desc: '乘著風飄過來的絨毛球，守護型擋不住，只能靠遠程與控場。',
+      tip: '會飛過守護型，要靠遠程把牠打下來。',
       stats: { hp: 260, atk: 0, def: 8, speed: 0.5, atkInterval: 9 },
       leakDamage: 1, isBoss: false, flying: true,
       special: null,
@@ -966,6 +982,7 @@
     {
       id: 'enemy_07', name: '分裂果凍怪', type: '分裂', element: 'water',
       desc: '彈呀彈的果凍，被擊敗時會啪一聲分成 2 隻小果凍。',
+      tip: '被打倒會分成 2 隻小果凍。',
       stats: { hp: 420, atk: 32, def: 6, speed: 0.33, atkInterval: 1.4 },
       leakDamage: 1, isBoss: false,
       special: { type: 'split', count: 2, childHpPct: 35, childAtkPct: 60, childSize: 0.65, childCoins: 2 },
@@ -975,6 +992,7 @@
     {
       id: 'enemy_08', name: '護盾岩龜', type: '護盾', element: 'light',
       desc: '背著能量泡泡的岩石龜，護盾破掉前受到的傷害大幅降低。',
+      tip: '泡泡護盾破掉前很難打痛，集中火力先打破。',
       stats: { hp: 900, atk: 50, def: 55, speed: 0.2, atkInterval: 2.0 },
       leakDamage: 1, isBoss: false,
       // 護盾值 = 最大 HP 的 50%；護盾存在時受到的傷害 −70%，打掉護盾值後消失
@@ -985,6 +1003,7 @@
     {
       id: 'enemy_09', name: '古木樹樁', type: 'Boss', element: 'grass',
       desc: '頭頂長滿蘑菇的老樹樁，每隔一陣子就喚來一群小栗球。第 2 章關底 Boss。',
+      tip: '會一直叫出小栗球，先擋住再慢慢打。',
       stats: { hp: 12000, atk: 110, def: 70, speed: 0.13, atkInterval: 2.2 },
       leakDamage: 3, isBoss: true,
       // 每 10 秒召喚 2 隻小栗球；HP ≤ 40% 時每 7 秒召喚 3 隻
@@ -998,6 +1017,7 @@
     {
       id: 'enemy_10', name: '靜電毛球', type: '高速・麻痺', element: 'light',
       desc: '全身毛都炸開的靜電球，跑得快，擋住牠的夥伴會被電得手腳發麻、攻擊變慢。',
+      tip: '擋住牠的夥伴會被電到，攻擊變慢 3 秒。',
       stats: { hp: 240, atk: 32, def: 6, speed: 0.6, atkInterval: 1.1 },
       leakDamage: 1, isBoss: false,
       special: { type: 'shockBlocker', aspdMul: 0.7, sec: 3 },
@@ -1007,6 +1027,7 @@
     {
       id: 'enemy_11', name: '螢火迷光蟲', type: '飛行・隱身', element: 'light',
       desc: '提著小燈的飛蟲，每隔一陣子就把燈熄掉躲起來，躲起來時打不到。',
+      tip: '會飛，還會每隔一陣子躲起來，躲起來時打不到。',
       stats: { hp: 280, atk: 0, def: 8, speed: 0.45, atkInterval: 9 },
       leakDamage: 1, isBoss: false, flying: true,
       special: { type: 'blink', interval: 5, sec: 1.5 },
@@ -1016,6 +1037,7 @@
     {
       id: 'enemy_12', name: '打呼蘑菇', type: '治療', element: 'grass',
       desc: '邊走邊打呼的蘑菇，呼出的孢子會替附近的怪物回血，最好先打掉牠。',
+      tip: '會幫附近的怪物回血，優先打掉牠。',
       stats: { hp: 480, atk: 22, def: 14, speed: 0.26, atkInterval: 1.8 },
       leakDamage: 1, isBoss: false,
       special: { type: 'healAura', interval: 4, pct: 8, radiusPct: 30 },
@@ -1025,6 +1047,7 @@
     {
       id: 'enemy_13', name: '棉花雲羊', type: '抗遠程', element: 'water',
       desc: '軟綿綿的雲朵羊毛會吸收遠方飛來的攻擊，要靠守護型近身才打得痛。',
+      tip: '遠程打牠只有 6 成傷害，讓守護型來擋。',
       stats: { hp: 950, atk: 48, def: 40, speed: 0.22, atkInterval: 2 },
       leakDamage: 1, isBoss: false,
       special: { type: 'rangedResist', pct: 40 },
@@ -1034,6 +1057,7 @@
     {
       id: 'enemy_14', name: '蒲公英風暴女王', type: 'Boss', element: 'grass',
       desc: '戴著花冠的蒲公英女王，每隔一陣子就颳起大風，全場的夥伴都會被吹到。第 5 章關底 Boss。',
+      tip: '每隔一陣子颳風，全場夥伴都會受傷，記得帶補血。',
       stats: { hp: 10000, atk: 115, def: 60, speed: 0.15, atkInterval: 2 },
       leakDamage: 3, isBoss: true,
       special: { type: 'windPulse', interval: 12, atkPct: 60, defIgnorePct: 50, enrage: { hpPctBelow: 30, interval: 8 } },
@@ -1043,6 +1067,7 @@
     {
       id: 'enemy_15', name: '沼澤青蛙王', type: 'Boss', element: 'water',
       desc: '坐在荷葉上打瞌睡的青蛙王，提燈一晃就會叫來螢火迷光蟲。第 4 章關底 Boss。',
+      tip: '會叫出會躲起來的螢火迷光蟲，多帶幾隻遠程。',
       stats: { hp: 11500, atk: 105, def: 65, speed: 0.13, atkInterval: 2.2 },
       leakDamage: 3, isBoss: true,
       special: { type: 'summon', enemy: 'enemy_11', interval: 10, count: 2, enrage: { hpPctBelow: 40, interval: 7, count: 3 } },
@@ -1747,7 +1772,7 @@
         },
         {
           id: '3-5',
-          lord: 'pet_11',
+          lord: 'pet_11', gift: 'pet_21',
           name: '氣噗噗雷雲王',
           pos: { x: 72, y: 21 },
           statMul: 2.25,
@@ -2017,7 +2042,7 @@
             first: { dew: 45, coins: 2600, summonTicket: 2, mats: { mat_01: 12, mat_02: 12, mat_03: 8 } },
             threeStar: { dew: 16, summonTicket: 1, mats: { mat_03: 6 } }
           },
-          lord: 'pet_12'
+          lord: 'pet_12', gift: 'pet_19'
         }
       ],
       battlefield: 'ch4',
@@ -2252,7 +2277,7 @@
             first: { dew: 50, coins: 3000, summonTicket: 2, mats: { mat_01: 14, mat_02: 14, mat_03: 10 } },
             threeStar: { dew: 18, summonTicket: 1, mats: { mat_03: 8 } }
           },
-          lord: 'pet_13'
+          lord: 'pet_13', gift: 'pet_23'
         }
       ],
       battlefield: 'ch5',
