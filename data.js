@@ -17,7 +17,7 @@
   const META = {
     title: '晨露森旅',
     dataVersion: '2.0.0',
-    build: '第 22 版・12/10',          // 畫面上顯示的版本，用來確認手機是否已更新
+    build: '第 23 版・12/10',          // 畫面上顯示的版本，用來確認手機是否已更新
     whatsNew: {                      // 改版後第一次打開時跳出一次（新玩家不跳）
       id: 'v22',
       pets: ['pet_18', 'pet_19', 'pet_20', 'pet_21', 'pet_22', 'pet_23'],
@@ -28,7 +28,8 @@
         '第 2–5 章有自己的地圖，無盡模式換成晨霧戰場',
         '第 4、5 章換上新的關底 Boss',
         '第一次遇到新怪物時，會跳出一行打法說明',
-        '第 3、4、5 章首次通關各送一隻新夥伴（已通關的會自動補發）'
+        '第 3、4、5 章首次通關各送一隻新夥伴（已通關的會自動補發）',
+        '鍛造工坊新增 3 件裝備，需要第 3–5 章掉落的新素材'
       ]
     },
     saveKey: 'morningdew_save_v1',   // localStorage key；改結構時升版並在 game.js 做遷移
@@ -114,7 +115,10 @@
     equipment: {
       eq_01: ASSET_DIR + 'eq_01.webp',
       eq_02: ASSET_DIR + 'eq_02.webp',
-      eq_03: ASSET_DIR + 'eq_03.webp'
+      eq_03: ASSET_DIR + 'eq_03.webp',
+      eq_04: ASSET_DIR + 'eq_04.webp',
+      eq_05: ASSET_DIR + 'eq_05.webp',
+      eq_06: ASSET_DIR + 'eq_06.webp'
     },
     props: {
       trailChest: ASSET_DIR + 'trail_chest.webp',
@@ -178,7 +182,9 @@
   const MATERIALS = {
     mat_01: { name: '柔軟苔絨', desc: '青苔岩與小栗球身上掉落的柔軟苔絨。', rarity: 'R', fallback: { color: '#9DB68A', glyph: '苔' } },
     mat_02: { name: '清澈露珠石', desc: '迷霧雲凝結而成的透明小石。',       rarity: 'R', fallback: { color: '#9CC3D2', glyph: '露' } },
-    mat_03: { name: '晨曦花粉',   desc: '在晨光下會微微發亮的花粉。',       rarity: 'SR', fallback: { color: '#EBD08F', glyph: '粉' } }
+    mat_03: { name: '晨曦花粉',   desc: '在晨光下會微微發亮的花粉。',       rarity: 'SR', fallback: { color: '#EBD08F', glyph: '粉' } },
+    mat_04: { name: '雷雲絨毛', desc: '靜電毛球和雷雲身上掉下來的絨毛，摸起來會微微發麻。第 3、5 章取得。', rarity: 'SR', fallback: { color: '#EFD97A', glyph: '絨' } },
+    mat_05: { name: '螢光孢子瓶', desc: '裝著夜林螢光孢子的小玻璃瓶，晚上會發出淡淡的光。第 4 章取得。', rarity: 'SR', fallback: { color: '#B6A6DC', glyph: '孢' } }
   };
 
   /* ---------------------------------------------------------------
@@ -965,7 +971,7 @@
       },
       rewards: {
         coins: 200,
-        drops: [{ id: 'mat_01', chance: 100, n: 3 }, { id: 'mat_02', chance: 100, n: 3 }, { id: 'mat_03', chance: 100, n: 3 }]
+        drops: [{ id: 'mat_01', chance: 100, n: 3 }, { id: 'mat_02', chance: 100, n: 3 }, { id: 'mat_03', chance: 100, n: 3 }, { id: 'mat_04', chance: 100, n: 2 }]
       },
       fallback: { color: '#8C8FA8', glyph: '雷' }
     },
@@ -1021,7 +1027,7 @@
       stats: { hp: 240, atk: 32, def: 6, speed: 0.6, atkInterval: 1.1 },
       leakDamage: 1, isBoss: false,
       special: { type: 'shockBlocker', aspdMul: 0.7, sec: 3 },
-      rewards: { coins: 5, drops: [{ id: 'mat_03', chance: 15, n: 1 }] },
+      rewards: { coins: 5, drops: [{ id: 'mat_03', chance: 15, n: 1 }, { id: 'mat_04', chance: 20, n: 1 }] },
       fallback: { color: '#F1DE8C', glyph: '電' }
     },
     {
@@ -1031,7 +1037,7 @@
       stats: { hp: 280, atk: 0, def: 8, speed: 0.45, atkInterval: 9 },
       leakDamage: 1, isBoss: false, flying: true,
       special: { type: 'blink', interval: 5, sec: 1.5 },
-      rewards: { coins: 7, drops: [{ id: 'mat_03', chance: 15, n: 1 }] },
+      rewards: { coins: 7, drops: [{ id: 'mat_03', chance: 15, n: 1 }, { id: 'mat_05', chance: 20, n: 1 }] },
       fallback: { color: '#F3D99A', glyph: '螢' }
     },
     {
@@ -1041,7 +1047,7 @@
       stats: { hp: 480, atk: 22, def: 14, speed: 0.26, atkInterval: 1.8 },
       leakDamage: 1, isBoss: false,
       special: { type: 'healAura', interval: 4, pct: 8, radiusPct: 30 },
-      rewards: { coins: 9, drops: [{ id: 'mat_01', chance: 20, n: 1 }] },
+      rewards: { coins: 9, drops: [{ id: 'mat_01', chance: 20, n: 1 }, { id: 'mat_05', chance: 25, n: 1 }] },
       fallback: { color: '#B9A8DC', glyph: '菇' }
     },
     {
@@ -1051,7 +1057,7 @@
       stats: { hp: 950, atk: 48, def: 40, speed: 0.22, atkInterval: 2 },
       leakDamage: 1, isBoss: false,
       special: { type: 'rangedResist', pct: 40 },
-      rewards: { coins: 11, drops: [{ id: 'mat_02', chance: 25, n: 1 }, { id: 'mat_01', chance: 10, n: 1 }] },
+      rewards: { coins: 11, drops: [{ id: 'mat_02', chance: 25, n: 1 }, { id: 'mat_01', chance: 10, n: 1 }, { id: 'mat_04', chance: 25, n: 1 }] },
       fallback: { color: '#EDE9F3', glyph: '羊' }
     },
     {
@@ -1061,7 +1067,7 @@
       stats: { hp: 10000, atk: 115, def: 60, speed: 0.15, atkInterval: 2 },
       leakDamage: 3, isBoss: true,
       special: { type: 'windPulse', interval: 12, atkPct: 60, defIgnorePct: 50, enrage: { hpPctBelow: 30, interval: 8 } },
-      rewards: { coins: 230, drops: [{ id: 'mat_01', chance: 100, n: 4 }, { id: 'mat_02', chance: 100, n: 4 }, { id: 'mat_03', chance: 100, n: 3 }] },
+      rewards: { coins: 230, drops: [{ id: 'mat_01', chance: 100, n: 4 }, { id: 'mat_02', chance: 100, n: 4 }, { id: 'mat_03', chance: 100, n: 3 }, { id: 'mat_04', chance: 100, n: 3 }] },
       fallback: { color: '#F2EBD3', glyph: '后' }
     },
     {
@@ -1071,7 +1077,7 @@
       stats: { hp: 11500, atk: 105, def: 65, speed: 0.13, atkInterval: 2.2 },
       leakDamage: 3, isBoss: true,
       special: { type: 'summon', enemy: 'enemy_11', interval: 10, count: 2, enrage: { hpPctBelow: 40, interval: 7, count: 3 } },
-      rewards: { coins: 220, drops: [{ id: 'mat_01', chance: 100, n: 4 }, { id: 'mat_02', chance: 100, n: 4 }, { id: 'mat_03', chance: 100, n: 3 }] },
+      rewards: { coins: 220, drops: [{ id: 'mat_01', chance: 100, n: 4 }, { id: 'mat_02', chance: 100, n: 4 }, { id: 'mat_03', chance: 100, n: 3 }, { id: 'mat_05', chance: 100, n: 3 }] },
       fallback: { color: '#9CC08A', glyph: '蛙' }
     }
   ];
@@ -2516,6 +2522,27 @@
       baseStats: { atk: 25, critRate: 5 },
       craftTime: 0,
       fallback: { color: '#EBD08F', glyph: '羽' }
+    },
+    {
+      id: 'eq_04', name: '橡實殼護腕', slot: 'wrist', asset: 'eq_04', suggestRole: 'ranged',
+      desc: '用磨亮的橡實殼和皮繩編成，拉弓時手腕特別穩。',
+      cost: { coins: 600, mats: { mat_04: 5, mat_01: 3 } },
+      baseStats: { atk: 18, critRate: 6 }, craftTime: 0,
+      fallback: { color: '#B9824E', glyph: '腕' }
+    },
+    {
+      id: 'eq_05', name: '苔石護身符', slot: 'pendant', asset: 'eq_05', suggestRole: 'guardian',
+      desc: '刻著盾牌的河石，長了一點苔，握著就覺得踏實。',
+      cost: { coins: 600, mats: { mat_05: 5, mat_01: 4 } },
+      baseStats: { hp: 180, def: 18 }, craftTime: 0,
+      fallback: { color: '#A7B08E', glyph: '符' }
+    },
+    {
+      id: 'eq_06', name: '小花冠髮圈', slot: 'hair', asset: 'eq_06', suggestRole: 'healer',
+      desc: '洋甘菊編成的髮圈，聞起來像午後的陽光。',
+      cost: { coins: 600, mats: { mat_05: 4, mat_04: 3 } },
+      baseStats: { hp: 90, healPct: 10 }, craftTime: 0,
+      fallback: { color: '#EFE3B8', glyph: '圈' }
     }
   ];
 
