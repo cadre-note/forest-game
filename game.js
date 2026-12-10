@@ -1977,6 +1977,7 @@
       shockT: E.special && E.special.type === 'shockwave' ? E.special.interval * 0.6 : 0,
       sumT: E.special && E.special.type === 'summon' ? E.special.interval * 0.7 : 0,
       shield: E.special && E.special.type === 'shield' ? hp * E.special.shieldPct / 100 : 0,
+      spT: E.special && E.special.interval ? E.special.interval * 0.6 : 0, hidden: false, hideT: 0,
       dotAcc: 0, dotShow: 0, scale: M.atk, x: 0, y: 0, coinsOverride: item.coins
     };
     if (from) en.lane += rand(-0.03, 0.03);
@@ -2174,7 +2175,7 @@
   function enemyDef(en) { return en.def * (1 - (en.defDownT > 0 ? en.defDownPct : 0) / 100); }
   function enemyPos(en) { var p = pathAt(en.path, en.prog); return { x: p.x + p.nx * en.lane * B.W, y: p.y + p.ny * en.lane * B.W, dx: p.dx }; }
   function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
-  function enemiesNear(u, r, groundOnly) { return B.enemies.filter(function (e) { return !e.dead && (!groundOnly || !e.flying) && dist(e, u) <= r; }); }
+  function enemiesNear(u, r, groundOnly) { return B.enemies.filter(function (e) { return !e.dead && !e.hidden && (!groundOnly || !e.flying) && dist(e, u) <= r; }); }
   function calcDmg(atk, def, aEl, dEl, crit, critDmg, mul) {
     var base = Math.max(atk * BR.damage.minRatio, atk - def) * (mul || 1), em = elemMul(aEl, dEl);
     base *= em;
@@ -2194,6 +2195,8 @@
     var tired = en.blockT > 20 ? Math.min(2.5, 1 + Math.floor((en.blockT - 20) / 10 + 1) * 0.25) : 1;   // 被擋超過 20 秒會累：每 10 秒受傷 +25%，避免僵持
     if (tired > 1 && !en.tiredShown) { en.tiredShown = true; floatText(en.x, en.y - B.W * 0.22, '累了…', 'is-text'); }
     var dmg = Math.round(r.dmg * tired), cls = (r.crit ? 'is-crit ' : '') + (r.em > 1 ? 'is-strong' : r.em < 1 ? 'is-weak' : '');
+    var rs = en.E.special;
+    if (rs && rs.type === 'rangedResist' && src && src.role !== 'guardian') { dmg = Math.max(1, Math.round(dmg * (1 - rs.pct / 100))); cls = 'is-weak'; }   // 棉花雲羊：遠程打牠比較不痛
     if (en.shield > 0) {                              // 護盾岩龜：護盾吸收並大幅減傷
       en.shield -= dmg;
       dmg = Math.max(1, Math.round(dmg * (1 - en.E.special.reducePct / 100)));
@@ -2411,6 +2414,34 @@
           floatText(en.x, en.y - B.W * 0.24, '召喚小栗球！', 'is-text'); Sound.play('crack');
         }
       }
+      if (sp && sp.type === 'blink') {                  // 螢火迷光蟲：定時熄燈躲起來
+        if (en.hidden) { en.hideT -= dt; if (en.hideT <= 0) en.hidden = false; }
+        else { en.spT -= dt; if (en.spT <= 0) { en.spT = sp.interval; en.hidden = true; en.hideT = sp.sec; } }
+      }
+      if (sp && sp.type === 'healAura') {               // 打呼蘑菇：替附近怪物回血
+        en.spT -= dt;
+        if (en.spT <= 0) {
+          en.spT = sp.interval;
+          var hrad = sp.radiusPct / 100 * B.W, healed = 0;
+          B.enemies.forEach(function (o) {
+            if (o.dead || o.hp >= o.maxHp || dist(o, en) > hrad) return;
+            var add = Math.round(Math.min(o.maxHp - o.hp, o.maxHp * sp.pct / 100)); o.hp += add; healed++;
+            floatNum(o.x, o.y - B.W * 0.09, add, 'is-heal');
+          });
+          if (healed) { fxRing(en.x, en.y, hrad * 2, true); floatText(en.x, en.y - B.W * 0.18, '呼嚕～', 'is-text'); }
+        }
+      }
+      if (sp && sp.type === 'windPulse') {              // 蒲公英風暴女王：全場颳風
+        en.spT -= dt;
+        if (en.spT <= 0) {
+          en.spT = en.hp / en.maxHp <= sp.enrage.hpPctBelow / 100 ? sp.enrage.interval : sp.interval;
+          floatText(en.x, en.y - B.W * 0.3, '颳風了！', 'is-text'); Sound.play('shock'); pulse($('#bfield'), 'is-shake', 260);
+          B.pets.slice().forEach(function (p) {
+            var raw = Math.max(en.atk * sp.atkPct / 100 * 0.15, en.atk * sp.atkPct / 100 - effDef(p) * (1 - sp.defIgnorePct / 100));
+            hitPet(p, raw * elemMul(en.el, p.el));
+          });
+        }
+      }
       if (en.stunT > 0) return;
       if (bl) {
         en.blockT = (en.blockT || 0) + dt;
@@ -2420,6 +2451,11 @@
           var r = calcDmg(en.atk, effDef(bl), en.el, bl.el, 0, 100);
           lunge(en, bl, 0.25);
           hitPet(bl, r.dmg);
+          if (sp && sp.type === 'shockBlocker' && !bl.dead) {   // 靜電毛球：麻痺擋住牠的夥伴
+            if (!bl.buffs.some(function (b) { return b.shock; })) floatText(bl.x, bl.y - B.W * 0.2, '麻麻的…', 'is-text');
+            bl.buffs = bl.buffs.filter(function (b) { return !b.shock; });
+            bl.buffs.push({ type: 'aspd', mul: sp.aspdMul, t: sp.sec, shock: true });
+          }
           if (bl.passive && bl.passive.type === 'reflect' && !en.dead) hitEnemy(en, { dmg: Math.max(1, Math.round(r.dmg * bl.passive.pct / 100)), crit: false, em: 1 }, bl);
         }
         return;
@@ -2472,6 +2508,7 @@
       d.classList.toggle('is-stunned', en.stunT > 0);
       d.classList.toggle('is-slowed', en.slowPct > 0);
       d.classList.toggle('is-defdown', en.defDownT > 0);
+      d.classList.toggle('is-hidden', !!en.hidden);
     });
     B.pets.forEach(function (u) {
       var d = u.dom;

@@ -17,7 +17,7 @@
   const META = {
     title: '晨露森旅',
     dataVersion: '2.0.0',
-    build: '第 17 版・12/10',          // 畫面上顯示的版本，用來確認手機是否已更新
+    build: '第 18 版・12/10',          // 畫面上顯示的版本，用來確認手機是否已更新
     saveKey: 'morningdew_save_v1',   // localStorage key；改結構時升版並在 game.js 做遷移
     dailyResetHour: 4                // 每日任務／每日步數於本地時間 04:00 重置（避開 23:00 前後仍在玩的時段）
   };
@@ -74,7 +74,12 @@
       enemy_06: ASSET_DIR + 'enemy_06.webp',
       enemy_07: ASSET_DIR + 'enemy_07.webp',
       enemy_08: ASSET_DIR + 'enemy_08.webp',
-      enemy_09: ASSET_DIR + 'enemy_09.webp'
+      enemy_09: ASSET_DIR + 'enemy_09.webp',
+      enemy_10: ASSET_DIR + 'enemy_10.webp',
+      enemy_11: ASSET_DIR + 'enemy_11.webp',
+      enemy_12: ASSET_DIR + 'enemy_12.webp',
+      enemy_13: ASSET_DIR + 'enemy_13.webp',
+      enemy_14: ASSET_DIR + 'enemy_14.webp'
     },
     materials: {
       mat_01: ASSET_DIR + 'mat_01.webp',
@@ -893,6 +898,51 @@
         drops: [{ id: 'mat_01', chance: 100, n: 4 }, { id: 'mat_02', chance: 100, n: 3 }, { id: 'mat_03', chance: 100, n: 3 }]
       },
       fallback: { color: '#9C8A62', glyph: '樁' }
+    },
+    {
+      id: 'enemy_10', name: '靜電毛球', type: '高速・麻痺', element: 'light',
+      desc: '全身毛都炸開的靜電球，跑得快，擋住牠的夥伴會被電得手腳發麻、攻擊變慢。',
+      stats: { hp: 240, atk: 32, def: 6, speed: 0.6, atkInterval: 1.1 },
+      leakDamage: 1, isBoss: false,
+      special: { type: 'shockBlocker', aspdMul: 0.7, sec: 3 },
+      rewards: { coins: 5, drops: [{ id: 'mat_03', chance: 15, n: 1 }] },
+      fallback: { color: '#F1DE8C', glyph: '電' }
+    },
+    {
+      id: 'enemy_11', name: '螢火迷光蟲', type: '飛行・隱身', element: 'light',
+      desc: '提著小燈的飛蟲，每隔一陣子就把燈熄掉躲起來，躲起來時打不到。',
+      stats: { hp: 280, atk: 0, def: 8, speed: 0.45, atkInterval: 9 },
+      leakDamage: 1, isBoss: false, flying: true,
+      special: { type: 'blink', interval: 5, sec: 1.5 },
+      rewards: { coins: 7, drops: [{ id: 'mat_03', chance: 15, n: 1 }] },
+      fallback: { color: '#F3D99A', glyph: '螢' }
+    },
+    {
+      id: 'enemy_12', name: '打呼蘑菇', type: '治療', element: 'grass',
+      desc: '邊走邊打呼的蘑菇，呼出的孢子會替附近的怪物回血，最好先打掉牠。',
+      stats: { hp: 480, atk: 22, def: 14, speed: 0.26, atkInterval: 1.8 },
+      leakDamage: 1, isBoss: false,
+      special: { type: 'healAura', interval: 4, pct: 8, radiusPct: 30 },
+      rewards: { coins: 9, drops: [{ id: 'mat_01', chance: 20, n: 1 }] },
+      fallback: { color: '#B9A8DC', glyph: '菇' }
+    },
+    {
+      id: 'enemy_13', name: '棉花雲羊', type: '抗遠程', element: 'water',
+      desc: '軟綿綿的雲朵羊毛會吸收遠方飛來的攻擊，要靠守護型近身才打得痛。',
+      stats: { hp: 950, atk: 48, def: 40, speed: 0.22, atkInterval: 2 },
+      leakDamage: 1, isBoss: false,
+      special: { type: 'rangedResist', pct: 40 },
+      rewards: { coins: 11, drops: [{ id: 'mat_02', chance: 25, n: 1 }, { id: 'mat_01', chance: 10, n: 1 }] },
+      fallback: { color: '#EDE9F3', glyph: '羊' }
+    },
+    {
+      id: 'enemy_14', name: '蒲公英風暴女王', type: 'Boss', element: 'grass',
+      desc: '戴著花冠的蒲公英女王，每隔一陣子就颳起大風，全場的夥伴都會被吹到。第 5 章關底 Boss。',
+      stats: { hp: 10000, atk: 115, def: 60, speed: 0.15, atkInterval: 2 },
+      leakDamage: 3, isBoss: true,
+      special: { type: 'windPulse', interval: 12, atkPct: 60, defIgnorePct: 50, enrage: { hpPctBelow: 30, interval: 8 } },
+      rewards: { coins: 230, drops: [{ id: 'mat_01', chance: 100, n: 4 }, { id: 'mat_02', chance: 100, n: 4 }, { id: 'mat_03', chance: 100, n: 3 }] },
+      fallback: { color: '#F2EBD3', glyph: '后' }
     }
   ];
 
@@ -1412,7 +1462,7 @@
               spawns: [
                 { e: 'enemy_03', lane: 1, n: 1, gap: 0, at: 0, elite: true },
                 { e: 'enemy_02', lane: 0, n: 3, gap: 1.2, at: 3 },
-                { e: 'enemy_02', lane: 2, n: 3, gap: 1.2, at: 3 }
+                { e: 'enemy_10', lane: 2, n: 3, gap: 1.2, at: 3 }
               ]
             },
             {
@@ -1466,7 +1516,7 @@
               spawns: [
                 { e: 'enemy_04', lane: 1, n: 1, gap: 0, at: 0, elite: true },
                 { e: 'enemy_02', lane: 0, n: 4, gap: 1, at: 2 },
-                { e: 'enemy_02', lane: 2, n: 4, gap: 1, at: 2 }
+                { e: 'enemy_10', lane: 2, n: 4, gap: 1, at: 2 }
               ]
             }
           ],
@@ -1489,7 +1539,7 @@
               delay: 5,
               spawns: [
                 { e: 'enemy_02', lane: 0, n: 4, gap: 1, at: 0 },
-                { e: 'enemy_02', lane: 2, n: 4, gap: 1, at: 0.5 }
+                { e: 'enemy_10', lane: 2, n: 4, gap: 1, at: 0.5 }
               ]
             },
             {
@@ -1503,7 +1553,7 @@
               delay: 7,
               spawns: [
                 { e: 'enemy_03', lane: 1, n: 1, gap: 0, at: 0 },
-                { e: 'enemy_02', lane: 0, n: 4, gap: 1, at: 2 },
+                { e: 'enemy_10', lane: 0, n: 4, gap: 1, at: 2 },
                 { e: 'enemy_02', lane: 2, n: 4, gap: 1, at: 2 }
               ]
             },
@@ -1519,9 +1569,9 @@
             {
               delay: 8,
               spawns: [
-                { e: 'enemy_02', lane: 0, n: 5, gap: 0.8, at: 0 },
+                { e: 'enemy_10', lane: 0, n: 5, gap: 0.8, at: 0 },
                 { e: 'enemy_02', lane: 1, n: 5, gap: 0.8, at: 0.4 },
-                { e: 'enemy_02', lane: 2, n: 5, gap: 0.8, at: 0.8 },
+                { e: 'enemy_10', lane: 2, n: 5, gap: 0.8, at: 0.8 },
                 { e: 'enemy_02', lane: 1, n: 1, gap: 0, at: 5, elite: true }
               ]
             }
@@ -1554,7 +1604,7 @@
               spawns: [
                 { e: 'enemy_04', lane: 1, n: 3, gap: 2.5, at: 0 },
                 { e: 'enemy_02', lane: 0, n: 3, gap: 1.2, at: 1 },
-                { e: 'enemy_02', lane: 2, n: 3, gap: 1.2, at: 1 }
+                { e: 'enemy_10', lane: 2, n: 3, gap: 1.2, at: 1 }
               ]
             },
             {
@@ -1577,7 +1627,7 @@
               delay: 8,
               spawns: [
                 { e: 'enemy_02', lane: 0, n: 4, gap: 1, at: 0 },
-                { e: 'enemy_02', lane: 1, n: 4, gap: 1, at: 0.3 },
+                { e: 'enemy_10', lane: 1, n: 4, gap: 1, at: 0.3 },
                 { e: 'enemy_02', lane: 2, n: 4, gap: 1, at: 0.6 },
                 { e: 'enemy_03', lane: 1, n: 1, gap: 0, at: 5 }
               ]
@@ -1612,7 +1662,7 @@
               spawns: [
                 { e: 'enemy_03', lane: 1, n: 1, gap: 0, at: 0 },
                 { e: 'enemy_02', lane: 0, n: 4, gap: 1, at: 2 },
-                { e: 'enemy_02', lane: 2, n: 4, gap: 1, at: 2 },
+                { e: 'enemy_10', lane: 2, n: 4, gap: 1, at: 2 },
                 { e: 'enemy_06', lane: 1, n: 3, gap: 1.5, at: 4 }
               ]
             },
@@ -1632,7 +1682,7 @@
                 { e: 'enemy_01', lane: 0, n: 3, gap: 4, at: 8 },
                 { e: 'enemy_01', lane: 2, n: 3, gap: 4, at: 8 },
                 { e: 'enemy_02', lane: 0, n: 3, gap: 2, at: 20 },
-                { e: 'enemy_02', lane: 2, n: 3, gap: 2, at: 20 }
+                { e: 'enemy_10', lane: 2, n: 3, gap: 2, at: 20 }
               ]
             }
           ],
@@ -1671,14 +1721,14 @@
               delay: 7,
               spawns: [
                 { e: 'enemy_01', lane: 1, n: 4, gap: 2, at: 0 },
-                { e: 'enemy_04', lane: 1, n: 2, gap: 3, at: 2 }
+                { e: 'enemy_12', lane: 1, n: 2, gap: 3, at: 2 }
               ]
             },
             {
               delay: 8,
               spawns: [
                 { e: 'enemy_02', lane: 1, n: 6, gap: 1, at: 0 },
-                { e: 'enemy_06', lane: 1, n: 3, gap: 1.8, at: 3 }
+                { e: 'enemy_11', lane: 1, n: 3, gap: 1.8, at: 3 }
               ]
             }
           ],
@@ -1708,7 +1758,7 @@
               delay: 7,
               spawns: [
                 { e: 'enemy_02', lane: 1, n: 5, gap: 1, at: 0 },
-                { e: 'enemy_04', lane: 1, n: 2, gap: 2.5, at: 3 }
+                { e: 'enemy_12', lane: 1, n: 2, gap: 2.5, at: 3 }
               ]
             },
             {
@@ -1716,7 +1766,7 @@
               spawns: [
                 { e: 'enemy_03', lane: 1, n: 1, gap: 0, at: 0 },
                 { e: 'enemy_07', lane: 1, n: 3, gap: 2.5, at: 3 },
-                { e: 'enemy_06', lane: 1, n: 3, gap: 1.5, at: 5 }
+                { e: 'enemy_11', lane: 1, n: 3, gap: 1.5, at: 5 }
               ]
             }
           ],
@@ -1752,9 +1802,9 @@
             {
               delay: 8,
               spawns: [
-                { e: 'enemy_04', lane: 1, n: 3, gap: 2.5, at: 0 },
+                { e: 'enemy_12', lane: 1, n: 2, gap: 2.5, at: 0 },
                 { e: 'enemy_03', lane: 1, n: 1, gap: 0, at: 2 },
-                { e: 'enemy_06', lane: 1, n: 4, gap: 1.3, at: 4 }
+                { e: 'enemy_11', lane: 1, n: 4, gap: 1.3, at: 4 }
               ]
             },
             {
@@ -1783,7 +1833,7 @@
             {
               delay: 5,
               spawns: [
-                { e: 'enemy_06', lane: 1, n: 4, gap: 1.4, at: 0 },
+                { e: 'enemy_11', lane: 1, n: 4, gap: 1.4, at: 0 },
                 { e: 'enemy_01', lane: 1, n: 4, gap: 2, at: 1 }
               ]
             },
@@ -1798,8 +1848,8 @@
               delay: 8,
               spawns: [
                 { e: 'enemy_07', lane: 1, n: 3, gap: 2.2, at: 0 },
-                { e: 'enemy_04', lane: 1, n: 3, gap: 2, at: 1 },
-                { e: 'enemy_06', lane: 1, n: 4, gap: 1.2, at: 4 }
+                { e: 'enemy_12', lane: 1, n: 2, gap: 2, at: 1 },
+                { e: 'enemy_11', lane: 1, n: 4, gap: 1.2, at: 4 }
               ]
             },
             {
@@ -1829,7 +1879,7 @@
               delay: 5,
               spawns: [
                 { e: 'enemy_01', lane: 1, n: 4, gap: 2, at: 0 },
-                { e: 'enemy_06', lane: 1, n: 3, gap: 1.6, at: 2 }
+                { e: 'enemy_11', lane: 1, n: 3, gap: 1.6, at: 2 }
               ]
             },
             {
@@ -1843,7 +1893,7 @@
               delay: 8,
               spawns: [
                 { e: 'enemy_07', lane: 1, n: 3, gap: 2.2, at: 0 },
-                { e: 'enemy_04', lane: 1, n: 3, gap: 2, at: 1 },
+                { e: 'enemy_12', lane: 1, n: 2, gap: 2, at: 1 },
                 { e: 'enemy_03', lane: 1, n: 1, gap: 0, at: 4 }
               ]
             },
@@ -1891,14 +1941,14 @@
               delay: 7,
               spawns: [
                 { e: 'enemy_02', lane: 0, n: 4, gap: 1, at: 0 },
-                { e: 'enemy_02', lane: 2, n: 4, gap: 1, at: 0.5 },
+                { e: 'enemy_10', lane: 2, n: 4, gap: 1, at: 0.5 },
                 { e: 'enemy_04', lane: 1, n: 2, gap: 3, at: 3 }
               ]
             },
             {
               delay: 8,
               spawns: [
-                { e: 'enemy_06', lane: 1, n: 4, gap: 1.4, at: 0 },
+                { e: 'enemy_11', lane: 1, n: 4, gap: 1.4, at: 0 },
                 { e: 'enemy_01', lane: 0, n: 3, gap: 2, at: 2 },
                 { e: 'enemy_01', lane: 2, n: 3, gap: 2, at: 2 }
               ]
@@ -1938,8 +1988,8 @@
               delay: 8,
               spawns: [
                 { e: 'enemy_08', lane: 0, n: 1, gap: 0, at: 0 },
-                { e: 'enemy_02', lane: 2, n: 6, gap: 0.8, at: 2 },
-                { e: 'enemy_06', lane: 1, n: 3, gap: 1.5, at: 4 }
+                { e: 'enemy_10', lane: 2, n: 6, gap: 0.8, at: 2 },
+                { e: 'enemy_11', lane: 1, n: 3, gap: 1.5, at: 4 }
               ]
             }
           ],
@@ -1961,7 +2011,7 @@
             {
               delay: 5,
               spawns: [
-                { e: 'enemy_06', lane: 0, n: 3, gap: 1.4, at: 0 },
+                { e: 'enemy_11', lane: 0, n: 3, gap: 1.4, at: 0 },
                 { e: 'enemy_06', lane: 2, n: 3, gap: 1.4, at: 0.5 },
                 { e: 'enemy_01', lane: 1, n: 4, gap: 2, at: 1 }
               ]
@@ -1969,7 +2019,7 @@
             {
               delay: 7,
               spawns: [
-                { e: 'enemy_03', lane: 0, n: 1, gap: 0, at: 0 },
+                { e: 'enemy_13', lane: 0, n: 1, gap: 0, at: 0 },
                 { e: 'enemy_02', lane: 2, n: 6, gap: 0.8, at: 1 },
                 { e: 'enemy_04', lane: 1, n: 2, gap: 2.5, at: 3 }
               ]
@@ -1987,7 +2037,7 @@
               spawns: [
                 { e: 'enemy_01', lane: 0, n: 4, gap: 1.8, at: 0 },
                 { e: 'enemy_01', lane: 2, n: 4, gap: 1.8, at: 0.5 },
-                { e: 'enemy_06', lane: 1, n: 4, gap: 1.2, at: 4 }
+                { e: 'enemy_11', lane: 1, n: 4, gap: 1.2, at: 4 }
               ]
             }
           ],
@@ -2018,17 +2068,17 @@
               delay: 7,
               spawns: [
                 { e: 'enemy_02', lane: 0, n: 6, gap: 0.8, at: 0 },
-                { e: 'enemy_02', lane: 2, n: 6, gap: 0.8, at: 0.4 },
+                { e: 'enemy_10', lane: 2, n: 6, gap: 0.8, at: 0.4 },
                 { e: 'enemy_04', lane: 1, n: 3, gap: 2, at: 2 }
               ]
             },
             {
               delay: 8,
               spawns: [
-                { e: 'enemy_03', lane: 0, n: 1, gap: 0, at: 0 },
-                { e: 'enemy_03', lane: 2, n: 1, gap: 0, at: 1 },
+                { e: 'enemy_13', lane: 0, n: 1, gap: 0, at: 0 },
+                { e: 'enemy_13', lane: 2, n: 1, gap: 0, at: 1 },
                 { e: 'enemy_07', lane: 1, n: 3, gap: 2.2, at: 2 },
-                { e: 'enemy_06', lane: 1, n: 4, gap: 1.2, at: 5 }
+                { e: 'enemy_11', lane: 1, n: 4, gap: 1.2, at: 5 }
               ]
             },
             {
@@ -2036,7 +2086,7 @@
               spawns: [
                 { e: 'enemy_08', lane: 1, n: 2, gap: 4, at: 0 },
                 { e: 'enemy_02', lane: 0, n: 5, gap: 0.9, at: 2 },
-                { e: 'enemy_02', lane: 2, n: 5, gap: 0.9, at: 2 }
+                { e: 'enemy_10', lane: 2, n: 5, gap: 0.9, at: 2 }
               ]
             }
           ],
@@ -2053,21 +2103,21 @@
           statMul: 2.9,
           recommendLv: 30,
           costCap: 135,
-          tip: '最終戰：雷雲王帶著小怪從兩路一起來。守護分守兩邊或卡在匯合處，都有可行的打法；打倒領主後，曦光鳳凰會加入你。',
+          tip: '最終戰：蒲公英風暴女王帶著小怪從兩路一起來，每隔一陣子就颳起全場的風。光屬性精靈對女王特別有效；打倒領主後，曦光鳳凰會加入你。',
           waves: [
             {
               delay: 5,
               spawns: [
                 { e: 'enemy_01', lane: 0, n: 3, gap: 2, at: 0 },
                 { e: 'enemy_01', lane: 2, n: 3, gap: 2, at: 0.5 },
-                { e: 'enemy_06', lane: 1, n: 3, gap: 1.6, at: 2 }
+                { e: 'enemy_11', lane: 1, n: 3, gap: 1.6, at: 2 }
               ]
             },
             {
               delay: 7,
               spawns: [
                 { e: 'enemy_02', lane: 0, n: 5, gap: 0.9, at: 0 },
-                { e: 'enemy_02', lane: 2, n: 5, gap: 0.9, at: 0.4 },
+                { e: 'enemy_10', lane: 2, n: 5, gap: 0.9, at: 0.4 },
                 { e: 'enemy_08', lane: 1, n: 1, gap: 0, at: 3 }
               ]
             },
@@ -2077,13 +2127,13 @@
                 { e: 'enemy_07', lane: 0, n: 2, gap: 2.5, at: 0 },
                 { e: 'enemy_07', lane: 2, n: 2, gap: 2.5, at: 0.5 },
                 { e: 'enemy_04', lane: 1, n: 3, gap: 2, at: 2 },
-                { e: 'enemy_03', lane: 1, n: 1, gap: 0, at: 5 }
+                { e: 'enemy_13', lane: 1, n: 1, gap: 0, at: 5 }
               ]
             },
             {
               delay: 12,
               spawns: [
-                { e: 'enemy_05', lane: 1, n: 1, gap: 0, at: 0 },
+                { e: 'enemy_14', lane: 1, n: 1, gap: 0, at: 0 },
                 { e: 'enemy_01', lane: 0, n: 3, gap: 4, at: 8 },
                 { e: 'enemy_01', lane: 2, n: 3, gap: 4, at: 8.5 }
               ]
@@ -2121,7 +2171,11 @@
         { e: 'enemy_04', weight: 20, fromWave: 4 },
         { e: 'enemy_07', weight: 14, fromWave: 5 },
         { e: 'enemy_06', weight: 12, fromWave: 6 },
-        { e: 'enemy_08', weight: 10, fromWave: 8 }
+        { e: 'enemy_08', weight: 10, fromWave: 8 },
+        { e: 'enemy_10', weight: 12, fromWave: 7 },
+        { e: 'enemy_12', weight: 6, fromWave: 9 },
+        { e: 'enemy_11', weight: 8, fromWave: 10 },
+        { e: 'enemy_13', weight: 8, fromWave: 11 }
       ]
     },
     eliteEvery: 5,                       // 每 5 波：加 1 隻菁英青苔岩
