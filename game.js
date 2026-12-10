@@ -1793,7 +1793,6 @@
     Object.keys(S.pets).forEach(function (id) {
       if (teamRole && PETS[id].role !== teamRole) return;
       var c = petCard(id), k = teamPick.indexOf(id);
-      c.appendChild(el('span', 'ts-role pc-role', '<svg class="ico"><use href="#i-role-' + PETS[id].role + '"/></svg>')); c.lastChild.dataset.role = PETS[id].role;
       c.appendChild(el('span', 'pick-no', k >= 0 ? String(k + 1) : ''));
       if (k >= 0) c.classList.add('is-picked');
       if (isAway(id)) { c.classList.add('is-away'); c.appendChild(el('span', 'exped-match is-away', '遠征中')); }
@@ -3298,6 +3297,9 @@
     c.dataset.el = P.element;
     c.querySelector('.pc-name').textContent = st ? petName(id) : P.name;
     var rb = c.querySelector('.badge-rarity'); rb.dataset.r = P.rarity; rb.textContent = P.rarity === 'UR' ? '傳說' : P.rarity;
+    c.dataset.r = P.rarity;
+    var tg = el('span', 'pc-tag', '<i class="ts-role" data-role="' + P.role + '"><svg class="ico"><use href="#i-role-' + P.role + '"/></svg></i>' + D.ROLES[P.role].name + (D.PET_TAGS[id] ? '・' + D.PET_TAGS[id] : ''));
+    c.appendChild(tg);
     c.querySelector('.pc-lv').textContent = st ? 'Lv.' + st.lv : '???';
     var a = c.querySelector('.art'); UI.setArt(a, st ? petArt(id) : D.ASSETS.pets[id], P.fallback);
     if (shiny) { c.classList.add('is-shiny'); var sb = el('span', 'shiny-badge', '✦ 閃光'); c.appendChild(sb); }

@@ -1137,6 +1137,13 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
 }
 .wave-banner.is-show { animation: bannerIn 1.8s var(--soft) forwards; }
 .wave-banner .ribbon { font-size: 22px; min-width: 210px; }
+/* 夥伴卡片：功能標籤、稀有度框 */
+.pet-card .pc-tag { position: absolute; left: 50%; bottom: 31%; transform: translateX(-50%); z-index: 2; white-space: nowrap; font-size: 10.5px; line-height: 1; padding: 2px 7px 2px 2px; border-radius: 10px; display: inline-flex; align-items: center; gap: 3px; background: rgba(255,250,238,.94); color: #6B4E2E; box-shadow: 0 1px 2px rgba(60,40,20,.18); }
+.pet-card[data-r="SSR"] { border-color: #D9A94C; box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 5px 0 #B98A35, 0 9px 14px rgba(40,25,10,.22), 0 0 0 2px rgba(243,212,138,.7); }
+.pet-card[data-r="UR"] { border-color: #B993E0; box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 5px 0 #9474BE, 0 9px 14px rgba(40,25,10,.22), 0 0 0 2px rgba(232,212,250,.85), 0 0 12px rgba(200,170,240,.6); }
+.pet-card.is-unowned .pc-tag { opacity: .7; }
+.pet-card .pc-tag .ts-role { position: static; width: 16px; height: 16px; border: 0; border-radius: 50%; display: inline-grid; place-items: center; color: #fff; font-size: 10px; }
+
 /* 隊伍分布 */
 .team-slot .ts-role { position: absolute; right: -4px; bottom: -6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #fff; color: #fff; font-size: 13px; }
 .ts-role[data-role="guardian"], .td-role[data-role="guardian"].is-active { background: #8C7A5B; }
@@ -1289,7 +1296,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
 .replay-btn small { font-size: 10px; font-weight: 600; opacity: .85; }
 .replay-btn[hidden] { display: none; }
 .replay-btn.is-on { animation: claimGlow 2s ease-in-out infinite; }
-@media (max-width: 380px) { .deploy-dock { gap: 8px; padding-left: 8px; padding-right: 8px; } .energy-orb { width: 64px; height: 64px; } .energy-orb b { font-size: 21px; line-height: 1; transform: translateY(-7px); } .energy-orb small { bottom: 5px; font-size: 9.5px; } .deploy-bar { gap: 6px; } }
+@media (max-width: 380px) { .pet-card .pc-tag { font-size: 9.5px; padding-right: 5px; } .deploy-dock { gap: 8px; padding-left: 8px; padding-right: 8px; } .energy-orb { width: 64px; height: 64px; } .energy-orb b { font-size: 21px; line-height: 1; transform: translateY(-7px); } .energy-orb small { bottom: 5px; font-size: 9.5px; } .deploy-bar { gap: 6px; } }
 .deploy-card {
   --el: var(--el-grass); --cd: 0;
   position: relative; flex: 0 1 62px; min-width: 50px;
@@ -2987,7 +2994,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
   window.UI = UI;
 })();
 </script>
-<script src="data.js?v=28"></script>
-<script src="game.js?v=28"></script>
+<script src="data.js?v=29"></script>
+<script src="game.js?v=29"></script>
 </body>
 </html>

@@ -17,7 +17,7 @@
   const META = {
     title: '晨露森旅',
     dataVersion: '2.0.0',
-    build: '第 28 版・12/10',          // 畫面上顯示的版本，用來確認手機是否已更新
+    build: '第 29 版・12/10',          // 畫面上顯示的版本，用來確認手機是否已更新
     whatsNew: {                      // 改版後第一次打開時跳出一次（新玩家不跳）
       id: 'v22',
       pets: ['pet_18', 'pet_19', 'pet_20', 'pet_21', 'pet_22', 'pet_23'],
@@ -2748,6 +2748,33 @@
     ]
   };
 
+  /* 夥伴功能標籤：卡片上一眼看出這隻在隊伍裡做什麼（4 字以內） */
+  const PET_TAGS = {
+    pet_01: '加擋鐵壁',
+    pet_02: '範圍補血',
+    pet_03: '攻速爆發',
+    pet_04: '擊退暈眩',
+    pet_05: '回血減傷',
+    pet_06: '群攻緩速',
+    pet_07: '冰凍控場',
+    pet_08: '加快能量',
+    pet_09: '破防',
+    pet_10: '攻補兼備',
+    pet_11: '加擋暈眩',
+    pet_12: '群攻緩速',
+    pet_13: '大量補血',
+    pet_14: '全體補血',
+    pet_15: '緩速控場',
+    pet_16: '加快能量',
+    pet_17: '補血回能',
+    pet_18: '全隊減傷',
+    pet_19: '打王打飛',
+    pet_20: '補血加速',
+    pet_21: '暈眩撿金',
+    pet_22: '全場緩速',
+    pet_23: '濺射群攻'
+  };
+
   /* ---------------------------------------------------------------
    * 匯出（深度凍結，避免 game.js 意外改到原始資料）
    * --------------------------------------------------------------- */
@@ -2770,7 +2797,7 @@
     EQUIP_SLOTS, CRAFT_QUALITIES, SUBSTAT_POOL, CRAFT_RECIPES,
     CAMP_BUILDINGS,
     DAILY_QUESTS, DAILY_ACTIVITY_CHESTS, WELLBEING, SEASONS, BOND, ENEMY_VARIANTS,
-    STEP_MILESTONES, SYNERGIES, EXPEDITION
+    STEP_MILESTONES, SYNERGIES, EXPEDITION, PET_TAGS
   });
 
   root.GAME_DATA = GAME_DATA;
