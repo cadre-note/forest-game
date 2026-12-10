@@ -1137,6 +1137,28 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
 }
 .wave-banner.is-show { animation: bannerIn 1.8s var(--soft) forwards; }
 .wave-banner .ribbon { font-size: 22px; min-width: 210px; }
+/* 隊伍分布 */
+.team-slot .ts-role { position: absolute; right: -4px; bottom: -6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #fff; color: #fff; font-size: 13px; }
+.ts-role[data-role="guardian"], .td-role[data-role="guardian"].is-active { background: #8C7A5B; }
+.ts-role[data-role="ranged"], .td-role[data-role="ranged"].is-active { background: #C27C55; }
+.ts-role[data-role="healer"], .td-role[data-role="healer"].is-active { background: #6E9E7A; }
+.team-slot.is-filled[data-el="grass"] { background: #E5EED8; }
+.team-slot.is-filled[data-el="water"] { background: #DCEAF0; }
+.team-slot.is-filled[data-el="light"] { background: #F6ECCD; }
+.team-dist { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; margin: 8px 0 4px; }
+.td-role { flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 5px 8px; border-radius: 14px; border: 1.5px solid #D9C49C; background: #FFF8EA; font: inherit; font-size: 13.5px; color: #5B4630; white-space: nowrap; }
+.td-role b { color: #A2611E; }
+.td-role.is-active { color: #fff; border-color: transparent; }
+.td-role.is-active b { color: #fff; }
+.td-role.is-warn { border-color: #E39A86; background: #FFF0EA; }
+.td-el { display: inline-flex; gap: 3px; margin-left: auto; flex: none; }
+.td-el i { font-style: normal; font-size: 12px; padding: 2px 5px; border-radius: 9px; white-space: nowrap; }
+.td-el i[data-el="grass"] { background: #DDEBC8; color: #4E6B34; }
+.td-el i[data-el="water"] { background: #D6E8F0; color: #3E6A80; }
+.td-el i[data-el="light"] { background: #F6E7B8; color: #8A6A1E; }
+.team-warn { margin: 0 2px 4px; font-size: 13.5px; color: #B9614B; text-align: center; }
+.pet-card .pc-role { position: absolute; left: 50%; top: 7px; transform: translateX(-50%); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #fff; color: #fff; font-size: 12px; z-index: 2; }
+
 /* 夥伴遠征 */
 .exped-board { padding: 14px 14px 16px; }
 .exped-title { margin: 0 0 4px; text-align: center; font-size: 19px; color: #6B4E2E; }
@@ -2657,6 +2679,8 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
         <div style="display:flex;justify-content:center;margin:6px 0 4px"><div class="ribbon t-outline">選擇出戰夥伴</div></div>
         <p class="t-small t-soft" style="text-align:center;margin:8px 0" id="teamStageInfo"></p>
         <div class="team-slots" id="teamSlots"></div>
+        <div class="team-dist" id="teamDist"></div>
+        <p class="team-warn" id="teamWarn" hidden></p>
         <div class="team-syn" id="teamSyn"></div>
         <div class="modal-body"><div class="pet-grid team-pool" id="teamPool"></div></div>
         <div class="modal-foot"><button class="btn btn-honey btn-lg" id="btnTeamGo"><svg class="ico"><use href="#i-swords"/></svg>出發</button></div>

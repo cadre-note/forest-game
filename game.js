@@ -1732,7 +1732,7 @@
    * ================================================================= */
   var teamCtx = null, teamPick = [];
   function openTeam(ctx) {
-    teamCtx = ctx;
+    teamCtx = ctx; teamRole = null;
     teamPick = S.team.filter(function (id) { return S.pets[id] && !isAway(id); }).slice(0, D.BATTLE_RULES.teamSize);
     if (!teamPick.length) teamPick = Object.keys(S.pets).filter(function (id) { return !isAway(id); }).slice(0, D.BATTLE_RULES.teamSize);
     var info = ctx.mode === 'endless' ? '無盡晨霧・撐越久獎勵越多' : (function () { var st = STAGE(ctx.id); return st.id + ' ' + st.name + '・' + D.DIFFICULTY[ctx.diff].name + '・推薦 Lv.' + (st.recommendLv + (ctx.diff === 'hard' ? 6 : 0)); })();
@@ -1771,16 +1771,29 @@
     S.campCrew = crewPick.slice(); markDirty(); UI.closeModal('modalCrew');
     Camp.sync(); UI.toast('營地成員更新好了', 'good');
   }
+  var teamRole = null;
   function renderTeam() {
     var slots = $('#teamSlots'); slots.innerHTML = '';
     for (var i = 0; i < D.BATTLE_RULES.teamSize; i++) {
-      var id = teamPick[i], s = el('div', 'team-slot' + (id ? ' is-filled' : ''), id ? '<div class="art"></div><span class="ts-cost">' + petStats(id).cost + '</span>' : '空位');
-      if (id) UI.setArt(s.querySelector('.art'), D.ASSETS.pets[id], PETS[id].fallback);
+      var id = teamPick[i], s = el('div', 'team-slot' + (id ? ' is-filled' : ''), id ? '<div class="art"></div><span class="ts-cost">' + petStats(id).cost + '</span><span class="ts-role" data-role="' + PETS[id].role + '"><svg class="ico"><use href="#i-role-' + PETS[id].role + '"/></svg></span>' : '空位');
+      if (id) { UI.setArt(s.querySelector('.art'), D.ASSETS.pets[id], PETS[id].fallback); s.dataset.el = PETS[id].element; }
       slots.appendChild(s);
     }
+    // 隊伍分布：職業（可點來篩選下方夥伴）＋屬性
+    var cnt = { guardian: 0, ranged: 0, healer: 0 }, ec = { grass: 0, water: 0, light: 0 };
+    teamPick.forEach(function (id) { cnt[PETS[id].role]++; ec[PETS[id].element]++; });
+    var dist = $('#teamDist');
+    dist.innerHTML = ['guardian', 'ranged', 'healer'].map(function (r) {
+      return '<button class="td-role' + (teamRole === r ? ' is-active' : '') + (teamPick.length && !cnt[r] && r !== 'ranged' ? ' is-warn' : '') + '" data-role="' + r + '"><svg class="ico"><use href="#i-role-' + r + '"/></svg>' + D.ROLES[r].name + ' <b>' + cnt[r] + '</b></button>';
+    }).join('') + '<span class="td-el">' + ['grass', 'water', 'light'].map(function (e) { return '<i data-el="' + e + '">' + D.ELEMENTS[e].name + ec[e] + '</i>'; }).join('') + '</span>';
+    $$('.td-role', dist).forEach(function (b) { b.addEventListener('click', function () { teamRole = teamRole === b.dataset.role ? null : b.dataset.role; Sound.play('click'); renderTeam(); }); });
+    var warn = teamPick.length ? (!cnt.guardian ? '沒有守護型，怪物會直接走過去' : !cnt.healer ? '沒有療癒型，受傷了沒人補血' : '') : '';
+    $('#teamWarn').textContent = warn; $('#teamWarn').hidden = !warn;
     var pool = $('#teamPool'); pool.innerHTML = '';
     Object.keys(S.pets).forEach(function (id) {
+      if (teamRole && PETS[id].role !== teamRole) return;
       var c = petCard(id), k = teamPick.indexOf(id);
+      c.appendChild(el('span', 'ts-role pc-role', '<svg class="ico"><use href="#i-role-' + PETS[id].role + '"/></svg>')); c.lastChild.dataset.role = PETS[id].role;
       c.appendChild(el('span', 'pick-no', k >= 0 ? String(k + 1) : ''));
       if (k >= 0) c.classList.add('is-picked');
       if (isAway(id)) { c.classList.add('is-away'); c.appendChild(el('span', 'exped-match is-away', '遠征中')); }
