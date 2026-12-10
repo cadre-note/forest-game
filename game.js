@@ -2263,6 +2263,7 @@
     var radius = unitRadius(u) * (sk.target === 'enemiesInRange3Lanes' ? 1.25 : 1);
     var foes = sk.target === 'blocked' ? (u.blocking.length ? u.blocking.slice() : enemiesNear(u, unitRadius(u), true)) : enemiesNear(u, radius, u.role === 'guardian');
     if (sk.target === 'highestHp') foes = foes.sort(function (a, b) { return b.hp - a.hp; }).slice(0, 1);
+    if (sk.target === 'allEnemies') foes = B.enemies.filter(function (e) { return !e.dead && !e.hidden; });
     var allies = sk.target === 'allAllies' ? B.pets.slice() : B.pets.filter(function (p) { return dist(p, u) <= unitRadius(u); });
     fxRing(u.x, u.y, radius * 2, true);
     sk.effects.forEach(function (e) {
@@ -2490,6 +2491,14 @@
       }
     });
     B.pets.forEach(function (p) { if (p.stunT > 0) p.stunT -= dt; });
+    B.pets.forEach(function (p) {                    // 雲鯨寶寶：鯨歌讓全隊慢慢回血（每 2 秒結算一次，不跳數字）
+      if (p.dead || !p.trait || p.trait.type !== 'teamRegen') return;
+      p.regenT = (p.regenT || 0) + dt;
+      if (p.regenT < 2) return;
+      p.regenT -= 2;
+      var pc = p.trait.pct + (p.passive && p.passive.type === 'teamRegen' ? p.passive.add : 0);
+      B.pets.forEach(function (q) { healPet(q, q.maxHp * pc / 100 * 2, true); });
+    });
     B.enemies = B.enemies.filter(function (e) { return !e.dead; });
     B.enemies.forEach(function (en) { var pp = enemyPos(en); en.x = pp.x; en.y = pp.y; });
 

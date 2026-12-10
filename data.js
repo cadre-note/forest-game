@@ -17,7 +17,7 @@
   const META = {
     title: '晨露森旅',
     dataVersion: '2.0.0',
-    build: '第 19 版・12/10',          // 畫面上顯示的版本，用來確認手機是否已更新
+    build: '第 20 版・12/10',          // 畫面上顯示的版本，用來確認手機是否已更新
     saveKey: 'morningdew_save_v1',   // localStorage key；改結構時升版並在 game.js 做遷移
     dailyResetHour: 4                // 每日任務／每日步數於本地時間 04:00 重置（避開 23:00 前後仍在玩的時段）
   };
@@ -48,7 +48,8 @@
       pet_18: ASSET_DIR + 'pet_18.webp',
       pet_19: ASSET_DIR + 'pet_19.webp',
       pet_20: ASSET_DIR + 'pet_20.webp',
-      pet_21: ASSET_DIR + 'pet_21.webp'
+      pet_21: ASSET_DIR + 'pet_21.webp',
+      pet_22: ASSET_DIR + 'pet_22.webp'
     },
     // 進化立繪：[一階 Lv.10, 二階 Lv.30]
     petEvo: {
@@ -65,7 +66,8 @@
       pet_18: [ASSET_DIR + 'pet_18_evo1.webp', ASSET_DIR + 'pet_18_evo2.webp'],
       pet_19: [ASSET_DIR + 'pet_19_evo1.webp', ASSET_DIR + 'pet_19_evo2.webp'],
       pet_20: [ASSET_DIR + 'pet_20_evo1.webp', ASSET_DIR + 'pet_20_evo2.webp'],
-      pet_21: [ASSET_DIR + 'pet_21_evo1.webp', ASSET_DIR + 'pet_21_evo2.webp']
+      pet_21: [ASSET_DIR + 'pet_21_evo1.webp', ASSET_DIR + 'pet_21_evo2.webp'],
+      pet_22: [ASSET_DIR + 'pet_22_evo1.webp', ASSET_DIR + 'pet_22_evo2.webp']
     },
     enemies: {
       enemy_01: ASSET_DIR + 'enemy_01.webp',
@@ -184,7 +186,7 @@
       R:   ['pet_01', 'pet_02', 'pet_08', 'pet_19', 'pet_21'],
       SR:  ['pet_03', 'pet_04', 'pet_05', 'pet_07', 'pet_09'],
       SSR: ['pet_06', 'pet_18', 'pet_20'],
-      UR:  ['pet_10']
+      UR:  ['pet_10', 'pet_22']
     },
     pitySSR: 40,               // 連續 40 抽未出 SSR 以上，第 40 抽必定 SSR 或 UR（依 7:2 權重）
     multiGuaranteeSR: true     // 十連保底至少 1 隻 SR 以上
@@ -221,7 +223,8 @@
       pet_18: ['蜂巢守衛熊', '金蜜聖盾熊'],
       pet_19: ['星羽貓頭鷹', '月冠夜梟'],
       pet_20: ['荷葉水獺', '泉語水獺王'],
-      pet_21: ['鐵盾礦工鼴鼠', '金燈寶石鼴鼠']
+      pet_21: ['鐵盾礦工鼴鼠', '金燈寶石鼴鼠'],
+      pet_22: ['貝殼盔雲鯨', '珊瑚冠天空鯨']
     }
   };
 
@@ -835,6 +838,29 @@
         ]
       },
       fallback: { color: '#B89870', glyph: '鼴' }
+    },
+    {
+      id: 'pet_22', name: '雲鯨寶寶', role: 'guardian', element: 'water', rarity: 'UR',
+      lore: '趴在雲朵上睡午覺的小鯨魚，牠一唱歌，大家的疲累就會慢慢散去。',
+      base: { hp: 1500, atk: 88, def: 125, aspd: 1.6, range: 1, block: 3, critRate: 5 },
+      growth: { hp: 72, atk: 4.8, def: 6.2 },
+      cost: 17,
+      trait: { type: 'teamRegen', pct: 0.8, desc: '鯨歌：在場時全隊每秒回復 0.8% 最大 HP' },
+      skill: {
+        id: 'sk_tide_song', name: '潮汐鯨歌', cd: 24, initialCd: 8, duration: 6, target: 'allEnemies',
+        desc: '全場怪物緩速 40%（6 秒），自身回復 25% 最大 HP。',
+        effects: [{ type: 'slow', pct: 40, sec: 6 }, { type: 'heal', maxHpPct: 25, target: 'self' }]
+      },
+      classChange: {
+        cost: { coins: 4000, mats: { mat_02: 15, mat_01: 10 } },
+        branches: [
+          { id: 'pet_22_a', name: '深海守護', desc: '更穩的牆：HP +20%，技能緩速提高到 55%。',
+            statMul: { hp: 1.20 }, skillMod: { effectOverride: { slow: { pct: 55 } } }, passive: { type: 'none' } },
+          { id: 'pet_22_b', name: '雲海歌者', desc: '鯨歌加倍：全隊每秒回復 1.6%，技能冷卻 −4 秒。',
+            statMul: {}, skillMod: { cdAdd: -4 }, passive: { type: 'teamRegen', add: 0.8 } }
+        ]
+      },
+      fallback: { color: '#9FC2DE', glyph: '鯨' }
     }
   ];
 
@@ -2572,7 +2598,8 @@
       pet_18: ['蜜光熊熊每天會分一小匙蜂蜜給身邊的小蜜蜂，說這是好朋友的薪水。', '它說擋在前面不是因為不怕，是想讓後面的人可以放心。', '它把盾牌上的蜂蜜擦乾淨，才敢讓你摸摸看。', '它在你的茶裡加了一點蜂蜜，說今天也辛苦了。'],
       pet_19: ['橡帽貓頭鷹白天常常打瞌睡，帽子會慢慢滑下來。', '它說看得遠不是為了比較，是為了早一點發現誰需要幫忙。', '它把撿到最漂亮的葉子夾進你的書裡當書籤。', '它整晚守在樹枝上，說只要你睡得好，它就不睏。'],
       pet_20: ['河石小水獺有一顆最喜歡的石頭，睡覺時也抱著。', '它說石頭被河水磨了很久才變得這麼圓，慢慢來也很好。', '它在你手心放了一顆小石頭，說握著會比較安心。', '它朝你潑了一點水花，說笑一下，今天就會順一點。'],
-      pet_21: ['礦燈小鼴鼠的頭燈其實是螢火蟲朋友送的，它每天都會擦得亮亮的。', '它說土裡很暗，所以更要記得帶一盞燈。', '它挖到一顆小水晶，偷偷放在你的枕頭旁邊。', '它說挖累了就躺一下，寶石又不會跑掉。']
+      pet_21: ['礦燈小鼴鼠的頭燈其實是螢火蟲朋友送的，它每天都會擦得亮亮的。', '它說土裡很暗，所以更要記得帶一盞燈。', '它挖到一顆小水晶，偷偷放在你的枕頭旁邊。', '它說挖累了就躺一下，寶石又不會跑掉。'],
+      pet_22: ['雲鯨寶寶最喜歡趴在雲上，被太陽曬得暖呼呼就會睡著。', '它說唱歌不是為了好聽，是想讓累的人聽了能鬆一口氣。', '它朝天空噴了一道小彩虹，說今天的份送給你。', '它說不管飄多遠，只要抬頭就能找到回營地的路。']
     }
   };
 
