@@ -1134,6 +1134,46 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
 }
 .wave-banner.is-show { animation: bannerIn 1.8s var(--soft) forwards; }
 .wave-banner .ribbon { font-size: 22px; min-width: 210px; }
+/* 夥伴遠征 */
+.exped-board { padding: 14px 14px 16px; }
+.exped-title { margin: 0 0 4px; text-align: center; font-size: 19px; color: #6B4E2E; }
+.exped-intro { margin: 0 0 10px; text-align: center; font-size: 13px; line-height: 1.6; color: #7A6852; }
+.exped-slots { display: grid; gap: 8px; }
+.exped-slot { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 14px; background: rgba(255,250,236,.92); border: 1.5px solid #E2CFA6; }
+.exped-slot.is-empty { border-style: dashed; }
+.exped-slot.is-done { border-color: #E3B45C; background: #FFF3D6; }
+.exped-slot .es-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.exped-slot .es-main b { font-size: 14px; color: #6B4E2E; }
+.exped-slot .es-main span { font-size: 12.5px; color: #7A6852; }
+.exped-slot .es-faces { display: flex; }
+.exped-slot .es-faces .art { width: 38px; height: 38px; margin-right: -8px; border-radius: 50%; background: #F4E8CC; border: 2px solid #FFF8EA; overflow: hidden; }
+.exped-slot .es-faces .art img { width: 100%; height: 100%; object-fit: contain; }
+.es-bar { display: block; height: 6px; border-radius: 3px; background: #EADDBF; overflow: hidden; margin-top: 2px; }
+.es-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #9DBB7E, #C9D98A); border-radius: 3px; }
+.exped-cards { display: grid; gap: 8px; margin: 0 4px 16px; }
+.exped-card { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 14px; background: rgba(255,250,236,.93); border: 1.5px solid #E2CFA6; }
+.exped-card .art { flex: 0 0 44px; height: 44px; }
+.exped-card .art img { width: 100%; height: 100%; object-fit: contain; }
+.exped-card small { color: #A08E74; font-size: 11.5px; }
+.exped-card p { margin: 1px 0 0; font-size: 13px; line-height: 1.5; color: #5B4630; }
+.exped-none { margin: 0; text-align: center; font-size: 13px; color: #FFF8EA; text-shadow: 0 1px 0 rgba(0,0,0,.3); }
+.exped-places { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 10px; }
+.exped-place { text-align: left; padding: 8px 10px; border-radius: 12px; border: 1.5px solid #E2CFA6; background: rgba(255,250,236,.9); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font: inherit; color: #5B4630; }
+.exped-place b { font-size: 13.5px; }
+.exped-place small { width: 100%; font-size: 11.5px; color: #7A6852; line-height: 1.35; }
+.exped-place.is-active { border-color: #C99A4E; background: #FFF0CF; box-shadow: 0 0 0 2px rgba(201,154,78,.25); }
+.exped-place.is-locked { opacity: .5; }
+.exped-place .el-chip { font-size: 11px; padding: 0 6px; border-radius: 8px; background: #EFE4C8; color: #7A6852; }
+.exped-place .el-chip[data-el="grass"] { background: #DDEBC8; color: #4E6B34; }
+.exped-place .el-chip[data-el="water"] { background: #D6E8F0; color: #3E6A80; }
+.exped-place .el-chip[data-el="light"] { background: #F6E7B8; color: #8A6A1E; }
+.exped-dur { display: flex; margin: 0 0 6px; }
+.exped-dur button { flex: 1; font-size: 12.5px; }
+.exped-info { text-align: center; margin: 4px 0 8px; min-height: 1.4em; }
+.exped-match { position: absolute; left: 50%; transform: translateX(-50%); top: 34px; white-space: nowrap; font-size: 10.5px; padding: 1px 6px; border-radius: 8px; background: #F6E7B8; color: #8A6A1E; font-weight: 700; z-index: 2; }
+.exped-match.is-away { background: #E7DFD2; color: #7A6852; }
+.pet-card.is-away { filter: grayscale(.6); opacity: .7; }
+
 /* 夥伴連攜 */
 .pet-syn { margin-top: 10px; padding-top: 8px; border-top: 1.5px dashed #E2CFA6; }
 .pet-syn h6, .team-syn .ts-h { margin: 0 0 4px; font-size: 13px; color: #8A6A3E; font-weight: 700; }
@@ -1142,6 +1182,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
 .pet-syn li b, .team-syn li b { color: #B0702A; margin-right: 6px; }
 .pet-syn li small, .team-syn li small { display: block; color: #7A6852; font-size: 12px; }
 .pet-syn .is-missing, .team-syn .is-missing { color: #B9AA94; }
+.pet-syn li span, .team-syn li span { display: inline-block; white-space: nowrap; }
 .team-syn { margin: 2px 14px 6px; max-height: 128px; overflow-y: auto; }
 .team-syn .ts-h.is-soft { color: #A08E74; margin-top: 4px; }
 .team-syn ul.is-near li { opacity: .78; }
@@ -1202,7 +1243,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
   overflow: hidden;
 }
 .energy-orb::before { content: ""; position: absolute; left: 18%; top: 10%; width: 36%; height: 22%; border-radius: 50%; background: rgba(255,255,255,.55); filter: blur(1px); }
-.energy-orb b { position: relative; font-size: 26px; color: #FFF; text-shadow: 0 2px 0 var(--dew-dd), 1.5px 0 0 var(--dew-dd), -1.5px 0 0 var(--dew-dd), 0 -1.5px 0 var(--dew-dd); }
+.energy-orb b { position: relative; line-height: 1; transform: translateY(-7px); font-size: 25px; color: #FFF; text-shadow: 0 2px 0 var(--dew-dd), 1.5px 0 0 var(--dew-dd), -1.5px 0 0 var(--dew-dd), 0 -1.5px 0 var(--dew-dd); }
 .energy-orb small { position: absolute; bottom: 9px; font-size: 10px; color: #E8F4F8; }
 .deploy-bar { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; padding: 14px 2px 4px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; scrollbar-width: none;
   -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
@@ -1216,7 +1257,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
 .replay-btn small { font-size: 10px; font-weight: 600; opacity: .85; }
 .replay-btn[hidden] { display: none; }
 .replay-btn.is-on { animation: claimGlow 2s ease-in-out infinite; }
-@media (max-width: 380px) { .deploy-dock { gap: 8px; padding-left: 8px; padding-right: 8px; } .energy-orb { width: 64px; height: 64px; } .energy-orb b { font-size: 22px; } .energy-orb small { bottom: 6px; } .deploy-bar { gap: 6px; } }
+@media (max-width: 380px) { .deploy-dock { gap: 8px; padding-left: 8px; padding-right: 8px; } .energy-orb { width: 64px; height: 64px; } .energy-orb b { font-size: 21px; line-height: 1; transform: translateY(-7px); } .energy-orb small { bottom: 5px; font-size: 9.5px; } .deploy-bar { gap: 6px; } }
 .deploy-card {
   --el: var(--el-grass); --cd: 0;
   position: relative; flex: 0 1 62px; min-width: 50px;
@@ -2028,6 +2069,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
           <div class="seg" data-subtab-group="explore">
             <button class="is-active" data-subtab="explore:trail">奇遇步道</button>
             <button data-subtab="explore:forge">鍛造工坊</button>
+            <button data-subtab="explore:exped">夥伴遠征</button>
           </div>
         </div>
 
@@ -2043,6 +2085,20 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
           </div>
           <div class="section-label" style="color:#FFF8EA;text-shadow:0 1px 0 rgba(0,0,0,.3)">我的道具</div>
           <div class="item-bag" id="trailBag"></div>
+        </div>
+
+        <!-- 夥伴遠征 -->
+        <div class="subview" data-subview="explore:exped" id="exploreExped">
+          <div class="wood-frame">
+            <div class="paper exped-board">
+              <h3 class="exped-title">夥伴遠征</h3>
+              <p class="exped-intro">派沒上場的夥伴出去走走，回來會帶素材、經驗和一張明信片。<br>早上派長途 8 小時，下班剛好回來。</p>
+              <p class="exped-intro" id="expedLocked" hidden>通關 1-1 後開放</p>
+              <div id="expedBoard"><div class="exped-slots" id="expedSlots"></div></div>
+            </div>
+          </div>
+          <div class="section-label" style="color:#FFF8EA;text-shadow:0 1px 0 rgba(0,0,0,.3)">最近的明信片</div>
+          <div class="exped-cards" id="expedCards"></div>
         </div>
 
         <!-- 鍛造工坊 -->
@@ -2532,6 +2588,23 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
   </div>
 
   <!-- 出戰選擇（抽屜） -->
+  <div class="modal-wrap is-sheet" id="modalExped" role="dialog" aria-label="派遣遠征">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal">
+      <button class="btn btn-rose btn-round modal-close" data-close aria-label="關閉"><svg class="ico"><use href="#i-close"/></svg></button>
+      <div class="paper">
+        <div class="sheet-grip"></div>
+        <div style="display:flex;justify-content:center;margin:6px 0 4px"><div class="ribbon t-outline">派遣遠征</div></div>
+        <div class="modal-body">
+          <div class="exped-places" id="expedPlaces"></div>
+          <div class="seg exped-dur" id="expedDur"><button data-dur="short">短途 2 小時</button><button data-dur="long">長途 8 小時・收穫約 3 倍</button></div>
+          <p class="t-small t-soft exped-info" id="expedInfo"></p>
+          <div class="pet-grid team-pool" id="expedPool"></div>
+        </div>
+        <div class="modal-foot"><button class="btn btn-honey btn-lg" id="btnExpedGo"><svg class="ico"><use href="#i-steps"/></svg>出發</button></div>
+      </div>
+    </div>
+  </div>
   <div class="modal-wrap is-sheet" id="modalNews" role="dialog" aria-label="這次新增">
     <div class="modal-backdrop" data-close></div>
     <div class="modal">
@@ -2872,7 +2945,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
   window.UI = UI;
 })();
 </script>
-<script src="data.js?v=25"></script>
-<script src="game.js?v=25"></script>
+<script src="data.js?v=27"></script>
+<script src="game.js?v=27"></script>
 </body>
 </html>

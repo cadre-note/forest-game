@@ -17,7 +17,7 @@
   const META = {
     title: '晨露森旅',
     dataVersion: '2.0.0',
-    build: '第 25 版・12/10',          // 畫面上顯示的版本，用來確認手機是否已更新
+    build: '第 27 版・12/10',          // 畫面上顯示的版本，用來確認手機是否已更新
     whatsNew: {                      // 改版後第一次打開時跳出一次（新玩家不跳）
       id: 'v22',
       pets: ['pet_18', 'pet_19', 'pet_20', 'pet_21', 'pet_22', 'pet_23'],
@@ -30,7 +30,8 @@
         '第一次遇到新怪物時，會跳出一行打法說明',
         '第 3、4、5 章首次通關各送一隻新夥伴（已通關的會自動補發）',
         '鍛造工坊新增 3 件裝備，需要第 3–5 章掉落的新素材',
-        '夥伴連攜：指定的夥伴同時在場上會觸發加成，共 11 組（夥伴詳細頁看得到）'
+        '夥伴連攜：指定的夥伴同時在場上會觸發加成，共 11 組（夥伴詳細頁看得到）',
+        '夥伴遠征：探索 › 夥伴遠征，派沒上場的夥伴出去走走，回來帶素材和明信片'
       ]
     },
     saveKey: 'morningdew_save_v1',   // localStorage key；改結構時升版並在 game.js 做遷移
@@ -2723,6 +2724,31 @@
   ];
 
   /* ---------------------------------------------------------------
+   * 夥伴遠征：派沒上場的夥伴出去 2 或 8 小時，回來帶素材、經驗與明信片
+   * 收穫 = 地點基礎 × 時長倍率 ×（1 + 每多 1 隻 +15%）×（有同屬性 +25%）
+   * --------------------------------------------------------------- */
+  const EXPEDITION = {
+    slots: 3, maxPets: 3, unlock: '1-1',
+    petBonusPct: 15, elementBonusPct: 25, expPerHour: 50,
+    durations: [
+      { id: 'short', name: '短途', hours: 2, mul: 1 },
+      { id: 'long', name: '長途', hours: 8, mul: 3.2 }
+    ],
+    places: [
+      { id: 'ex_1', name: '晨露草原', element: 'grass', unlock: '1-1', coins: 90, mats: { mat_01: [1, 3], mat_02: [0, 1] },
+        lines: ['{n}在草原上追著蒲公英跑，回來時頭上還黏著一朵。', '{n}幫迷路的小栗球找到回家的路。', '{n}躺在三葉草堆裡，睡了一個長長的午覺。'] },
+      { id: 'ex_2', name: '迷霧苔原', element: 'water', unlock: '1-5', coins: 120, mats: { mat_02: [1, 3], mat_01: [0, 1] },
+        lines: ['{n}在霧裡撿到一顆亮晶晶的露珠石。', '{n}和打盹的青苔岩一起發呆，誰都沒說話，但很舒服。', '{n}說霧散開的那一刻，整片苔原都在發光。'] },
+      { id: 'ex_3', name: '雷雲山谷', element: 'light', unlock: '2-5', coins: 150, mats: { mat_03: [1, 2], mat_04: [0, 1] },
+        lines: ['{n}躲過了一場小雷雨，雨停後看見了彩虹。', '{n}撿了一把靜電毛球掉下的絨毛，摸起來麻麻的。', '{n}對著山谷大喊了一聲，回音說：辛苦了。'] },
+      { id: 'ex_4', name: '螢光夜林', element: 'grass', unlock: '3-5', coins: 180, mats: { mat_05: [0, 1], mat_01: [1, 2] },
+        lines: ['{n}跟著螢火蟲走，找到一片會發光的蘑菇田。', '{n}聽打呼蘑菇打呼，聽著聽著也睡著了。', '{n}在月光下的池塘邊，看見倒影對它微笑。'] },
+      { id: 'ex_5', name: '雲海花原', element: 'light', unlock: '4-5', coins: 210, mats: { mat_04: [0, 1], mat_05: [0, 1], mat_03: [1, 1] }, items: { item_exp_berry: 0.3 },
+        lines: ['{n}在雲海邊數雲朵，數到一百朵就回來了。', '{n}編了一個小花圈，說要送給你。', '{n}說站在雲上看夕陽，好像所有煩惱都變小了。'] }
+    ]
+  };
+
+  /* ---------------------------------------------------------------
    * 匯出（深度凍結，避免 game.js 意外改到原始資料）
    * --------------------------------------------------------------- */
   function deepFreeze(o) {
@@ -2744,7 +2770,7 @@
     EQUIP_SLOTS, CRAFT_QUALITIES, SUBSTAT_POOL, CRAFT_RECIPES,
     CAMP_BUILDINGS,
     DAILY_QUESTS, DAILY_ACTIVITY_CHESTS, WELLBEING, SEASONS, BOND, ENEMY_VARIANTS,
-    STEP_MILESTONES, SYNERGIES
+    STEP_MILESTONES, SYNERGIES, EXPEDITION
   });
 
   root.GAME_DATA = GAME_DATA;

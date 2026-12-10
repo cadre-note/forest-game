@@ -329,7 +329,7 @@
     $('#rewardTitle').textContent = title;
     var m = $('#rewardMsg');
     if (!m) { m = el('p', 'reward-msg'); m.id = 'rewardMsg'; m.style.cssText = 'text-align:center;font-size:14px;line-height:1.7;margin:2px 0 6px;color:var(--ink)'; $('#rewardList').parentNode.insertBefore(m, $('#rewardList')); }
-    m.textContent = msg || ''; m.style.display = msg ? '' : 'none';
+    m.textContent = msg || ''; m.style.display = msg ? '' : 'none'; m.style.whiteSpace = 'pre-line';
     renderRewards($('#rewardList'), mergeRewards(list));
     UI.openModal('modalReward');
     Sound.play(snd || 'coin');
@@ -577,7 +577,7 @@
     UI.setDot('campfire', campEff().dailyFreeDew > 0 && !S.daily.freeDew);
     UI.setDot('workshop', false);
     UI.setDot('pets', Object.keys(S.pets).some(evoReady));
-    UI.setDot('explore', false);
+    UI.setDot('explore', expedReadyIdx().length > 0);
     renderClaimAll();
     UI.setDot('adventure', false);
   }
@@ -589,7 +589,8 @@
     D.STEP_MILESTONES.lifetime.forEach(function (m, i) { if (S.steps.lifetime >= m.steps && S.steps.lifeClaimed.indexOf(i) < 0) out.stepL.push(i); });
     var act = activityNow() + out.quests.reduce(function (s, q) { return s + (q.activity || 0); }, 0);   // 先領任務會加活躍度，寶箱一起算
     D.DAILY_ACTIVITY_CHESTS.forEach(function (c, i) { if (act >= c.need && S.daily.chests.indexOf(i) < 0) out.chests.push(i); });
-    out.count = (out.basket ? 1 : 0) + (out.freeDew ? 1 : 0) + out.quests.length + out.chests.length + out.stepD.length + out.stepL.length;
+    out.exped = expedReadyIdx();
+    out.count = (out.basket ? 1 : 0) + (out.freeDew ? 1 : 0) + out.quests.length + out.chests.length + out.stepD.length + out.stepL.length + out.exped.length;
     return out;
   }
   function renderClaimAll() {
@@ -613,7 +614,11 @@
     c.stepD.forEach(function (i) { S.steps.claimed.push(i); list = list.concat(grant(D.STEP_MILESTONES.daily[i].rewards)); });
     c.stepL.forEach(function (i) { S.steps.lifeClaimed.push(i); list = list.concat(grant(D.STEP_MILESTONES.lifetime[i].rewards)); });
     if (c.stepD.length || c.stepL.length) what.push('步數里程碑');
-    showRewards('今天的收穫', list, 'coin', '收下了' + what.join('、') + '。');
+    var lines = [];
+    c.exped.forEach(function (i) { var r = claimExped(i, true); if (r) { list = list.concat(r.list); lines.push('📮 ' + r.line); } });
+    if (lines.length) what.push(lines.length + ' 支遠征隊');
+    showRewards('今天的收穫', list, 'coin', '收下了' + what.join('、') + '。' + (lines.length ? '\n' + lines.join('\n') : ''));
+    if (lines.length) { renderExped(); Camp.sync && Camp.sync(); }
     markDirty(); refreshDots();
   }
 
@@ -1728,8 +1733,8 @@
   var teamCtx = null, teamPick = [];
   function openTeam(ctx) {
     teamCtx = ctx;
-    teamPick = S.team.filter(function (id) { return S.pets[id]; }).slice(0, D.BATTLE_RULES.teamSize);
-    if (!teamPick.length) teamPick = Object.keys(S.pets).slice(0, D.BATTLE_RULES.teamSize);
+    teamPick = S.team.filter(function (id) { return S.pets[id] && !isAway(id); }).slice(0, D.BATTLE_RULES.teamSize);
+    if (!teamPick.length) teamPick = Object.keys(S.pets).filter(function (id) { return !isAway(id); }).slice(0, D.BATTLE_RULES.teamSize);
     var info = ctx.mode === 'endless' ? '無盡晨霧・撐越久獎勵越多' : (function () { var st = STAGE(ctx.id); return st.id + ' ' + st.name + '・' + D.DIFFICULTY[ctx.diff].name + '・推薦 Lv.' + (st.recommendLv + (ctx.diff === 'hard' ? 6 : 0)); })();
     var cap = ctx.mode === 'endless' ? (D.BATTLE_RULES.endlessDeployCap || 6) : (D.CHAPTERS[STAGE(ctx.id).ci].deployCap || D.BATTLE_RULES.maxDeployed);
     $('#teamStageInfo').textContent = info + '（帶 ' + D.BATTLE_RULES.teamSize + ' 隻・同時上場 ' + cap + ' 隻）';
@@ -1739,7 +1744,8 @@
   var CREW_MAX = 6, crewPick = [];
   function campCrew() {
     var own = Object.keys(S.pets);
-    var c = (S.campCrew || []).filter(function (id) { return S.pets[id]; });
+    var away = awayIds(); own = own.filter(function (id) { return away.indexOf(id) < 0; });
+    var c = (S.campCrew || []).filter(function (id) { return S.pets[id] && away.indexOf(id) < 0; });
     if (!c.length) c = own.slice(0, CREW_MAX);             // 沒設定過：先放最早的 6 隻
     return c.slice(0, CREW_MAX);
   }
@@ -1777,7 +1783,9 @@
       var c = petCard(id), k = teamPick.indexOf(id);
       c.appendChild(el('span', 'pick-no', k >= 0 ? String(k + 1) : ''));
       if (k >= 0) c.classList.add('is-picked');
+      if (isAway(id)) { c.classList.add('is-away'); c.appendChild(el('span', 'exped-match is-away', '遠征中')); }
       c.addEventListener('click', function () {
+        if (isAway(id)) { UI.toast('牠去遠征了，回來後才能出戰'); Sound.play('bump'); return; }
         var j = teamPick.indexOf(id);
         if (j >= 0) teamPick.splice(j, 1);
         else if (teamPick.length >= D.BATTLE_RULES.teamSize) { UI.toast('最多帶 ' + D.BATTLE_RULES.teamSize + ' 隻喔'); Sound.play('bump'); return; }
@@ -2343,6 +2351,126 @@
     }
     requestAnimationFrame(battleLoop);
   }
+
+  /* =================================================================
+   * 夥伴遠征：沒上場的夥伴出去走走，回來帶素材、經驗和明信片（用真實時間，離線也會走）
+   * ================================================================= */
+  var EX = D.EXPEDITION, expedPick = { place: null, dur: 'long', pets: [] };
+  function expedState() {
+    if (!S.exped) S.exped = { slots: [], cards: [] };
+    while (S.exped.slots.length < EX.slots) S.exped.slots.push(null);
+    return S.exped;
+  }
+  function awayIds() { var a = []; expedState().slots.forEach(function (s) { if (s) a = a.concat(s.pets); }); return a; }
+  function isAway(id) { return awayIds().indexOf(id) >= 0; }
+  function expedDone(s) { return s && now() >= s.end; }
+  function expedReadyIdx() { var r = []; expedState().slots.forEach(function (s, i) { if (expedDone(s)) r.push(i); }); return r; }
+  function placeOf(id) { return EX.places.find(function (p) { return p.id === id; }); }
+  function durOf(id) { return EX.durations.find(function (x) { return x.id === id; }); }
+  function expedMul(s) {
+    var P = placeOf(s.place), du = durOf(s.dur);
+    var elem = s.pets.some(function (id) { return PETS[id].element === P.element; });
+    return du.mul * (1 + EX.petBonusPct / 100 * (s.pets.length - 1)) * (elem ? 1 + EX.elementBonusPct / 100 : 1);
+  }
+  function fmtLeft(ms) { var m = Math.max(0, Math.ceil(ms / 60000)), h = Math.floor(m / 60); return h ? h + ' 小時 ' + (m % 60) + ' 分' : m + ' 分'; }
+  function claimExped(i, quiet) {                    // 回傳 { list, line }；quiet 時不跳視窗（一鍵領取用）
+    var E = expedState(), s = E.slots[i]; if (!expedDone(s)) return null;
+    var P = placeOf(s.place), du = durOf(s.dur), mul = expedMul(s), rew = { coins: Math.round(P.coins * mul), mats: {}, items: {} };
+    Object.keys(P.mats).forEach(function (m) { var n = Math.round(randInt(P.mats[m][0], P.mats[m][1]) * mul); if (n > 0) rew.mats[m] = n; });
+    if (P.items) Object.keys(P.items).forEach(function (k) { var x = P.items[k] * mul, n = Math.floor(x) + (Math.random() < x % 1 ? 1 : 0); if (n > 0) rew.items[k] = n; });
+    var list = grant(rew), exp = EX.expPerHour * du.hours;
+    s.pets.forEach(function (id) { if (S.pets[id]) addExp(id, exp); });
+    list.push({ k: 'exp', n: exp, tag: '每隻' });
+    var names = s.pets.map(function (id) { return petName(id); }).join('和');
+    var line = pick(P.lines).replace('{n}', names);
+    E.cards.unshift({ t: now(), place: P.name, pet: s.pets[0], text: line });
+    E.cards = E.cards.slice(0, 12);
+    E.slots[i] = null;
+    markDirty();
+    if (!quiet) { showRewards('遠征回來了', list, 'hatch', '📮 ' + line); renderExped(); refreshDots(); Camp.sync && Camp.sync(); }
+    return { list: list, line: line };
+  }
+  function renderExped() {
+    var box = $('#expedSlots'); if (!box) return;
+    var open = stageCleared(EX.unlock);
+    $('#expedLocked').hidden = open; $('#expedBoard').hidden = !open;
+    box.innerHTML = '';
+    expedState().slots.forEach(function (s, i) {
+      var c = el('div', 'exped-slot');
+      if (!s) {
+        c.classList.add('is-empty');
+        c.innerHTML = '<div class="es-main"><b>遠征隊 ' + (i + 1) + '</b><span>在營地休息中</span></div><button class="btn btn-sage btn-sm">派遣</button>';
+        $('button', c).addEventListener('click', function () { openExpedPick(i); });
+      } else {
+        var P = placeOf(s.place), du = durOf(s.dur), done = expedDone(s), pct = clamp((now() - s.start) / (s.end - s.start) * 100, 0, 100);
+        c.innerHTML = '<div class="es-faces"></div><div class="es-main"><b>' + P.name + '・' + du.name + '</b><span>' + (done ? '回來了！帶著明信片' : '還要 ' + fmtLeft(s.end - now())) + '</span><i class="es-bar"><i style="width:' + pct + '%"></i></i></div>' +
+          (done ? '<button class="btn btn-honey btn-sm">領取</button>' : '');
+        var f = $('.es-faces', c);
+        s.pets.forEach(function (id) { var a = el('div', 'art'); f.appendChild(a); UI.setArt(a, petArt(id), PETS[id].fallback); });
+        if (done) { c.classList.add('is-done'); $('button', c).addEventListener('click', function () { claimExped(i); }); }
+      }
+      box.appendChild(c);
+    });
+    var cards = $('#expedCards'); cards.innerHTML = '';
+    var E = expedState();
+    if (!E.cards.length) cards.appendChild(el('p', 'exped-none', '夥伴回來後，明信片會收在這裡。'));
+    E.cards.slice(0, 6).forEach(function (k) {
+      var c = el('div', 'exped-card', '<div class="art"></div><div><small></small><p></p></div>');
+      UI.setArt($('.art', c), petArt(k.pet), PETS[k.pet] ? PETS[k.pet].fallback : null);
+      var dt = new Date(k.t); $('small', c).textContent = (dt.getMonth() + 1) + '/' + dt.getDate() + '・' + k.place; $('p', c).textContent = k.text;
+      cards.appendChild(c);
+    });
+  }
+  function openExpedPick(slot) {
+    expedPick = { slot: slot, place: expedPick.place, dur: expedPick.dur || 'long', pets: [] };
+    var ok = EX.places.filter(function (p) { return stageCleared(p.unlock); });
+    if (!expedPick.place || !ok.some(function (p) { return p.id === expedPick.place; })) expedPick.place = ok.length ? ok[ok.length - 1].id : null;
+    renderExpedPick(); UI.openModal('modalExped');
+  }
+  function renderExpedPick() {
+    var pl = $('#expedPlaces'); pl.innerHTML = '';
+    EX.places.forEach(function (P) {
+      var open = stageCleared(P.unlock), b = el('button', 'exped-place' + (expedPick.place === P.id ? ' is-active' : '') + (open ? '' : ' is-locked'));
+      var mats = Object.keys(P.mats).map(function (m) { return D.MATERIALS[m].name; }).join('、') + (P.items ? '、元氣森果' : '');
+      b.innerHTML = '<b>' + P.name + '</b><span class="el-chip" data-el="' + P.element + '">' + D.ELEMENTS[P.element].name + '</span><small>' + (open ? mats : '通關 ' + P.unlock + ' 後開放') + '</small>';
+      if (open) b.addEventListener('click', function () { expedPick.place = P.id; Sound.play('click'); renderExpedPick(); });
+      pl.appendChild(b);
+    });
+    $$('#expedDur button').forEach(function (b) { b.classList.toggle('is-active', b.dataset.dur === expedPick.dur); });
+    var P = placeOf(expedPick.place), pool = $('#expedPool'); pool.innerHTML = '';
+    var away = awayIds();
+    Object.keys(S.pets).forEach(function (id) {
+      if (away.indexOf(id) >= 0) return;
+      var c = petCard(id), k = expedPick.pets.indexOf(id);
+      c.appendChild(el('span', 'pick-no', k >= 0 ? String(k + 1) : ''));
+      if (k >= 0) c.classList.add('is-picked');
+      if (P && PETS[id].element === P.element) c.appendChild(el('span', 'exped-match', '同屬性'));
+      c.addEventListener('click', function () {
+        var j = expedPick.pets.indexOf(id);
+        if (j >= 0) expedPick.pets.splice(j, 1);
+        else if (expedPick.pets.length >= EX.maxPets) { UI.toast('一隊最多 ' + EX.maxPets + ' 隻'); Sound.play('bump'); return; }
+        else expedPick.pets.push(id);
+        renderExpedPick();
+      });
+      pool.appendChild(c);
+    });
+    var info = '';
+    if (P && expedPick.pets.length) {
+      var s = { place: P.id, dur: expedPick.dur, pets: expedPick.pets }, du = durOf(expedPick.dur);
+      info = '預估金幣約 ' + Math.round(P.coins * expedMul(s)) + '・每隻經驗 +' + EX.expPerHour * du.hours + (expedPick.pets.some(function (id) { return PETS[id].element === P.element; }) ? '・同屬性加成 +' + EX.elementBonusPct + '%' : '');
+    } else info = '選 1–' + EX.maxPets + ' 隻夥伴；同屬性收穫 +' + EX.elementBonusPct + '%，每多 1 隻再 +' + EX.petBonusPct + '%';
+    $('#expedInfo').textContent = info;
+    $('#btnExpedGo').disabled = !(P && expedPick.pets.length);
+  }
+  function startExped() {
+    var du = durOf(expedPick.dur), t = now();
+    expedState().slots[expedPick.slot] = { place: expedPick.place, dur: du.id, pets: expedPick.pets.slice(), start: t, end: t + du.hours * 3600000 };
+    S.team = S.team.filter(function (id) { return expedPick.pets.indexOf(id) < 0; });
+    markDirty(); UI.closeModal('modalExped'); Sound.play('click');
+    UI.toast(expedPick.pets.map(function (id) { return petName(id); }).join('和') + ' 出發去' + placeOf(expedPick.place).name + '了，' + du.hours + ' 小時後回來', 'good');
+    renderExped(); Camp.sync && Camp.sync();
+  }
+
   /* ---------- 夥伴連攜 ---------- */
   function synOf(id) { return D.SYNERGIES.filter(function (s) { return s.pets.indexOf(id) >= 0; }); }
   function updateSynergies(dt) {
@@ -3436,14 +3564,14 @@
 
     document.addEventListener('md:tab', function (e) {
       var t = e.detail.tab;
-      if (t === 'camp') { Camp.resize(); Camp.sync(); Camp.start(); } else Camp.stop();
+      if (t === 'camp') { Camp.resize(); Camp.sync(); Camp.start(); refreshDots(); } else Camp.stop();
       if (t === 'adventure') renderMap();
-      if (t === 'explore') { renderTrailEntrance(); renderForge(); }
+      if (t === 'explore') { renderTrailEntrance(); renderForge(); renderExped(); }
       if (t === 'pets') renderPets();
     });
     document.addEventListener('md:subtab', function (e) {
       if (e.detail.group === 'petfilter') { petFilter = e.detail.name; renderPets(); }
-      if (e.detail.group === 'explore') { if (e.detail.name === 'forge') renderForge(); else renderTrailEntrance(); }
+      if (e.detail.group === 'explore') { if (e.detail.name === 'forge') renderForge(); else if (e.detail.name === 'exped') renderExped(); else renderTrailEntrance(); }
       if (e.detail.group === 'quest') renderQuests();
     });
     document.addEventListener('md:modal-open', function (e) {
@@ -3479,6 +3607,8 @@
     $('#campBasket').addEventListener('click', function () { Camp.openBasket(); });
     $('#campClaimAll').addEventListener('click', claimAll);
     $('#btnCrew').addEventListener('click', openCrew);
+    $$('#expedDur button').forEach(function (b) { b.addEventListener('click', function () { expedPick.dur = b.dataset.dur; renderExpedPick(); }); });
+    $('#btnExpedGo').addEventListener('click', startExped);
     $('#btnCrewSave').addEventListener('click', saveCrew);
     $('#btnReplay').addEventListener('click', function (e) { e.stopPropagation(); if (B && B.active) toggleReplay(); });
     $('#btnZen').addEventListener('click', function () { setZen(true); });
@@ -3746,7 +3876,7 @@
     S.weekShown = cur; markDirty();
     if (has) showWeekReview();
   }
-  function wellbeingTick() { checkWeekly(); checkSleep(); checkLordClaims(); }
+  function wellbeingTick() { checkWeekly(); checkSleep(); checkLordClaims(); refreshDots(); if ($('#exploreExped') && $('#exploreExped').classList.contains('is-active')) renderExped(); }
 
   function welcomeBack() {
     if (!S) return;
@@ -3806,6 +3936,8 @@
         S.newsSeen = D.META.whatsNew.id; markDirty(); openNews();
       } else if (urlSteps != null) {
         openStepsPrefill(urlSteps);
+      } else if (expedReadyIdx().length) {
+        UI.toast('遠征的夥伴回來了，按「收下今天的」或到探索 › 夥伴遠征領取', 'good');
       } else if (off.basket) {
         UI.toast('營火旁出現了下班收成籃，點一下領取', 'good');
       } else if (off.gain > 0) {
@@ -3818,7 +3950,7 @@
 
   // 測試與除錯用（不影響遊戲）
   window.MorningDew = {
-    openNews: openNews, openTeam: openTeam,
+    openNews: openNews, openTeam: openTeam, renderExped: function () { renderExped(); }, expedFinish: function () { expedState().slots.forEach(function (s) { if (s) s.end = now() - 1; }); markDirty(); refreshDots(); renderExped(); },
     get save() { return S; }, get battle() { return B; },
     startTrail: startTrail, chooseTrail: chooseTrail, trailEventModal: function () { return trailEventModal.apply(null, arguments); },
     ambient: Ambient, startBreath: startBreath, stopBreath: stopBreath, setZen: setZen, openStepsPrefill: openStepsPrefill, exportSave: exportSave,
