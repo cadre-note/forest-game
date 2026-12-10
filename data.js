@@ -17,7 +17,23 @@
   const META = {
     title: '晨露森旅',
     dataVersion: '2.0.0',
-    build: '第 14 版・12/09',          // 畫面上顯示的版本，用來確認手機是否已更新
+    build: '第 27 版・12/10',          // 畫面上顯示的版本，用來確認手機是否已更新
+    whatsNew: {                      // 改版後第一次打開時跳出一次（新玩家不跳）
+      id: 'v22',
+      pets: ['pet_18', 'pet_19', 'pet_20', 'pet_21', 'pet_22', 'pet_23'],
+      enemies: ['enemy_10', 'enemy_11', 'enemy_12', 'enemy_13', 'enemy_14', 'enemy_15'],
+      notes: [
+        '營地成員：挑 6 隻喜歡的夥伴住在營地（營地左下角）',
+        '營地會跟著季節換上春、夏、秋、冬的景色',
+        '第 2–5 章有自己的地圖，無盡模式換成晨霧戰場',
+        '第 4、5 章換上新的關底 Boss',
+        '第一次遇到新怪物時，會跳出一行打法說明',
+        '第 3、4、5 章首次通關各送一隻新夥伴（已通關的會自動補發）',
+        '鍛造工坊新增 3 件裝備，需要第 3–5 章掉落的新素材',
+        '夥伴連攜：指定的夥伴同時在場上會觸發加成，共 11 組（夥伴詳細頁看得到）',
+        '夥伴遠征：探索 › 夥伴遠征，派沒上場的夥伴出去走走，回來帶素材和明信片'
+      ]
+    },
     saveKey: 'morningdew_save_v1',   // localStorage key；改結構時升版並在 game.js 做遷移
     dailyResetHour: 4                // 每日任務／每日步數於本地時間 04:00 重置（避開 23:00 前後仍在玩的時段）
   };
@@ -44,7 +60,13 @@
       pet_14: ASSET_DIR + 'pet_season_01.webp',
       pet_15: ASSET_DIR + 'pet_season_02.webp',
       pet_16: ASSET_DIR + 'pet_season_03.webp',
-      pet_17: ASSET_DIR + 'pet_season_04.webp'
+      pet_17: ASSET_DIR + 'pet_season_04.webp',
+      pet_18: ASSET_DIR + 'pet_18.webp',
+      pet_19: ASSET_DIR + 'pet_19.webp',
+      pet_20: ASSET_DIR + 'pet_20.webp',
+      pet_21: ASSET_DIR + 'pet_21.webp',
+      pet_22: ASSET_DIR + 'pet_22.webp',
+      pet_23: ASSET_DIR + 'pet_23.webp'
     },
     // 進化立繪：[一階 Lv.10, 二階 Lv.30]
     petEvo: {
@@ -57,7 +79,13 @@
       pet_07: [ASSET_DIR + 'pet_07_evo1.webp', ASSET_DIR + 'pet_07_evo2.webp'],
       pet_08: [ASSET_DIR + 'pet_08_evo1.webp', ASSET_DIR + 'pet_08_evo2.webp'],
       pet_09: [ASSET_DIR + 'pet_09_evo1.webp', ASSET_DIR + 'pet_09_evo2.webp'],
-      pet_10: [ASSET_DIR + 'pet_10_evo1.webp', ASSET_DIR + 'pet_10_evo2.webp']
+      pet_10: [ASSET_DIR + 'pet_10_evo1.webp', ASSET_DIR + 'pet_10_evo2.webp'],
+      pet_18: [ASSET_DIR + 'pet_18_evo1.webp', ASSET_DIR + 'pet_18_evo2.webp'],
+      pet_19: [ASSET_DIR + 'pet_19_evo1.webp', ASSET_DIR + 'pet_19_evo2.webp'],
+      pet_20: [ASSET_DIR + 'pet_20_evo1.webp', ASSET_DIR + 'pet_20_evo2.webp'],
+      pet_21: [ASSET_DIR + 'pet_21_evo1.webp', ASSET_DIR + 'pet_21_evo2.webp'],
+      pet_22: [ASSET_DIR + 'pet_22_evo1.webp', ASSET_DIR + 'pet_22_evo2.webp'],
+      pet_23: [ASSET_DIR + 'pet_23_evo1.webp', ASSET_DIR + 'pet_23_evo2.webp']
     },
     enemies: {
       enemy_01: ASSET_DIR + 'enemy_01.webp',
@@ -68,12 +96,20 @@
       enemy_06: ASSET_DIR + 'enemy_06.webp',
       enemy_07: ASSET_DIR + 'enemy_07.webp',
       enemy_08: ASSET_DIR + 'enemy_08.webp',
-      enemy_09: ASSET_DIR + 'enemy_09.webp'
+      enemy_09: ASSET_DIR + 'enemy_09.webp',
+      enemy_10: ASSET_DIR + 'enemy_10.webp',
+      enemy_11: ASSET_DIR + 'enemy_11.webp',
+      enemy_12: ASSET_DIR + 'enemy_12.webp',
+      enemy_13: ASSET_DIR + 'enemy_13.webp',
+      enemy_14: ASSET_DIR + 'enemy_14.webp',
+      enemy_15: ASSET_DIR + 'enemy_15.webp'
     },
     materials: {
       mat_01: ASSET_DIR + 'mat_01.webp',
       mat_02: ASSET_DIR + 'mat_02.webp',
-      mat_03: ASSET_DIR + 'mat_03.webp'
+      mat_03: ASSET_DIR + 'mat_03.webp',
+      mat_04: ASSET_DIR + 'mat_04.webp',
+      mat_05: ASSET_DIR + 'mat_05.webp'
     },
     items: {
       item_exp_berry:   ASSET_DIR + 'item_exp_berry.webp',
@@ -83,7 +119,10 @@
     equipment: {
       eq_01: ASSET_DIR + 'eq_01.webp',
       eq_02: ASSET_DIR + 'eq_02.webp',
-      eq_03: ASSET_DIR + 'eq_03.webp'
+      eq_03: ASSET_DIR + 'eq_03.webp',
+      eq_04: ASSET_DIR + 'eq_04.webp',
+      eq_05: ASSET_DIR + 'eq_05.webp',
+      eq_06: ASSET_DIR + 'eq_06.webp'
     },
     props: {
       trailChest: ASSET_DIR + 'trail_chest.webp',
@@ -98,7 +137,12 @@
       battle_ch2: ASSET_DIR + 'bg_battle_ch2.webp',
       battle_ch3: ASSET_DIR + 'bg_battle_ch3.webp',
       battle_ch4: ASSET_DIR + 'bg_battle_ch4.webp',
-      battle_ch5: ASSET_DIR + 'bg_battle_ch5.webp'
+      battle_ch5: ASSET_DIR + 'bg_battle_ch5.webp',
+      battle_mist: ASSET_DIR + 'bg_battle_mist.webp',
+      map_ch2: ASSET_DIR + 'bg_map_ch2.webp',
+      map_ch3: ASSET_DIR + 'bg_map_ch3.webp',
+      map_ch4: ASSET_DIR + 'bg_map_ch4.webp',
+      map_ch5: ASSET_DIR + 'bg_map_ch5.webp'
     }
   };
 
@@ -142,7 +186,9 @@
   const MATERIALS = {
     mat_01: { name: '柔軟苔絨', desc: '青苔岩與小栗球身上掉落的柔軟苔絨。', rarity: 'R', fallback: { color: '#9DB68A', glyph: '苔' } },
     mat_02: { name: '清澈露珠石', desc: '迷霧雲凝結而成的透明小石。',       rarity: 'R', fallback: { color: '#9CC3D2', glyph: '露' } },
-    mat_03: { name: '晨曦花粉',   desc: '在晨光下會微微發亮的花粉。',       rarity: 'SR', fallback: { color: '#EBD08F', glyph: '粉' } }
+    mat_03: { name: '晨曦花粉',   desc: '在晨光下會微微發亮的花粉。',       rarity: 'SR', fallback: { color: '#EBD08F', glyph: '粉' } },
+    mat_04: { name: '雷雲絨毛', desc: '靜電毛球和雷雲身上掉下來的絨毛，摸起來會微微發麻。第 3、5 章取得。', rarity: 'SR', fallback: { color: '#EFD97A', glyph: '絨' } },
+    mat_05: { name: '螢光孢子瓶', desc: '裝著夜林螢光孢子的小玻璃瓶，晚上會發出淡淡的光。第 4 章取得。', rarity: 'SR', fallback: { color: '#B6A6DC', glyph: '孢' } }
   };
 
   /* ---------------------------------------------------------------
@@ -166,10 +212,10 @@
     multiCostDew: 95,          // 十連 95 露水（約 95 折）
     rates: { R: 55, SR: 36, SSR: 7, UR: 2 },      // 基礎機率 %，加總 100（UR＝傳說）
     poolByRarity: {
-      R:   ['pet_01', 'pet_02', 'pet_08'],
-      SR:  ['pet_03', 'pet_04', 'pet_05', 'pet_07', 'pet_09'],
-      SSR: ['pet_06'],
-      UR:  ['pet_10']
+      R:   ['pet_01', 'pet_02', 'pet_08', 'pet_19', 'pet_21'],
+      SR:  ['pet_03', 'pet_04', 'pet_05', 'pet_07', 'pet_09', 'pet_23'],
+      SSR: ['pet_06', 'pet_18', 'pet_20'],
+      UR:  ['pet_10', 'pet_22']
     },
     pitySSR: 40,               // 連續 40 抽未出 SSR 以上，第 40 抽必定 SSR 或 UR（依 7:2 權重）
     multiGuaranteeSR: true     // 十連保底至少 1 隻 SR 以上
@@ -202,7 +248,13 @@
       pet_07: ['冰晶狐寶', '九尾星霜狐'],
       pet_08: ['茶壺松鼠', '秋楓茶會松鼠'],
       pet_09: ['雛菊刺蝟', '日冕花刺蝟'],
-      pet_10: ['月輝鹿靈', '星虹月鹿']
+      pet_10: ['月輝鹿靈', '星虹月鹿'],
+      pet_18: ['蜂巢守衛熊', '金蜜聖盾熊'],
+      pet_19: ['星羽貓頭鷹', '月冠夜梟'],
+      pet_20: ['荷葉水獺', '泉語水獺王'],
+      pet_21: ['鐵盾礦工鼴鼠', '金燈寶石鼴鼠'],
+      pet_22: ['貝殼盔雲鯨', '珊瑚冠天空鯨'],
+      pet_23: ['雙燈小熊貓', '祭典燈籠熊貓']
     }
   };
 
@@ -333,6 +385,18 @@
       guardianSpots: [{ id: 'g1', x: 38, y: 35 }, { id: 'g2', x: 69, y: 34 }, { id: 'g3', x: 36, y: 51 }, { id: 'g4', x: 62, y: 70 }, { id: 'g5', x: 50, y: 86 }],
       supportSpots: [
         { id: 's1', x: 23, y: 34 }, { id: 's2', x: 54, y: 33 }, { id: 's3', x: 78, y: 45 }, { id: 's4', x: 29, y: 80 }, { id: 's5', x: 71, y: 82 }
+      ],
+      springSpots: []
+    },
+    endless: {
+      name: '無盡晨霧', bg: 'battle_mist', paintedTiles: true, weather: null,
+      paths: [
+        [[50, 2], [49, 10], [54, 20], [53, 30], [34, 38], [22, 46], [46, 54], [74, 62], [68, 70], [52, 78], [49, 86], [49, 94]]
+      ],
+      guardianSpots: [{ id: 'g1', x: 54, y: 20 }, { id: 'g2', x: 53, y: 30 }, { id: 'g3', x: 22, y: 46 }, { id: 'g4', x: 74, y: 62 }, { id: 'g5', x: 52, y: 78 }],
+      supportSpots: [
+        { id: 's1', x: 25, y: 16 }, { id: 's2', x: 76, y: 17 }, { id: 's3', x: 75, y: 44 },
+        { id: 's4', x: 24, y: 64 }, { id: 's5', x: 24, y: 81 }, { id: 's6', x: 75, y: 83 }
       ],
       springSpots: []
     }
@@ -712,6 +776,144 @@
         effects: [{ type: 'heal', atkPct: 120, target: 'allAllies' }, { type: 'energy', add: 4 }]
       },
       fallback: { color: '#EAD2BC', glyph: '兔' }
+    },
+    {
+      id: 'pet_18', name: '蜜光熊熊', role: 'guardian', element: 'light', rarity: 'SSR',
+      lore: '抱著木頭蜂蜜蓋當盾牌的小熊，身邊總跟著一隻小蜜蜂，站在前面時大家都覺得安心。',
+      base: { hp: 1250, atk: 76, def: 115, aspd: 1.4, range: 1, block: 3, critRate: 5 },
+      growth: { hp: 62, atk: 4.3, def: 5.8 },
+      cost: 15,
+      trait: { type: 'dmgTaken', pct: 15, desc: '厚毛：自身受到的傷害 −15%' },
+      skill: {
+        id: 'sk_honey_wall', name: '金蜜護壁', cd: 22, initialCd: 8, duration: 8, target: 'allAllies',
+        desc: '8 秒內全場夥伴受到的傷害 −25%，自身防禦 +40%。',
+        effects: [{ type: 'dmgReduce', pct: 25 }, { type: 'buff', stat: 'def', pct: 40 }]
+      },
+      classChange: {
+        cost: { coins: 4000, mats: { mat_01: 15, mat_03: 10 } },
+        branches: [
+          { id: 'pet_18_a', name: '蜂巢堡壘', desc: '更厚的牆：HP +20%，阻擋數 +1。',
+            statMul: { hp: 1.20 }, skillMod: {}, passive: { type: 'blockAdd', add: 1 } },
+          { id: 'pet_18_b', name: '金蜜庇護者', desc: '全隊守護：技能減傷提高到 35%，在場時全隊防禦 +10%。',
+            statMul: { def: 1.05 }, skillMod: { effectOverride: { dmgReduce: { pct: 35 } } }, passive: { type: 'auraBuff', stat: 'def', pct: 10, target: 'allAllies' } }
+        ]
+      },
+      fallback: { color: '#E8C27A', glyph: '熊' }
+    },
+    {
+      id: 'pet_19', name: '橡帽貓頭鷹', role: 'ranged', element: 'grass', rarity: 'R',
+      lore: '戴著橡實帽的貓頭鷹寶寶，眼睛在暗處特別亮，再遠的地方也看得清清楚楚。',
+      base: { hp: 450, atk: 96, def: 30, aspd: 1.5, range: 4, block: 0, critRate: 12 },
+      growth: { hp: 21, atk: 5, def: 1.5 },
+      cost: 10,
+      trait: { type: 'vsFlying', pct: 50, desc: '夜視：攻擊飛行怪物時傷害 +50%' },
+      skill: {
+        id: 'sk_moon_arrow', name: '月影羽箭', cd: 18, initialCd: 6, duration: 0, target: 'highestHp',
+        desc: '對射程內 HP 最高的 1 隻怪物造成攻擊力 300% 傷害。',
+        effects: [{ type: 'damage', atkPct: 300 }]
+      },
+      classChange: {
+        cost: { coins: 1500, mats: { mat_01: 10, mat_03: 4 } },
+        branches: [
+          { id: 'pet_19_a', name: '月影狙手', desc: '打王特化：射程 +1，技能傷害提高到 400%。',
+            statMul: {}, skillMod: { effectOverride: { damage: { atkPct: 400 } } }, passive: { type: 'rangeAdd', add: 1 } },
+          { id: 'pet_19_b', name: '林梢連弩', desc: '連射：普攻同時打 2 隻（每隻 80%），HP +10%。',
+            statMul: { hp: 1.10 }, skillMod: {}, passive: { type: 'multiTarget', targets: 2, dmgPct: 80 } }
+        ]
+      },
+      fallback: { color: '#C9B98E', glyph: '鷹' }
+    },
+    {
+      id: 'pet_20', name: '河石小水獺', role: 'healer', element: 'water', rarity: 'SSR',
+      lore: '總是抱著一顆最喜歡的河石，會替累了的夥伴潑一點清涼的水花打氣。',
+      base: { hp: 620, atk: 95, def: 40, aspd: 2, range: 2, block: 0, critRate: 5 },
+      growth: { hp: 29, atk: 5, def: 2.1 },
+      cost: 14,
+      trait: { type: 'healAtkUp', pct: 15, sec: 4, desc: '打氣水花：被它治療的夥伴攻擊 +15%（4 秒）' },
+      skill: {
+        id: 'sk_bubble_spring', name: '泡泡泉湧', cd: 22, initialCd: 8, duration: 8, target: 'allAllies',
+        desc: '治療全場夥伴（攻擊力 140%），8 秒內全場攻擊速度 ×1.3。',
+        effects: [{ type: 'heal', atkPct: 140, target: 'allAllies' }, { type: 'aspd', mul: 1.3, target: 'allAllies' }]
+      },
+      classChange: {
+        cost: { coins: 4000, mats: { mat_02: 15, mat_03: 10 } },
+        branches: [
+          { id: 'pet_20_a', name: '泉語祭司', desc: '治療特化：攻擊 +15%，技能附加 6 秒持續回復。',
+            statMul: { atk: 1.15 }, skillMod: { addEffects: [{ type: 'hot', maxHpPct: 2, tick: 1, sec: 6 }] }, passive: { type: 'none' } },
+          { id: 'pet_20_b', name: '泡泡鼓手', desc: '增益特化：技能攻速提高到 ×1.45，冷卻 −4 秒。',
+            statMul: { hp: 1.05 }, skillMod: { cdAdd: -4, effectOverride: { aspd: { mul: 1.45 } } }, passive: { type: 'none' } }
+        ]
+      },
+      fallback: { color: '#B8D4DE', glyph: '獺' }
+    },
+    {
+      id: 'pet_21', name: '礦燈小鼴鼠', role: 'guardian', element: 'light', rarity: 'R',
+      lore: '戴著頭燈的小鼴鼠，最喜歡在土裡挖亮晶晶的東西，挖到了就會開心地分給大家。',
+      base: { hp: 900, atk: 64, def: 82, aspd: 1.4, range: 1, block: 2, critRate: 5 },
+      growth: { hp: 45, atk: 3.6, def: 4.2 },
+      cost: 10,
+      trait: { type: 'coinOnKill', add: 1, desc: '掘寶：自己打倒的怪物多掉 1 枚金幣' },
+      skill: {
+        id: 'sk_drill', name: '鑽地突擊', cd: 16, initialCd: 6, duration: 0, target: 'blocked',
+        desc: '從土裡鑽出來，對擋住的怪物造成攻擊力 140% 傷害並暈眩 2 秒。',
+        effects: [{ type: 'damage', atkPct: 140 }, { type: 'stun', sec: 2 }]
+      },
+      classChange: {
+        cost: { coins: 1500, mats: { mat_01: 12, mat_03: 4 } },
+        branches: [
+          { id: 'pet_21_a', name: '礦坑守衛', desc: '更耐打：HP +15%，阻擋數 +1。',
+            statMul: { hp: 1.15 }, skillMod: {}, passive: { type: 'blockAdd', add: 1 } },
+          { id: 'pet_21_b', name: '尋寶礦工', desc: '挖更多：掘寶改為多掉 3 枚金幣，技能冷卻 −4 秒。',
+            statMul: {}, skillMod: { cdAdd: -4 }, passive: { type: 'coinOnKill', add: 2 } }
+        ]
+      },
+      fallback: { color: '#B89870', glyph: '鼴' }
+    },
+    {
+      id: 'pet_22', name: '雲鯨寶寶', role: 'guardian', element: 'water', rarity: 'UR',
+      lore: '趴在雲朵上睡午覺的小鯨魚，牠一唱歌，大家的疲累就會慢慢散去。',
+      base: { hp: 1500, atk: 88, def: 125, aspd: 1.6, range: 1, block: 3, critRate: 5 },
+      growth: { hp: 72, atk: 4.8, def: 6.2 },
+      cost: 17,
+      trait: { type: 'teamRegen', pct: 0.8, desc: '鯨歌：在場時全隊每秒回復 0.8% 最大 HP' },
+      skill: {
+        id: 'sk_tide_song', name: '潮汐鯨歌', cd: 24, initialCd: 8, duration: 6, target: 'allEnemies',
+        desc: '全場怪物緩速 40%（6 秒），自身回復 25% 最大 HP。',
+        effects: [{ type: 'slow', pct: 40, sec: 6 }, { type: 'heal', maxHpPct: 25, target: 'self' }]
+      },
+      classChange: {
+        cost: { coins: 4000, mats: { mat_02: 15, mat_01: 10 } },
+        branches: [
+          { id: 'pet_22_a', name: '深海守護', desc: '更穩的牆：HP +20%，技能緩速提高到 55%。',
+            statMul: { hp: 1.20 }, skillMod: { effectOverride: { slow: { pct: 55 } } }, passive: { type: 'none' } },
+          { id: 'pet_22_b', name: '雲海歌者', desc: '鯨歌加倍：全隊每秒回復 1.6%，技能冷卻 −4 秒。',
+            statMul: {}, skillMod: { cdAdd: -4 }, passive: { type: 'teamRegen', add: 0.8 } }
+        ]
+      },
+      fallback: { color: '#9FC2DE', glyph: '鯨' }
+    },
+    {
+      id: 'pet_23', name: '燈籠小熊貓', role: 'ranged', element: 'light', rarity: 'SR',
+      lore: '提著小紙燈籠到處散步的小熊貓，燈光照到的地方，連怪物都會停下來看一眼。',
+      base: { hp: 470, atk: 118, def: 30, aspd: 1.2, range: 3, block: 0, critRate: 8 },
+      growth: { hp: 22, atk: 6, def: 1.5 },
+      cost: 12,
+      trait: { type: 'splash', pct: 40, radiusPct: 12, desc: '燈火四濺：普攻會波及目標旁邊的怪物（40% 傷害）' },
+      skill: {
+        id: 'sk_lantern_fest', name: '燈籠祭', cd: 18, initialCd: 6, duration: 0, target: 'enemiesInRange',
+        desc: '對射程內所有怪物造成攻擊力 160% 傷害，並緩速 20%（3 秒）。',
+        effects: [{ type: 'damage', atkPct: 160 }, { type: 'slow', pct: 20, sec: 3 }]
+      },
+      classChange: {
+        cost: { coins: 2500, mats: { mat_03: 10, mat_02: 6 } },
+        branches: [
+          { id: 'pet_23_a', name: '祭典燈火', desc: '更大的光：普攻波及傷害提高到 70%。',
+            statMul: {}, skillMod: {}, passive: { type: 'splashAdd', add: 30 } },
+          { id: 'pet_23_b', name: '長明燈', desc: '照得更遠：射程 +1，技能傷害提高到 220%。',
+            statMul: {}, skillMod: { effectOverride: { damage: { atkPct: 220 } } }, passive: { type: 'rangeAdd', add: 1 } }
+        ]
+      },
+      fallback: { color: '#D9895A', glyph: '貓' }
     }
   ];
 
@@ -751,6 +953,7 @@
     {
       id: 'enemy_04', name: '噴嚏花粉團', type: '持續微傷', element: 'grass',
       desc: '一直打噴嚏的花粉球，阻擋牠的夥伴會被噴得受不了。',
+      tip: '擋住牠的夥伴會一直受到小傷害，記得帶補血。',
       stats: { hp: 380, atk: 25, def: 15, speed: 0.3, atkInterval: 1.6 },
       leakDamage: 1, isBoss: false,
       // 被阻擋時，對「正在阻擋牠的所有夥伴」每秒造成 12 點真實傷害（無視防禦，隨關卡倍率成長）
@@ -761,6 +964,7 @@
     {
       id: 'enemy_05', name: '氣噗噗雷雲王', type: 'Boss', element: 'light',
       desc: '氣到冒煙的大雷雲，每隔一陣子就重重踏地震盪四周。',
+      tip: '每隔一陣子重踏地面，附近的夥伴會被震暈。',
       stats: { hp: 9000, atk: 120, def: 60, speed: 0.15, atkInterval: 2.0 },
       leakDamage: 3, isBoss: true,
       // 範圍震盪：每 9 秒對自身半徑 1.5 格內所有夥伴造成 180 傷害（無視 50% 防禦）並暈眩 1 秒
@@ -771,13 +975,14 @@
       },
       rewards: {
         coins: 200,
-        drops: [{ id: 'mat_01', chance: 100, n: 3 }, { id: 'mat_02', chance: 100, n: 3 }, { id: 'mat_03', chance: 100, n: 3 }]
+        drops: [{ id: 'mat_01', chance: 100, n: 3 }, { id: 'mat_02', chance: 100, n: 3 }, { id: 'mat_03', chance: 100, n: 3 }, { id: 'mat_04', chance: 100, n: 2 }]
       },
       fallback: { color: '#8C8FA8', glyph: '雷' }
     },
     {
       id: 'enemy_06', name: '飛行蒲公英', type: '飛行', element: 'grass',
       desc: '乘著風飄過來的絨毛球，守護型擋不住，只能靠遠程與控場。',
+      tip: '會飛過守護型，要靠遠程把牠打下來。',
       stats: { hp: 260, atk: 0, def: 8, speed: 0.5, atkInterval: 9 },
       leakDamage: 1, isBoss: false, flying: true,
       special: null,
@@ -787,6 +992,7 @@
     {
       id: 'enemy_07', name: '分裂果凍怪', type: '分裂', element: 'water',
       desc: '彈呀彈的果凍，被擊敗時會啪一聲分成 2 隻小果凍。',
+      tip: '被打倒會分成 2 隻小果凍。',
       stats: { hp: 420, atk: 32, def: 6, speed: 0.33, atkInterval: 1.4 },
       leakDamage: 1, isBoss: false,
       special: { type: 'split', count: 2, childHpPct: 35, childAtkPct: 60, childSize: 0.65, childCoins: 2 },
@@ -796,6 +1002,7 @@
     {
       id: 'enemy_08', name: '護盾岩龜', type: '護盾', element: 'light',
       desc: '背著能量泡泡的岩石龜，護盾破掉前受到的傷害大幅降低。',
+      tip: '泡泡護盾破掉前很難打痛，集中火力先打破。',
       stats: { hp: 900, atk: 50, def: 55, speed: 0.2, atkInterval: 2.0 },
       leakDamage: 1, isBoss: false,
       // 護盾值 = 最大 HP 的 50%；護盾存在時受到的傷害 −70%，打掉護盾值後消失
@@ -806,6 +1013,7 @@
     {
       id: 'enemy_09', name: '古木樹樁', type: 'Boss', element: 'grass',
       desc: '頭頂長滿蘑菇的老樹樁，每隔一陣子就喚來一群小栗球。第 2 章關底 Boss。',
+      tip: '會一直叫出小栗球，先擋住再慢慢打。',
       stats: { hp: 12000, atk: 110, def: 70, speed: 0.13, atkInterval: 2.2 },
       leakDamage: 3, isBoss: true,
       // 每 10 秒召喚 2 隻小栗球；HP ≤ 40% 時每 7 秒召喚 3 隻
@@ -815,6 +1023,66 @@
         drops: [{ id: 'mat_01', chance: 100, n: 4 }, { id: 'mat_02', chance: 100, n: 3 }, { id: 'mat_03', chance: 100, n: 3 }]
       },
       fallback: { color: '#9C8A62', glyph: '樁' }
+    },
+    {
+      id: 'enemy_10', name: '靜電毛球', type: '高速・麻痺', element: 'light',
+      desc: '全身毛都炸開的靜電球，跑得快，擋住牠的夥伴會被電得手腳發麻、攻擊變慢。',
+      tip: '擋住牠的夥伴會被電到，攻擊變慢 3 秒。',
+      stats: { hp: 240, atk: 32, def: 6, speed: 0.6, atkInterval: 1.1 },
+      leakDamage: 1, isBoss: false,
+      special: { type: 'shockBlocker', aspdMul: 0.7, sec: 3 },
+      rewards: { coins: 5, drops: [{ id: 'mat_03', chance: 15, n: 1 }, { id: 'mat_04', chance: 20, n: 1 }] },
+      fallback: { color: '#F1DE8C', glyph: '電' }
+    },
+    {
+      id: 'enemy_11', name: '螢火迷光蟲', type: '飛行・隱身', element: 'light',
+      desc: '提著小燈的飛蟲，每隔一陣子就把燈熄掉躲起來，躲起來時打不到。',
+      tip: '會飛，還會每隔一陣子躲起來，躲起來時打不到。',
+      stats: { hp: 280, atk: 0, def: 8, speed: 0.45, atkInterval: 9 },
+      leakDamage: 1, isBoss: false, flying: true,
+      special: { type: 'blink', interval: 5, sec: 1.5 },
+      rewards: { coins: 7, drops: [{ id: 'mat_03', chance: 15, n: 1 }, { id: 'mat_05', chance: 20, n: 1 }] },
+      fallback: { color: '#F3D99A', glyph: '螢' }
+    },
+    {
+      id: 'enemy_12', name: '打呼蘑菇', type: '治療', element: 'grass',
+      desc: '邊走邊打呼的蘑菇，呼出的孢子會替附近的怪物回血，最好先打掉牠。',
+      tip: '會幫附近的怪物回血，優先打掉牠。',
+      stats: { hp: 480, atk: 22, def: 14, speed: 0.26, atkInterval: 1.8 },
+      leakDamage: 1, isBoss: false,
+      special: { type: 'healAura', interval: 4, pct: 8, radiusPct: 30 },
+      rewards: { coins: 9, drops: [{ id: 'mat_01', chance: 20, n: 1 }, { id: 'mat_05', chance: 25, n: 1 }] },
+      fallback: { color: '#B9A8DC', glyph: '菇' }
+    },
+    {
+      id: 'enemy_13', name: '棉花雲羊', type: '抗遠程', element: 'water',
+      desc: '軟綿綿的雲朵羊毛會吸收遠方飛來的攻擊，要靠守護型近身才打得痛。',
+      tip: '遠程打牠只有 6 成傷害，讓守護型來擋。',
+      stats: { hp: 950, atk: 48, def: 40, speed: 0.22, atkInterval: 2 },
+      leakDamage: 1, isBoss: false,
+      special: { type: 'rangedResist', pct: 40 },
+      rewards: { coins: 11, drops: [{ id: 'mat_02', chance: 25, n: 1 }, { id: 'mat_01', chance: 10, n: 1 }, { id: 'mat_04', chance: 25, n: 1 }] },
+      fallback: { color: '#EDE9F3', glyph: '羊' }
+    },
+    {
+      id: 'enemy_14', name: '蒲公英風暴女王', type: 'Boss', element: 'grass',
+      desc: '戴著花冠的蒲公英女王，每隔一陣子就颳起大風，全場的夥伴都會被吹到。第 5 章關底 Boss。',
+      tip: '每隔一陣子颳風，全場夥伴都會受傷，記得帶補血。',
+      stats: { hp: 10000, atk: 115, def: 60, speed: 0.15, atkInterval: 2 },
+      leakDamage: 3, isBoss: true,
+      special: { type: 'windPulse', interval: 12, atkPct: 60, defIgnorePct: 50, enrage: { hpPctBelow: 30, interval: 8 } },
+      rewards: { coins: 230, drops: [{ id: 'mat_01', chance: 100, n: 4 }, { id: 'mat_02', chance: 100, n: 4 }, { id: 'mat_03', chance: 100, n: 3 }, { id: 'mat_04', chance: 100, n: 3 }] },
+      fallback: { color: '#F2EBD3', glyph: '后' }
+    },
+    {
+      id: 'enemy_15', name: '沼澤青蛙王', type: 'Boss', element: 'water',
+      desc: '坐在荷葉上打瞌睡的青蛙王，提燈一晃就會叫來螢火迷光蟲。第 4 章關底 Boss。',
+      tip: '會叫出會躲起來的螢火迷光蟲，多帶幾隻遠程。',
+      stats: { hp: 11500, atk: 105, def: 65, speed: 0.13, atkInterval: 2.2 },
+      leakDamage: 3, isBoss: true,
+      special: { type: 'summon', enemy: 'enemy_11', interval: 10, count: 2, enrage: { hpPctBelow: 40, interval: 7, count: 3 } },
+      rewards: { coins: 220, drops: [{ id: 'mat_01', chance: 100, n: 4 }, { id: 'mat_02', chance: 100, n: 4 }, { id: 'mat_03', chance: 100, n: 3 }, { id: 'mat_05', chance: 100, n: 3 }] },
+      fallback: { color: '#9CC08A', glyph: '蛙' }
     }
   ];
 
@@ -1297,7 +1565,8 @@
           }
         }
       ],
-      battlefield: 'ch2'
+      battlefield: 'ch2',
+      mapBg: 'map_ch2'
     },
     {
       id: 'ch3',
@@ -1334,7 +1603,7 @@
               spawns: [
                 { e: 'enemy_03', lane: 1, n: 1, gap: 0, at: 0, elite: true },
                 { e: 'enemy_02', lane: 0, n: 3, gap: 1.2, at: 3 },
-                { e: 'enemy_02', lane: 2, n: 3, gap: 1.2, at: 3 }
+                { e: 'enemy_10', lane: 2, n: 3, gap: 1.2, at: 3 }
               ]
             },
             {
@@ -1388,7 +1657,7 @@
               spawns: [
                 { e: 'enemy_04', lane: 1, n: 1, gap: 0, at: 0, elite: true },
                 { e: 'enemy_02', lane: 0, n: 4, gap: 1, at: 2 },
-                { e: 'enemy_02', lane: 2, n: 4, gap: 1, at: 2 }
+                { e: 'enemy_10', lane: 2, n: 4, gap: 1, at: 2 }
               ]
             }
           ],
@@ -1411,7 +1680,7 @@
               delay: 5,
               spawns: [
                 { e: 'enemy_02', lane: 0, n: 4, gap: 1, at: 0 },
-                { e: 'enemy_02', lane: 2, n: 4, gap: 1, at: 0.5 }
+                { e: 'enemy_10', lane: 2, n: 4, gap: 1, at: 0.5 }
               ]
             },
             {
@@ -1425,7 +1694,7 @@
               delay: 7,
               spawns: [
                 { e: 'enemy_03', lane: 1, n: 1, gap: 0, at: 0 },
-                { e: 'enemy_02', lane: 0, n: 4, gap: 1, at: 2 },
+                { e: 'enemy_10', lane: 0, n: 4, gap: 1, at: 2 },
                 { e: 'enemy_02', lane: 2, n: 4, gap: 1, at: 2 }
               ]
             },
@@ -1441,9 +1710,9 @@
             {
               delay: 8,
               spawns: [
-                { e: 'enemy_02', lane: 0, n: 5, gap: 0.8, at: 0 },
+                { e: 'enemy_10', lane: 0, n: 5, gap: 0.8, at: 0 },
                 { e: 'enemy_02', lane: 1, n: 5, gap: 0.8, at: 0.4 },
-                { e: 'enemy_02', lane: 2, n: 5, gap: 0.8, at: 0.8 },
+                { e: 'enemy_10', lane: 2, n: 5, gap: 0.8, at: 0.8 },
                 { e: 'enemy_02', lane: 1, n: 1, gap: 0, at: 5, elite: true }
               ]
             }
@@ -1476,7 +1745,7 @@
               spawns: [
                 { e: 'enemy_04', lane: 1, n: 3, gap: 2.5, at: 0 },
                 { e: 'enemy_02', lane: 0, n: 3, gap: 1.2, at: 1 },
-                { e: 'enemy_02', lane: 2, n: 3, gap: 1.2, at: 1 }
+                { e: 'enemy_10', lane: 2, n: 3, gap: 1.2, at: 1 }
               ]
             },
             {
@@ -1499,7 +1768,7 @@
               delay: 8,
               spawns: [
                 { e: 'enemy_02', lane: 0, n: 4, gap: 1, at: 0 },
-                { e: 'enemy_02', lane: 1, n: 4, gap: 1, at: 0.3 },
+                { e: 'enemy_10', lane: 1, n: 4, gap: 1, at: 0.3 },
                 { e: 'enemy_02', lane: 2, n: 4, gap: 1, at: 0.6 },
                 { e: 'enemy_03', lane: 1, n: 1, gap: 0, at: 5 }
               ]
@@ -1513,7 +1782,7 @@
         },
         {
           id: '3-5',
-          lord: 'pet_11',
+          lord: 'pet_11', gift: 'pet_21',
           name: '氣噗噗雷雲王',
           pos: { x: 72, y: 21 },
           statMul: 2.25,
@@ -1534,7 +1803,7 @@
               spawns: [
                 { e: 'enemy_03', lane: 1, n: 1, gap: 0, at: 0 },
                 { e: 'enemy_02', lane: 0, n: 4, gap: 1, at: 2 },
-                { e: 'enemy_02', lane: 2, n: 4, gap: 1, at: 2 },
+                { e: 'enemy_10', lane: 2, n: 4, gap: 1, at: 2 },
                 { e: 'enemy_06', lane: 1, n: 3, gap: 1.5, at: 4 }
               ]
             },
@@ -1554,7 +1823,7 @@
                 { e: 'enemy_01', lane: 0, n: 3, gap: 4, at: 8 },
                 { e: 'enemy_01', lane: 2, n: 3, gap: 4, at: 8 },
                 { e: 'enemy_02', lane: 0, n: 3, gap: 2, at: 20 },
-                { e: 'enemy_02', lane: 2, n: 3, gap: 2, at: 20 }
+                { e: 'enemy_10', lane: 2, n: 3, gap: 2, at: 20 }
               ]
             }
           ],
@@ -1565,7 +1834,8 @@
           }
         }
       ],
-      battlefield: 'ch3'
+      battlefield: 'ch3',
+      mapBg: 'map_ch3'
     },
     {
       id: 'ch4',
@@ -1593,14 +1863,14 @@
               delay: 7,
               spawns: [
                 { e: 'enemy_01', lane: 1, n: 4, gap: 2, at: 0 },
-                { e: 'enemy_04', lane: 1, n: 2, gap: 3, at: 2 }
+                { e: 'enemy_12', lane: 1, n: 2, gap: 3, at: 2 }
               ]
             },
             {
               delay: 8,
               spawns: [
                 { e: 'enemy_02', lane: 1, n: 6, gap: 1, at: 0 },
-                { e: 'enemy_06', lane: 1, n: 3, gap: 1.8, at: 3 }
+                { e: 'enemy_11', lane: 1, n: 3, gap: 1.8, at: 3 }
               ]
             }
           ],
@@ -1630,7 +1900,7 @@
               delay: 7,
               spawns: [
                 { e: 'enemy_02', lane: 1, n: 5, gap: 1, at: 0 },
-                { e: 'enemy_04', lane: 1, n: 2, gap: 2.5, at: 3 }
+                { e: 'enemy_12', lane: 1, n: 2, gap: 2.5, at: 3 }
               ]
             },
             {
@@ -1638,7 +1908,7 @@
               spawns: [
                 { e: 'enemy_03', lane: 1, n: 1, gap: 0, at: 0 },
                 { e: 'enemy_07', lane: 1, n: 3, gap: 2.5, at: 3 },
-                { e: 'enemy_06', lane: 1, n: 3, gap: 1.5, at: 5 }
+                { e: 'enemy_11', lane: 1, n: 3, gap: 1.5, at: 5 }
               ]
             }
           ],
@@ -1674,9 +1944,9 @@
             {
               delay: 8,
               spawns: [
-                { e: 'enemy_04', lane: 1, n: 3, gap: 2.5, at: 0 },
+                { e: 'enemy_12', lane: 1, n: 2, gap: 2.5, at: 0 },
                 { e: 'enemy_03', lane: 1, n: 1, gap: 0, at: 2 },
-                { e: 'enemy_06', lane: 1, n: 4, gap: 1.3, at: 4 }
+                { e: 'enemy_11', lane: 1, n: 4, gap: 1.3, at: 4 }
               ]
             },
             {
@@ -1705,7 +1975,7 @@
             {
               delay: 5,
               spawns: [
-                { e: 'enemy_06', lane: 1, n: 4, gap: 1.4, at: 0 },
+                { e: 'enemy_11', lane: 1, n: 4, gap: 1.4, at: 0 },
                 { e: 'enemy_01', lane: 1, n: 4, gap: 2, at: 1 }
               ]
             },
@@ -1720,8 +1990,8 @@
               delay: 8,
               spawns: [
                 { e: 'enemy_07', lane: 1, n: 3, gap: 2.2, at: 0 },
-                { e: 'enemy_04', lane: 1, n: 3, gap: 2, at: 1 },
-                { e: 'enemy_06', lane: 1, n: 4, gap: 1.2, at: 4 }
+                { e: 'enemy_12', lane: 1, n: 2, gap: 2, at: 1 },
+                { e: 'enemy_11', lane: 1, n: 4, gap: 1.2, at: 4 }
               ]
             },
             {
@@ -1745,13 +2015,13 @@
           statMul: 2.62,
           recommendLv: 30,
           costCap: 120,
-          tip: '關底古木樹樁會一直喚小栗球，守護先卡住泥沼，遠程集中火力；打倒領主後，霧湖水龍會加入你。',
+          tip: '關底沼澤青蛙王會一直叫出會隱身的螢火迷光蟲，多帶遠程打飛行，草屬性對青蛙王特別有效；打倒領主後，霧湖水龍會加入你。',
           waves: [
             {
               delay: 5,
               spawns: [
                 { e: 'enemy_01', lane: 1, n: 4, gap: 2, at: 0 },
-                { e: 'enemy_06', lane: 1, n: 3, gap: 1.6, at: 2 }
+                { e: 'enemy_11', lane: 1, n: 3, gap: 1.6, at: 2 }
               ]
             },
             {
@@ -1765,14 +2035,14 @@
               delay: 8,
               spawns: [
                 { e: 'enemy_07', lane: 1, n: 3, gap: 2.2, at: 0 },
-                { e: 'enemy_04', lane: 1, n: 3, gap: 2, at: 1 },
+                { e: 'enemy_12', lane: 1, n: 2, gap: 2, at: 1 },
                 { e: 'enemy_03', lane: 1, n: 1, gap: 0, at: 4 }
               ]
             },
             {
               delay: 12,
               spawns: [
-                { e: 'enemy_09', lane: 1, n: 1, gap: 0, at: 0 },
+                { e: 'enemy_15', lane: 1, n: 1, gap: 0, at: 0 },
                 { e: 'enemy_01', lane: 1, n: 3, gap: 4, at: 8 }
               ]
             }
@@ -1782,10 +2052,11 @@
             first: { dew: 45, coins: 2600, summonTicket: 2, mats: { mat_01: 12, mat_02: 12, mat_03: 8 } },
             threeStar: { dew: 16, summonTicket: 1, mats: { mat_03: 6 } }
           },
-          lord: 'pet_12'
+          lord: 'pet_12', gift: 'pet_19'
         }
       ],
-      battlefield: 'ch4'
+      battlefield: 'ch4',
+      mapBg: 'map_ch4'
     },
     {
       id: 'ch5',
@@ -1813,14 +2084,14 @@
               delay: 7,
               spawns: [
                 { e: 'enemy_02', lane: 0, n: 4, gap: 1, at: 0 },
-                { e: 'enemy_02', lane: 2, n: 4, gap: 1, at: 0.5 },
+                { e: 'enemy_10', lane: 2, n: 4, gap: 1, at: 0.5 },
                 { e: 'enemy_04', lane: 1, n: 2, gap: 3, at: 3 }
               ]
             },
             {
               delay: 8,
               spawns: [
-                { e: 'enemy_06', lane: 1, n: 4, gap: 1.4, at: 0 },
+                { e: 'enemy_11', lane: 1, n: 4, gap: 1.4, at: 0 },
                 { e: 'enemy_01', lane: 0, n: 3, gap: 2, at: 2 },
                 { e: 'enemy_01', lane: 2, n: 3, gap: 2, at: 2 }
               ]
@@ -1860,8 +2131,8 @@
               delay: 8,
               spawns: [
                 { e: 'enemy_08', lane: 0, n: 1, gap: 0, at: 0 },
-                { e: 'enemy_02', lane: 2, n: 6, gap: 0.8, at: 2 },
-                { e: 'enemy_06', lane: 1, n: 3, gap: 1.5, at: 4 }
+                { e: 'enemy_10', lane: 2, n: 6, gap: 0.8, at: 2 },
+                { e: 'enemy_11', lane: 1, n: 3, gap: 1.5, at: 4 }
               ]
             }
           ],
@@ -1883,7 +2154,7 @@
             {
               delay: 5,
               spawns: [
-                { e: 'enemy_06', lane: 0, n: 3, gap: 1.4, at: 0 },
+                { e: 'enemy_11', lane: 0, n: 3, gap: 1.4, at: 0 },
                 { e: 'enemy_06', lane: 2, n: 3, gap: 1.4, at: 0.5 },
                 { e: 'enemy_01', lane: 1, n: 4, gap: 2, at: 1 }
               ]
@@ -1891,7 +2162,7 @@
             {
               delay: 7,
               spawns: [
-                { e: 'enemy_03', lane: 0, n: 1, gap: 0, at: 0 },
+                { e: 'enemy_13', lane: 0, n: 1, gap: 0, at: 0 },
                 { e: 'enemy_02', lane: 2, n: 6, gap: 0.8, at: 1 },
                 { e: 'enemy_04', lane: 1, n: 2, gap: 2.5, at: 3 }
               ]
@@ -1909,7 +2180,7 @@
               spawns: [
                 { e: 'enemy_01', lane: 0, n: 4, gap: 1.8, at: 0 },
                 { e: 'enemy_01', lane: 2, n: 4, gap: 1.8, at: 0.5 },
-                { e: 'enemy_06', lane: 1, n: 4, gap: 1.2, at: 4 }
+                { e: 'enemy_11', lane: 1, n: 4, gap: 1.2, at: 4 }
               ]
             }
           ],
@@ -1940,17 +2211,17 @@
               delay: 7,
               spawns: [
                 { e: 'enemy_02', lane: 0, n: 6, gap: 0.8, at: 0 },
-                { e: 'enemy_02', lane: 2, n: 6, gap: 0.8, at: 0.4 },
+                { e: 'enemy_10', lane: 2, n: 6, gap: 0.8, at: 0.4 },
                 { e: 'enemy_04', lane: 1, n: 3, gap: 2, at: 2 }
               ]
             },
             {
               delay: 8,
               spawns: [
-                { e: 'enemy_03', lane: 0, n: 1, gap: 0, at: 0 },
-                { e: 'enemy_03', lane: 2, n: 1, gap: 0, at: 1 },
+                { e: 'enemy_13', lane: 0, n: 1, gap: 0, at: 0 },
+                { e: 'enemy_13', lane: 2, n: 1, gap: 0, at: 1 },
                 { e: 'enemy_07', lane: 1, n: 3, gap: 2.2, at: 2 },
-                { e: 'enemy_06', lane: 1, n: 4, gap: 1.2, at: 5 }
+                { e: 'enemy_11', lane: 1, n: 4, gap: 1.2, at: 5 }
               ]
             },
             {
@@ -1958,7 +2229,7 @@
               spawns: [
                 { e: 'enemy_08', lane: 1, n: 2, gap: 4, at: 0 },
                 { e: 'enemy_02', lane: 0, n: 5, gap: 0.9, at: 2 },
-                { e: 'enemy_02', lane: 2, n: 5, gap: 0.9, at: 2 }
+                { e: 'enemy_10', lane: 2, n: 5, gap: 0.9, at: 2 }
               ]
             }
           ],
@@ -1975,21 +2246,21 @@
           statMul: 2.9,
           recommendLv: 30,
           costCap: 135,
-          tip: '最終戰：雷雲王帶著小怪從兩路一起來。守護分守兩邊或卡在匯合處，都有可行的打法；打倒領主後，曦光鳳凰會加入你。',
+          tip: '最終戰：蒲公英風暴女王帶著小怪從兩路一起來，每隔一陣子就颳起全場的風。光屬性精靈對女王特別有效；打倒領主後，曦光鳳凰會加入你。',
           waves: [
             {
               delay: 5,
               spawns: [
                 { e: 'enemy_01', lane: 0, n: 3, gap: 2, at: 0 },
                 { e: 'enemy_01', lane: 2, n: 3, gap: 2, at: 0.5 },
-                { e: 'enemy_06', lane: 1, n: 3, gap: 1.6, at: 2 }
+                { e: 'enemy_11', lane: 1, n: 3, gap: 1.6, at: 2 }
               ]
             },
             {
               delay: 7,
               spawns: [
                 { e: 'enemy_02', lane: 0, n: 5, gap: 0.9, at: 0 },
-                { e: 'enemy_02', lane: 2, n: 5, gap: 0.9, at: 0.4 },
+                { e: 'enemy_10', lane: 2, n: 5, gap: 0.9, at: 0.4 },
                 { e: 'enemy_08', lane: 1, n: 1, gap: 0, at: 3 }
               ]
             },
@@ -1999,13 +2270,13 @@
                 { e: 'enemy_07', lane: 0, n: 2, gap: 2.5, at: 0 },
                 { e: 'enemy_07', lane: 2, n: 2, gap: 2.5, at: 0.5 },
                 { e: 'enemy_04', lane: 1, n: 3, gap: 2, at: 2 },
-                { e: 'enemy_03', lane: 1, n: 1, gap: 0, at: 5 }
+                { e: 'enemy_13', lane: 1, n: 1, gap: 0, at: 5 }
               ]
             },
             {
               delay: 12,
               spawns: [
-                { e: 'enemy_05', lane: 1, n: 1, gap: 0, at: 0 },
+                { e: 'enemy_14', lane: 1, n: 1, gap: 0, at: 0 },
                 { e: 'enemy_01', lane: 0, n: 3, gap: 4, at: 8 },
                 { e: 'enemy_01', lane: 2, n: 3, gap: 4, at: 8.5 }
               ]
@@ -2016,17 +2287,18 @@
             first: { dew: 50, coins: 3000, summonTicket: 2, mats: { mat_01: 14, mat_02: 14, mat_03: 10 } },
             threeStar: { dew: 18, summonTicket: 1, mats: { mat_03: 8 } }
           },
-          lord: 'pet_13'
+          lord: 'pet_13', gift: 'pet_23'
         }
       ],
-      battlefield: 'ch5'
+      battlefield: 'ch5',
+      mapBg: 'map_ch5'
     }
   ];
 
   // 無盡模式：通關 3-5（普通）後解鎖；漏到泉水之心歸零即結束（無懲罰）
   const ENDLESS_MODE = {
     id: 'endless', name: '無盡晨霧', unlock: { stageClear: '3-5', difficulty: 'normal' },
-    battlefield: 'ch1', lives: 5,
+    battlefield: 'endless', lives: 5,
     waveInterval: 8,                     // 每波之間間隔（秒）
     scaling: {                           // 第 w 波（從 1 開始）的怪物倍率，線性成長避免後期暴衝
       hpPerWave: 0.12,                   // HP 倍率 = statBase × (1 + 0.12 × (w − 1))
@@ -2043,7 +2315,11 @@
         { e: 'enemy_04', weight: 20, fromWave: 4 },
         { e: 'enemy_07', weight: 14, fromWave: 5 },
         { e: 'enemy_06', weight: 12, fromWave: 6 },
-        { e: 'enemy_08', weight: 10, fromWave: 8 }
+        { e: 'enemy_08', weight: 10, fromWave: 8 },
+        { e: 'enemy_10', weight: 12, fromWave: 7 },
+        { e: 'enemy_12', weight: 6, fromWave: 9 },
+        { e: 'enemy_11', weight: 8, fromWave: 10 },
+        { e: 'enemy_13', weight: 8, fromWave: 11 }
       ]
     },
     eliteEvery: 5,                       // 每 5 波：加 1 隻菁英青苔岩
@@ -2250,6 +2526,27 @@
       baseStats: { atk: 25, critRate: 5 },
       craftTime: 0,
       fallback: { color: '#EBD08F', glyph: '羽' }
+    },
+    {
+      id: 'eq_04', name: '橡實殼護腕', slot: 'wrist', asset: 'eq_04', suggestRole: 'ranged',
+      desc: '用磨亮的橡實殼和皮繩編成，拉弓時手腕特別穩。',
+      cost: { coins: 600, mats: { mat_04: 5, mat_01: 3 } },
+      baseStats: { atk: 18, critRate: 6 }, craftTime: 0,
+      fallback: { color: '#B9824E', glyph: '腕' }
+    },
+    {
+      id: 'eq_05', name: '苔石護身符', slot: 'pendant', asset: 'eq_05', suggestRole: 'guardian',
+      desc: '刻著盾牌的河石，長了一點苔，握著就覺得踏實。',
+      cost: { coins: 600, mats: { mat_05: 5, mat_01: 4 } },
+      baseStats: { hp: 180, def: 18 }, craftTime: 0,
+      fallback: { color: '#A7B08E', glyph: '符' }
+    },
+    {
+      id: 'eq_06', name: '小花冠髮圈', slot: 'hair', asset: 'eq_06', suggestRole: 'healer',
+      desc: '洋甘菊編成的髮圈，聞起來像午後的陽光。',
+      cost: { coins: 600, mats: { mat_05: 4, mat_04: 3 } },
+      baseStats: { hp: 90, healPct: 10 }, craftTime: 0,
+      fallback: { color: '#EFE3B8', glyph: '圈' }
     }
   ];
 
@@ -2387,7 +2684,13 @@
       pet_14: ['櫻花麻糬被戳一下會凹進去，慢慢彈回來，它覺得很好玩。', '它說春天不用趕，花會自己開。', '它把一片花瓣貼在你的手背上，說這是春天的印章。', '它說每一片落下的花瓣不是結束，是在鋪一條回來的路。'],
       pet_15: ['薄荷剉冰一走近，空氣就涼一點點。', '它說夏天很長，但可以一口一口吃完。', '它偷偷在你的水杯放了一片薄荷葉，說這樣比較有精神。', '它融化了一點點，但說沒關係，你在，它就覺得很清涼。'],
       pet_16: ['楓糖南瓜派紅貓的毛是楓葉的顏色，走過的地方有甜甜的味道。', '它說秋天適合慢慢吃、慢慢走、慢慢想。', '它收集落葉，在你腳邊堆成一張軟軟的床。', '它把最甜的一塊南瓜派留給你，說這是秋天給你的禮物。'],
-      pet_17: ['熱可可兔的耳朵一碰到冷風就會捲起來，像小小的杯子。', '它說冬天最棒的事，是有人陪著喝一杯熱的。', '它在你的口袋塞了一顆小暖爐，說這樣手就不冷了。', '它把最後一口熱可可讓給你，說今天辛苦了。']
+      pet_17: ['熱可可兔的耳朵一碰到冷風就會捲起來，像小小的杯子。', '它說冬天最棒的事，是有人陪著喝一杯熱的。', '它在你的口袋塞了一顆小暖爐，說這樣手就不冷了。', '它把最後一口熱可可讓給你，說今天辛苦了。'],
+      pet_18: ['蜜光熊熊每天會分一小匙蜂蜜給身邊的小蜜蜂，說這是好朋友的薪水。', '它說擋在前面不是因為不怕，是想讓後面的人可以放心。', '它把盾牌上的蜂蜜擦乾淨，才敢讓你摸摸看。', '它在你的茶裡加了一點蜂蜜，說今天也辛苦了。'],
+      pet_19: ['橡帽貓頭鷹白天常常打瞌睡，帽子會慢慢滑下來。', '它說看得遠不是為了比較，是為了早一點發現誰需要幫忙。', '它把撿到最漂亮的葉子夾進你的書裡當書籤。', '它整晚守在樹枝上，說只要你睡得好，它就不睏。'],
+      pet_20: ['河石小水獺有一顆最喜歡的石頭，睡覺時也抱著。', '它說石頭被河水磨了很久才變得這麼圓，慢慢來也很好。', '它在你手心放了一顆小石頭，說握著會比較安心。', '它朝你潑了一點水花，說笑一下，今天就會順一點。'],
+      pet_21: ['礦燈小鼴鼠的頭燈其實是螢火蟲朋友送的，它每天都會擦得亮亮的。', '它說土裡很暗，所以更要記得帶一盞燈。', '它挖到一顆小水晶，偷偷放在你的枕頭旁邊。', '它說挖累了就躺一下，寶石又不會跑掉。'],
+      pet_22: ['雲鯨寶寶最喜歡趴在雲上，被太陽曬得暖呼呼就會睡著。', '它說唱歌不是為了好聽，是想讓累的人聽了能鬆一口氣。', '它朝天空噴了一道小彩虹，說今天的份送給你。', '它說不管飄多遠，只要抬頭就能找到回營地的路。'],
+      pet_23: ['燈籠小熊貓的燈籠是奶奶親手糊的，破了也捨不得換。', '它說晚上走路不用怕，只要手上有一盞小小的光。', '它把一盞小燈籠掛在你的帳篷門口，說這樣回來就找得到。', '它說燈籠要一盞一盞點，日子也是一天一天過。']
     }
   };
 
@@ -2400,6 +2703,49 @@
     summer: { prefix: '薄荷', filter: 'hue-rotate(60deg) saturate(1.2) brightness(1.05)', hpMul: 0.95, atkMul: 1, spdMul: 1.1, tip: '夏天的薄荷版，稍快但比較脆。' },
     autumn: { prefix: '楓紅', filter: 'sepia(.55) hue-rotate(-25deg) saturate(1.7) brightness(1.02)', hpMul: 0.95, atkMul: 1.1, spdMul: 1, tip: '秋天的楓紅版，攻擊稍高但比較脆。' },
     winter: { prefix: '雪霧', filter: 'saturate(.35) brightness(1.18) hue-rotate(160deg)', hpMul: 1.1, atkMul: 1, spdMul: 0.9, tip: '冬天的雪霧版，比較慢但比較耐打。' }
+  };
+
+  /* ---------------------------------------------------------------
+   * 夥伴連攜：組合裡的夥伴「同時在場上」就會觸發（不用全部帶進隊伍以外的地方）
+   * eff.target：members＝只加成組合成員；team＝全隊。可用：def / atk / aspd（%）、dmgReduce（%）、regen（每秒回復最大 HP %）、energy（每秒部署能量）
+   * --------------------------------------------------------------- */
+  const SYNERGIES = [
+    { id: 'syn_01', name: '森林鄰居', pets: ['pet_08', 'pet_18'], desc: '松鼠和熊熊住隔壁：兩隻防禦 +15%。', eff: { target: 'members', def: 15 } },
+    { id: 'syn_02', name: '苔蘚好夥伴', pets: ['pet_01', 'pet_21'], desc: '一個在土上、一個在土裡：兩隻防禦 +15%。', eff: { target: 'members', def: 15 } },
+    { id: 'syn_03', name: '橡實好朋友', pets: ['pet_02', 'pet_19'], desc: '都戴著橡實：兩隻攻擊 +15%。', eff: { target: 'members', atk: 15 } },
+    { id: 'syn_04', name: '提燈夜巡', pets: ['pet_19', 'pet_21', 'pet_23'], desc: '三盞小燈照亮夜路：三隻攻擊速度 +15%。', eff: { target: 'members', aspd: 15 } },
+    { id: 'syn_05', name: '晨光小隊', pets: ['pet_03', 'pet_05', 'pet_09'], desc: '早起的三個好朋友：全隊攻擊速度 +10%。', eff: { target: 'team', aspd: 10 } },
+    { id: 'syn_06', name: '冰與火', pets: ['pet_15', 'pet_17'], desc: '一冰一熱剛剛好：兩隻攻擊 +18%。', eff: { target: 'members', atk: 18 } },
+    { id: 'syn_07', name: '午茶時光', pets: ['pet_14', 'pet_16', 'pet_17'], desc: '麻糬、南瓜派和熱可可湊成一桌：部署能量每秒 +0.4。', eff: { energy: 0.4 } },
+    { id: 'syn_08', name: '海的孩子', pets: ['pet_20', 'pet_22'], desc: '水獺和小鯨魚一起唱歌：全隊每秒回復 0.5% HP。', eff: { target: 'team', regen: 0.5 } },
+    { id: 'syn_09', name: '霧湖之歌', pets: ['pet_04', 'pet_07', 'pet_12'], desc: '霧湖邊的三個老朋友：三隻攻擊 +12%、防禦 +12%。', eff: { target: 'members', atk: 12, def: 12 } },
+    { id: 'syn_10', name: '森林之王', pets: ['pet_01', 'pet_06', 'pet_11'], desc: '獅虎帶著老朋友守護森林：全隊防禦 +10%。', eff: { target: 'team', def: 10 } },
+    { id: 'syn_11', name: '日與月', pets: ['pet_10', 'pet_13'], desc: '月光和曦光輪流守夜：全隊受到的傷害 −10%。', eff: { target: 'team', dmgReduce: 10 } }
+  ];
+
+  /* ---------------------------------------------------------------
+   * 夥伴遠征：派沒上場的夥伴出去 2 或 8 小時，回來帶素材、經驗與明信片
+   * 收穫 = 地點基礎 × 時長倍率 ×（1 + 每多 1 隻 +15%）×（有同屬性 +25%）
+   * --------------------------------------------------------------- */
+  const EXPEDITION = {
+    slots: 3, maxPets: 3, unlock: '1-1',
+    petBonusPct: 15, elementBonusPct: 25, expPerHour: 50,
+    durations: [
+      { id: 'short', name: '短途', hours: 2, mul: 1 },
+      { id: 'long', name: '長途', hours: 8, mul: 3.2 }
+    ],
+    places: [
+      { id: 'ex_1', name: '晨露草原', element: 'grass', unlock: '1-1', coins: 90, mats: { mat_01: [1, 3], mat_02: [0, 1] },
+        lines: ['{n}在草原上追著蒲公英跑，回來時頭上還黏著一朵。', '{n}幫迷路的小栗球找到回家的路。', '{n}躺在三葉草堆裡，睡了一個長長的午覺。'] },
+      { id: 'ex_2', name: '迷霧苔原', element: 'water', unlock: '1-5', coins: 120, mats: { mat_02: [1, 3], mat_01: [0, 1] },
+        lines: ['{n}在霧裡撿到一顆亮晶晶的露珠石。', '{n}和打盹的青苔岩一起發呆，誰都沒說話，但很舒服。', '{n}說霧散開的那一刻，整片苔原都在發光。'] },
+      { id: 'ex_3', name: '雷雲山谷', element: 'light', unlock: '2-5', coins: 150, mats: { mat_03: [1, 2], mat_04: [0, 1] },
+        lines: ['{n}躲過了一場小雷雨，雨停後看見了彩虹。', '{n}撿了一把靜電毛球掉下的絨毛，摸起來麻麻的。', '{n}對著山谷大喊了一聲，回音說：辛苦了。'] },
+      { id: 'ex_4', name: '螢光夜林', element: 'grass', unlock: '3-5', coins: 180, mats: { mat_05: [0, 1], mat_01: [1, 2] },
+        lines: ['{n}跟著螢火蟲走，找到一片會發光的蘑菇田。', '{n}聽打呼蘑菇打呼，聽著聽著也睡著了。', '{n}在月光下的池塘邊，看見倒影對它微笑。'] },
+      { id: 'ex_5', name: '雲海花原', element: 'light', unlock: '4-5', coins: 210, mats: { mat_04: [0, 1], mat_05: [0, 1], mat_03: [1, 1] }, items: { item_exp_berry: 0.3 },
+        lines: ['{n}在雲海邊數雲朵，數到一百朵就回來了。', '{n}編了一個小花圈，說要送給你。', '{n}說站在雲上看夕陽，好像所有煩惱都變小了。'] }
+    ]
   };
 
   /* ---------------------------------------------------------------
@@ -2424,7 +2770,7 @@
     EQUIP_SLOTS, CRAFT_QUALITIES, SUBSTAT_POOL, CRAFT_RECIPES,
     CAMP_BUILDINGS,
     DAILY_QUESTS, DAILY_ACTIVITY_CHESTS, WELLBEING, SEASONS, BOND, ENEMY_VARIANTS,
-    STEP_MILESTONES
+    STEP_MILESTONES, SYNERGIES, EXPEDITION
   });
 
   root.GAME_DATA = GAME_DATA;

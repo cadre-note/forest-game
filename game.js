@@ -329,7 +329,7 @@
     $('#rewardTitle').textContent = title;
     var m = $('#rewardMsg');
     if (!m) { m = el('p', 'reward-msg'); m.id = 'rewardMsg'; m.style.cssText = 'text-align:center;font-size:14px;line-height:1.7;margin:2px 0 6px;color:var(--ink)'; $('#rewardList').parentNode.insertBefore(m, $('#rewardList')); }
-    m.textContent = msg || ''; m.style.display = msg ? '' : 'none';
+    m.textContent = msg || ''; m.style.display = msg ? '' : 'none'; m.style.whiteSpace = 'pre-line';
     renderRewards($('#rewardList'), mergeRewards(list));
     UI.openModal('modalReward');
     Sound.play(snd || 'coin');
@@ -460,7 +460,7 @@
   }
   function obtainPet(id, shiny) {
     var st = S.pets[id];
-    if (!st) { st = S.pets[id] = newPetState(); st.shiny = !!shiny; return { id: id, isNew: true, shiny: !!shiny }; }
+    if (!st) { st = S.pets[id] = newPetState(); st.shiny = !!shiny; if (S.campCrew && S.campCrew.length && S.campCrew.length < 6) S.campCrew.push(id); return { id: id, isNew: true, shiny: !!shiny }; }   // 新夥伴：營地有空位就直接來營地
     var res = { id: id, shiny: !!shiny };
     if (shiny && !st.shiny && D.SHINY.dupUpgrades) { st.shiny = true; res.shinyUp = true; }
     var R = D.STAR_RULES;
@@ -577,7 +577,7 @@
     UI.setDot('campfire', campEff().dailyFreeDew > 0 && !S.daily.freeDew);
     UI.setDot('workshop', false);
     UI.setDot('pets', Object.keys(S.pets).some(evoReady));
-    UI.setDot('explore', false);
+    UI.setDot('explore', expedReadyIdx().length > 0);
     renderClaimAll();
     UI.setDot('adventure', false);
   }
@@ -589,7 +589,8 @@
     D.STEP_MILESTONES.lifetime.forEach(function (m, i) { if (S.steps.lifetime >= m.steps && S.steps.lifeClaimed.indexOf(i) < 0) out.stepL.push(i); });
     var act = activityNow() + out.quests.reduce(function (s, q) { return s + (q.activity || 0); }, 0);   // 先領任務會加活躍度，寶箱一起算
     D.DAILY_ACTIVITY_CHESTS.forEach(function (c, i) { if (act >= c.need && S.daily.chests.indexOf(i) < 0) out.chests.push(i); });
-    out.count = (out.basket ? 1 : 0) + (out.freeDew ? 1 : 0) + out.quests.length + out.chests.length + out.stepD.length + out.stepL.length;
+    out.exped = expedReadyIdx();
+    out.count = (out.basket ? 1 : 0) + (out.freeDew ? 1 : 0) + out.quests.length + out.chests.length + out.stepD.length + out.stepL.length + out.exped.length;
     return out;
   }
   function renderClaimAll() {
@@ -613,7 +614,11 @@
     c.stepD.forEach(function (i) { S.steps.claimed.push(i); list = list.concat(grant(D.STEP_MILESTONES.daily[i].rewards)); });
     c.stepL.forEach(function (i) { S.steps.lifeClaimed.push(i); list = list.concat(grant(D.STEP_MILESTONES.lifetime[i].rewards)); });
     if (c.stepD.length || c.stepL.length) what.push('步數里程碑');
-    showRewards('今天的收穫', list, 'coin', '收下了' + what.join('、') + '。');
+    var lines = [];
+    c.exped.forEach(function (i) { var r = claimExped(i, true); if (r) { list = list.concat(r.list); lines.push('📮 ' + r.line); } });
+    if (lines.length) what.push(lines.length + ' 支遠征隊');
+    showRewards('今天的收穫', list, 'coin', '收下了' + what.join('、') + '。' + (lines.length ? '\n' + lines.join('\n') : ''));
+    if (lines.length) { renderExped(); Camp.sync && Camp.sync(); }
     markDirty(); refreshDots();
   }
 
@@ -729,7 +734,7 @@
       var B = box.getBoundingClientRect(); if (!B.width) return;
       var rel = function (el) { var r = el.getBoundingClientRect(); return r.width ? { l: r.left - B.left, r: r.right - B.left, t: r.top - B.top, b: r.bottom - B.top } : null; };
       var obs = [];
-      document.querySelectorAll('.hud > *, #campStepFloat, #campClaimAll:not([hidden]), #btnZen').forEach(function (el) { var r = rel(el); if (r) obs.push(r); });
+      document.querySelectorAll('.hud > *, #campStepFloat, #campClaimAll:not([hidden]), #btnZen, #btnCrew').forEach(function (el) { var r = rel(el); if (r) obs.push(r); });
       var tb = document.querySelector('.tabbar'), tbTop = tb ? tb.getBoundingClientRect().top - B.top : B.height;
       var pad = 10, placed = [], W = B.width;
       var hit = function (a, b) { return a.l < b.r + pad && a.r > b.l - pad && a.t < b.b + pad && a.b > b.t - pad; };
@@ -772,9 +777,9 @@
       }
       return this.imgs[src];
     },
-    sync: function () {                                // 依存檔同步營地精靈
+    sync: function () {                                // 依存檔同步營地精靈（只顯示「營地成員」，避免擠在一起）
       var A = this.AREA, self = this;
-      var ids = Object.keys(S.pets);
+      var ids = campCrew();
       this.pets = this.pets.filter(function (p) { return ids.indexOf(p.id) >= 0; });
       ids.forEach(function (id) {
         self.img(id);
@@ -1621,8 +1626,23 @@
   function stageUnlocked(st) { var i = STAGES.indexOf(st); return i === 0 || stageCleared(STAGES[i - 1].id); }
   function chapterAllClear(ci) { return D.CHAPTERS[ci].stages.every(function (s) { return stageCleared(s.id); }); }
   function hardUnlocked(st) { return chapterAllClear(st.ci); }
+  var mapBgShown = null;
+  function setMapBg(key) {                          // 每章有自己的選關地圖；切換時淡出再淡入
+    var url = D.ASSETS.backgrounds[key] || D.ASSETS.backgrounds.map;
+    if (mapBgShown === url) return;
+    var first = mapBgShown === null; mapBgShown = url;
+    $$('.scene-img.bg-map').forEach(function (el) {
+      if (first) { el.style.backgroundImage = 'url("' + url + '")'; return; }
+      el.classList.add('is-swap');
+      var im = new Image();
+      im.onload = im.onerror = function () { setTimeout(function () { el.style.backgroundImage = 'url("' + url + '")'; el.classList.remove('is-swap'); }, 120); };
+      im.src = url;
+    });
+  }
   function renderMap() {
     var ch = D.CHAPTERS[mapChapter];
+    setMapBg(ch.mapBg || 'map');
+    $('#screen-adventure').dataset.chapter = mapChapter + 1;
     $('#chapterTitle').innerHTML = ch.name + '<small id="chapterSub">第 ' + (mapChapter + 1) + ' 章</small>';
     $('#btnChapterPrev').disabled = mapChapter === 0;
     $('#btnChapterNext').disabled = mapChapter === D.CHAPTERS.length - 1;
@@ -1692,6 +1712,7 @@
     grantPreview({ coins: st.rewards.clear.coins }, mul, '通關', list);
     list.push({ k: 'exp', n: st.rewards.clear.exp * mul, tag: '每隻' });
     if (st.lord && !S.pets[st.lord]) list.push({ k: 'pet', id: st.lord, n: 1, tag: '領主' });
+    if (st.gift && !(S.gifts && S.gifts[st.id])) list.push({ k: 'pet', id: st.gift, n: 1, tag: '通關禮' });
     renderRewards($('#stageRewards'), list);
     var sw = $('#btnSweep'); sw.hidden = rec.stars < 3;
     sw.innerHTML = '掃蕩 <span class="sub"><svg class="ico" style="font-size:14px"><use href="#i-dew"/></svg> ' + D.SWEEP.costDew + '</span>';
@@ -1712,12 +1733,43 @@
   var teamCtx = null, teamPick = [];
   function openTeam(ctx) {
     teamCtx = ctx;
-    teamPick = S.team.filter(function (id) { return S.pets[id]; }).slice(0, D.BATTLE_RULES.teamSize);
-    if (!teamPick.length) teamPick = Object.keys(S.pets).slice(0, D.BATTLE_RULES.teamSize);
+    teamPick = S.team.filter(function (id) { return S.pets[id] && !isAway(id); }).slice(0, D.BATTLE_RULES.teamSize);
+    if (!teamPick.length) teamPick = Object.keys(S.pets).filter(function (id) { return !isAway(id); }).slice(0, D.BATTLE_RULES.teamSize);
     var info = ctx.mode === 'endless' ? '無盡晨霧・撐越久獎勵越多' : (function () { var st = STAGE(ctx.id); return st.id + ' ' + st.name + '・' + D.DIFFICULTY[ctx.diff].name + '・推薦 Lv.' + (st.recommendLv + (ctx.diff === 'hard' ? 6 : 0)); })();
     var cap = ctx.mode === 'endless' ? (D.BATTLE_RULES.endlessDeployCap || 6) : (D.CHAPTERS[STAGE(ctx.id).ci].deployCap || D.BATTLE_RULES.maxDeployed);
     $('#teamStageInfo').textContent = info + '（帶 ' + D.BATTLE_RULES.teamSize + ' 隻・同時上場 ' + cap + ' 隻）';
     renderTeam(); UI.openModal('modalTeam');
+  }
+  /* ---------- 營地成員：最多 6 隻喜歡的精靈留在營地，其他在精靈屋休息 ---------- */
+  var CREW_MAX = 6, crewPick = [];
+  function campCrew() {
+    var own = Object.keys(S.pets);
+    var away = awayIds(); own = own.filter(function (id) { return away.indexOf(id) < 0; });
+    var c = (S.campCrew || []).filter(function (id) { return S.pets[id] && away.indexOf(id) < 0; });
+    if (!c.length) c = own.slice(0, CREW_MAX);             // 沒設定過：先放最早的 6 隻
+    return c.slice(0, CREW_MAX);
+  }
+  function openCrew() { crewPick = campCrew().slice(); renderCrew(); UI.openModal('modalCrew'); }
+  function renderCrew() {
+    var pool = $('#crewPool'); pool.innerHTML = '';
+    $('#crewInfo').textContent = '點選喜歡的精靈留在營地陪你（' + crewPick.length + ' / ' + CREW_MAX + '），其他會在精靈屋休息';
+    Object.keys(S.pets).forEach(function (id) {
+      var c = petCard(id), k = crewPick.indexOf(id);
+      c.appendChild(el('span', 'pick-no crew-heart', k >= 0 ? '♥' : ''));
+      if (k >= 0) c.classList.add('is-picked');
+      c.addEventListener('click', function () {
+        var j = crewPick.indexOf(id);
+        if (j >= 0) { if (crewPick.length <= 1) { UI.toast('營地至少留一隻陪你'); return; } crewPick.splice(j, 1); }
+        else if (crewPick.length >= CREW_MAX) { UI.toast('營地最多 ' + CREW_MAX + ' 隻，先取消一隻再換'); Sound.play('bump'); return; }
+        else crewPick.push(id);
+        Sound.play('pop'); renderCrew();
+      });
+      pool.appendChild(c);
+    });
+  }
+  function saveCrew() {
+    S.campCrew = crewPick.slice(); markDirty(); UI.closeModal('modalCrew');
+    Camp.sync(); UI.toast('營地成員更新好了', 'good');
   }
   function renderTeam() {
     var slots = $('#teamSlots'); slots.innerHTML = '';
@@ -1731,7 +1783,9 @@
       var c = petCard(id), k = teamPick.indexOf(id);
       c.appendChild(el('span', 'pick-no', k >= 0 ? String(k + 1) : ''));
       if (k >= 0) c.classList.add('is-picked');
+      if (isAway(id)) { c.classList.add('is-away'); c.appendChild(el('span', 'exped-match is-away', '遠征中')); }
       c.addEventListener('click', function () {
+        if (isAway(id)) { UI.toast('牠去遠征了，回來後才能出戰'); Sound.play('bump'); return; }
         var j = teamPick.indexOf(id);
         if (j >= 0) teamPick.splice(j, 1);
         else if (teamPick.length >= D.BATTLE_RULES.teamSize) { UI.toast('最多帶 ' + D.BATTLE_RULES.teamSize + ' 隻喔'); Sound.play('bump'); return; }
@@ -1740,6 +1794,9 @@
       });
       pool.appendChild(c);
     });
+    var ready = D.SYNERGIES.filter(function (s) { return s.pets.every(function (id) { return teamPick.indexOf(id) >= 0; }); });
+    var near = D.SYNERGIES.filter(function (s) { var n = s.pets.filter(function (id) { return teamPick.indexOf(id) < 0; }); return n.length === 1 && S.pets[n[0]]; });
+    $('#teamSyn').innerHTML = ready.length || near.length ? (ready.length ? '<p class="ts-h">可以觸發的連攜（一起派上場）</p><ul>' + synHTML(ready) + '</ul>' : '') + (near.length ? '<p class="ts-h is-soft">再帶 1 隻就能觸發</p><ul class="is-near">' + synHTML(near) + '</ul>' : '') : '';
     $('#btnTeamGo').disabled = !teamPick.length;
   }
 
@@ -1772,7 +1829,7 @@
     f.style.setProperty('--bf-w', w + 'px'); f.style.setProperty('--bf-h', h + 'px'); f.style.setProperty('--bw', w + 'px');
     f.style.left = (W - w) / 2 + 'px'; f.style.top = top + 'px';
     f.classList.toggle('is-full', full);
-    var EC = { battle: ['#AEAE82', '#B8B98B'], battle_ch2: ['#A8AD83', '#AEA07A'], battle_ch3: ['#A2A77D', '#AA9C76'], battle_ch4: ['#5B756B', '#566F64'], battle_ch5: ['#E1DAE9', '#EADEC7'] }[B.BF.bg] || ['#A8AD83', '#AEA07A'];
+    var EC = { battle: ['#AEAE82', '#B8B98B'], battle_ch2: ['#A8AD83', '#AEA07A'], battle_ch3: ['#A2A77D', '#AA9C76'], battle_ch4: ['#5B756B', '#566F64'], battle_ch5: ['#E1DAE9', '#EADEC7'], battle_mist: ['#A0A994', '#BEC4B0'] }[B.BF.bg] || ['#A8AD83', '#AEA07A'];
     $('#screen-battle').style.setProperty('--bf-edge-t', EC[0]); $('#screen-battle').style.setProperty('--bf-edge-b', EC[1]);
     $('.bf-img', f).style.backgroundImage = 'url("' + D.ASSETS.backgrounds[B.BF.bg] + '")';
     B.W = w; B.H = h;
@@ -1947,6 +2004,7 @@
       shockT: E.special && E.special.type === 'shockwave' ? E.special.interval * 0.6 : 0,
       sumT: E.special && E.special.type === 'summon' ? E.special.interval * 0.7 : 0,
       shield: E.special && E.special.type === 'shield' ? hp * E.special.shieldPct / 100 : 0,
+      spT: E.special && E.special.interval ? E.special.interval * 0.6 : 0, hidden: false, hideT: 0,
       dotAcc: 0, dotShow: 0, scale: M.atk, x: 0, y: 0, coinsOverride: item.coins
     };
     if (from) en.lane += rand(-0.03, 0.03);
@@ -1958,6 +2016,7 @@
     }
     B.enemies.push(en);
     var p = enemyPos(en); en.x = p.x; en.y = p.y;
+    if (E.tip && !item.child && S.seenEnemies && !S.seenEnemies[item.e]) { S.seenEnemies[item.e] = 1; markDirty(); enemyTip(item.e); }
     if (en.boss && !from) { banner(E.name + ' 出現！', true); Sound.play('shock'); }
     return en;
   }
@@ -2124,6 +2183,13 @@
   function unitRadius(u) { var k = BR.rangeUnitPct[u.role] || 12; return u.st.range * k / 100 * B.W; }
   function buffSum(u, type, key) { return u.buffs.reduce(function (a, b) { return a + (b.type === type ? (b[key] || 0) : 0); }, 0); }
   function auraSum(stat) { return B.pets.reduce(function (a, p) { return a + (p.passive && p.passive.type === 'auraBuff' && p.passive.stat === stat ? p.passive.pct : 0); }, 0); }
+  function effAtk(u) { return u.st.atk * (1 + (u.buffs.reduce(function (a, b) { return b.type === 'atkUp' ? Math.max(a, b.pct) : a; }, 0) + buffSum(u, 'synAtk', 'pct')) / 100); }
+  function traitMul(u, en) { return u.trait && u.trait.type === 'vsFlying' && en.flying ? 1 + u.trait.pct / 100 : 1; }
+  function cheer(p, src) {                          // 河石小水獺：被治療的夥伴攻擊上升
+    var t = src.trait; if (!t || t.type !== 'healAtkUp' || p.dead) return;
+    p.buffs = p.buffs.filter(function (b) { return b.type !== 'atkUp'; });
+    p.buffs.push({ type: 'atkUp', pct: t.pct, t: t.sec });
+  }
   function effDef(u) { return u.st.def * (1 + (buffSum(u, 'buff', 'pct') + auraSum('def')) / 100); }
   function effBlock(u) { return u.role === 'guardian' ? u.st.block + buffSum(u, 'block', 'add') : 0; }
   function effAspdMul(u) {
@@ -2132,12 +2198,12 @@
     return m;
   }
   function dmgReducePct(u) {
-    return u.buffs.reduce(function (a, b) { return b.type === 'dmgReduce' ? Math.max(a, b.pct) : a; }, 0) + (u.st.dmgDown || 0) + (B.blessing && B.blessing.dmgDownPct ? B.blessing.dmgDownPct : 0);
+    return u.buffs.reduce(function (a, b) { return b.type === 'dmgReduce' ? Math.max(a, b.pct) : a; }, 0) + buffSum(u, 'synDR', 'pct') + (u.trait && u.trait.type === 'dmgTaken' ? u.trait.pct : 0) + (u.st.dmgDown || 0) + (B.blessing && B.blessing.dmgDownPct ? B.blessing.dmgDownPct : 0);
   }
   function enemyDef(en) { return en.def * (1 - (en.defDownT > 0 ? en.defDownPct : 0) / 100); }
   function enemyPos(en) { var p = pathAt(en.path, en.prog); return { x: p.x + p.nx * en.lane * B.W, y: p.y + p.ny * en.lane * B.W, dx: p.dx }; }
   function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
-  function enemiesNear(u, r, groundOnly) { return B.enemies.filter(function (e) { return !e.dead && (!groundOnly || !e.flying) && dist(e, u) <= r; }); }
+  function enemiesNear(u, r, groundOnly) { return B.enemies.filter(function (e) { return !e.dead && !e.hidden && (!groundOnly || !e.flying) && dist(e, u) <= r; }); }
   function calcDmg(atk, def, aEl, dEl, crit, critDmg, mul) {
     var base = Math.max(atk * BR.damage.minRatio, atk - def) * (mul || 1), em = elemMul(aEl, dEl);
     base *= em;
@@ -2146,9 +2212,16 @@
     return { dmg: Math.max(1, Math.round(base)), crit: isCrit, em: em };
   }
   function applyTrait(u, en) {
-    var t = u.trait; if (!t || en.dead) return;
-    if (t.type === 'onHitSlow') { en.slowT = Math.max(en.slowT, t.sec); en.slowPct = Math.max(en.slowPct, t.pct); }
-    if (t.type === 'onHitDefDown') { en.defDownT = Math.max(en.defDownT, t.sec); en.defDownPct = Math.max(en.defDownPct, t.pct); }
+    var t = u.trait; if (!t) return;
+    if (t.type === 'onHitSlow' && !en.dead) { en.slowT = Math.max(en.slowT, t.sec); en.slowPct = Math.max(en.slowPct, t.pct); }
+    if (t.type === 'onHitDefDown' && !en.dead) { en.defDownT = Math.max(en.defDownT, t.sec); en.defDownPct = Math.max(en.defDownPct, t.pct); }
+    if (t.type === 'splash') {                        // 燈籠小熊貓：普攻波及旁邊的怪物
+      var pct = t.pct + (u.passive && u.passive.type === 'splashAdd' ? u.passive.add : 0), r = t.radiusPct / 100 * B.W;
+      B.enemies.forEach(function (o) {
+        if (o === en || o.dead || o.hidden || dist(o, en) > r) return;
+        hitEnemy(o, calcDmg(effAtk(u) * pct / 100, enemyDef(o), u.el, o.el, 0, 100, traitMul(u, o)), u);
+      });
+    }
   }
 
   /* ---------- 傷害與治療 ---------- */
@@ -2157,6 +2230,8 @@
     var tired = en.blockT > 20 ? Math.min(2.5, 1 + Math.floor((en.blockT - 20) / 10 + 1) * 0.25) : 1;   // 被擋超過 20 秒會累：每 10 秒受傷 +25%，避免僵持
     if (tired > 1 && !en.tiredShown) { en.tiredShown = true; floatText(en.x, en.y - B.W * 0.22, '累了…', 'is-text'); }
     var dmg = Math.round(r.dmg * tired), cls = (r.crit ? 'is-crit ' : '') + (r.em > 1 ? 'is-strong' : r.em < 1 ? 'is-weak' : '');
+    var rs = en.E.special;
+    if (rs && rs.type === 'rangedResist' && src && src.role !== 'guardian') { dmg = Math.max(1, Math.round(dmg * (1 - rs.pct / 100))); cls = 'is-weak'; }   // 棉花雲羊：遠程打牠比較不痛
     if (en.shield > 0) {                              // 護盾岩龜：護盾吸收並大幅減傷
       en.shield -= dmg;
       dmg = Math.max(1, Math.round(dmg * (1 - en.E.special.reducePct / 100)));
@@ -2176,6 +2251,7 @@
     if (en.blockedBy) { en.blockedBy.blocking = en.blockedBy.blocking.filter(function (x) { return x !== en; }); en.blockedBy = null; }
     var EL = en.elite ? D.ELITE_MODIFIER : null, sp = en.E.special;
     var coins = en.child ? (sp && sp.childCoins) || 1 : Math.round(en.E.rewards.coins * (EL ? EL.coinsMul : 1));
+    if (src && src.trait && src.trait.type === 'coinOnKill') coins += src.trait.add + (src.passive && src.passive.type === 'coinOnKill' ? src.passive.add : 0);   // 礦燈小鼴鼠：掘寶
     B.loot.coins += coins;
     if (!en.child) en.E.rewards.drops.forEach(function (d) {
       if (Math.random() * 100 < d.chance * (EL ? EL.dropChanceMul : 1)) B.loot.mats[d.id] = (B.loot.mats[d.id] || 0) + d.n;
@@ -2221,6 +2297,8 @@
     floatText(u.x, u.y - B.W * 0.17, sk.name, 'is-text');
     var radius = unitRadius(u) * (sk.target === 'enemiesInRange3Lanes' ? 1.25 : 1);
     var foes = sk.target === 'blocked' ? (u.blocking.length ? u.blocking.slice() : enemiesNear(u, unitRadius(u), true)) : enemiesNear(u, radius, u.role === 'guardian');
+    if (sk.target === 'highestHp') foes = foes.sort(function (a, b) { return b.hp - a.hp; }).slice(0, 1);
+    if (sk.target === 'allEnemies') foes = B.enemies.filter(function (e) { return !e.dead && !e.hidden; });
     var allies = sk.target === 'allAllies' ? B.pets.slice() : B.pets.filter(function (p) { return dist(p, u) <= unitRadius(u); });
     fxRing(u.x, u.y, radius * 2, true);
     sk.effects.forEach(function (e) {
@@ -2228,16 +2306,16 @@
       switch (e.type) {
         case 'buff': u.buffs.push({ type: 'buff', stat: e.stat, pct: e.pct, t: sk.duration }); break;
         case 'block': u.buffs.push({ type: 'block', add: e.add, t: sk.duration }); break;
-        case 'aspd': u.buffs.push({ type: 'aspd', mul: e.mul, t: sk.duration }); break;
+        case 'aspd': (e.target === 'allAllies' ? B.pets : [u]).forEach(function (p) { p.buffs = p.buffs.filter(function (b) { return !(b.type === 'aspd' && b.team); }); p.buffs.push({ type: 'aspd', mul: e.mul, t: sk.duration, team: e.target === 'allAllies' }); }); break;
         case 'energy': B.energy = Math.min(BR.energy.max, B.energy + e.add); floatText(u.x, u.y - B.W * 0.22, '+' + e.add + ' 能量', 'is-text'); break;
         case 'heal':
           (e.target === 'self' ? [u] : e.target === 'allAllies' ? B.pets.slice() : allies).forEach(function (p) {
-            healPet(p, e.maxHpPct ? p.maxHp * e.maxHpPct / 100 : u.st.atk * e.atkPct / 100 * (1 + u.st.healPct / 100));
+            healPet(p, e.maxHpPct ? p.maxHp * e.maxHpPct / 100 : u.st.atk * e.atkPct / 100 * (1 + u.st.healPct / 100)); cheer(p, u);
           });
           Sound.play('heal'); break;
         case 'hot': (sk.target === 'allAllies' ? B.pets : allies).forEach(function (p) { p.buffs.push({ type: 'hot', pct: e.maxHpPct, t: dur, acc: 0 }); }); break;
         case 'dmgReduce': (sk.target === 'allAllies' ? B.pets : allies).forEach(function (p) { p.buffs.push({ type: 'dmgReduce', pct: e.pct, t: sk.duration }); }); break;
-        case 'damage': foes.forEach(function (en) { hitEnemy(en, calcDmg(u.st.atk * e.atkPct / 100, enemyDef(en), u.el, en.el, u.st.critRate, u.st.critDmg), u); }); break;
+        case 'damage': foes.forEach(function (en) { hitEnemy(en, calcDmg(effAtk(u) * e.atkPct / 100, enemyDef(en), u.el, en.el, u.st.critRate, u.st.critDmg, traitMul(u, en)), u); }); break;
         case 'knockback':
           foes.forEach(function (en) {
             if (en.dead || en.boss) return;
@@ -2258,7 +2336,7 @@
     if (types.indexOf('energy') >= 0) return true;
     var hurt = B.pets.some(function (p) { return p.hp / p.maxHp < 0.7; });
     if (types.indexOf('heal') >= 0 || types.indexOf('hot') >= 0 || types.indexOf('dmgReduce') >= 0) { if (hurt) return true; }
-    if (sk.target === 'blocked' || sk.target === 'self') return u.blocking.length > 0 || enemiesNear(u, unitRadius(u) * 1.3).length > 0;
+    if (sk.target === 'blocked' || sk.target === 'self' || u.role === 'guardian') return u.blocking.length > 0 || enemiesNear(u, unitRadius(u) * 1.3).length > 0;
     return enemiesNear(u, unitRadius(u) * (sk.target === 'enemiesInRange3Lanes' ? 1.25 : 1)).length > 0;
   }
 
@@ -2267,16 +2345,181 @@
     if (!B.active) return;
     var dt = Math.min(0.05, Math.max(0, (ts - B.lastTs) / 1000));
     B.lastTs = ts;
-    if (!B.paused) { for (var i = 0; i < B.speed; i++) { update(dt); if (!B.active) return; } render(dt); }
+    if (!B.paused) {
+      if (B.hold > 0) { B.hold -= dt; render(0); }      // 新怪物說明：畫面停一下
+      else { for (var i = 0; i < B.speed; i++) { update(dt); if (!B.active) return; } render(dt); }
+    }
     requestAnimationFrame(battleLoop);
+  }
+
+  /* =================================================================
+   * 夥伴遠征：沒上場的夥伴出去走走，回來帶素材、經驗和明信片（用真實時間，離線也會走）
+   * ================================================================= */
+  var EX = D.EXPEDITION, expedPick = { place: null, dur: 'long', pets: [] };
+  function expedState() {
+    if (!S.exped) S.exped = { slots: [], cards: [] };
+    while (S.exped.slots.length < EX.slots) S.exped.slots.push(null);
+    return S.exped;
+  }
+  function awayIds() { var a = []; expedState().slots.forEach(function (s) { if (s) a = a.concat(s.pets); }); return a; }
+  function isAway(id) { return awayIds().indexOf(id) >= 0; }
+  function expedDone(s) { return s && now() >= s.end; }
+  function expedReadyIdx() { var r = []; expedState().slots.forEach(function (s, i) { if (expedDone(s)) r.push(i); }); return r; }
+  function placeOf(id) { return EX.places.find(function (p) { return p.id === id; }); }
+  function durOf(id) { return EX.durations.find(function (x) { return x.id === id; }); }
+  function expedMul(s) {
+    var P = placeOf(s.place), du = durOf(s.dur);
+    var elem = s.pets.some(function (id) { return PETS[id].element === P.element; });
+    return du.mul * (1 + EX.petBonusPct / 100 * (s.pets.length - 1)) * (elem ? 1 + EX.elementBonusPct / 100 : 1);
+  }
+  function fmtLeft(ms) { var m = Math.max(0, Math.ceil(ms / 60000)), h = Math.floor(m / 60); return h ? h + ' 小時 ' + (m % 60) + ' 分' : m + ' 分'; }
+  function claimExped(i, quiet) {                    // 回傳 { list, line }；quiet 時不跳視窗（一鍵領取用）
+    var E = expedState(), s = E.slots[i]; if (!expedDone(s)) return null;
+    var P = placeOf(s.place), du = durOf(s.dur), mul = expedMul(s), rew = { coins: Math.round(P.coins * mul), mats: {}, items: {} };
+    Object.keys(P.mats).forEach(function (m) { var n = Math.round(randInt(P.mats[m][0], P.mats[m][1]) * mul); if (n > 0) rew.mats[m] = n; });
+    if (P.items) Object.keys(P.items).forEach(function (k) { var x = P.items[k] * mul, n = Math.floor(x) + (Math.random() < x % 1 ? 1 : 0); if (n > 0) rew.items[k] = n; });
+    var list = grant(rew), exp = EX.expPerHour * du.hours;
+    s.pets.forEach(function (id) { if (S.pets[id]) addExp(id, exp); });
+    list.push({ k: 'exp', n: exp, tag: '每隻' });
+    var names = s.pets.map(function (id) { return petName(id); }).join('和');
+    var line = pick(P.lines).replace('{n}', names);
+    E.cards.unshift({ t: now(), place: P.name, pet: s.pets[0], text: line });
+    E.cards = E.cards.slice(0, 12);
+    E.slots[i] = null;
+    markDirty();
+    if (!quiet) { showRewards('遠征回來了', list, 'hatch', '📮 ' + line); renderExped(); refreshDots(); Camp.sync && Camp.sync(); }
+    return { list: list, line: line };
+  }
+  function renderExped() {
+    var box = $('#expedSlots'); if (!box) return;
+    var open = stageCleared(EX.unlock);
+    $('#expedLocked').hidden = open; $('#expedBoard').hidden = !open;
+    box.innerHTML = '';
+    expedState().slots.forEach(function (s, i) {
+      var c = el('div', 'exped-slot');
+      if (!s) {
+        c.classList.add('is-empty');
+        c.innerHTML = '<div class="es-main"><b>遠征隊 ' + (i + 1) + '</b><span>在營地休息中</span></div><button class="btn btn-sage btn-sm">派遣</button>';
+        $('button', c).addEventListener('click', function () { openExpedPick(i); });
+      } else {
+        var P = placeOf(s.place), du = durOf(s.dur), done = expedDone(s), pct = clamp((now() - s.start) / (s.end - s.start) * 100, 0, 100);
+        c.innerHTML = '<div class="es-faces"></div><div class="es-main"><b>' + P.name + '・' + du.name + '</b><span>' + (done ? '回來了！帶著明信片' : '還要 ' + fmtLeft(s.end - now())) + '</span><i class="es-bar"><i style="width:' + pct + '%"></i></i></div>' +
+          (done ? '<button class="btn btn-honey btn-sm">領取</button>' : '');
+        var f = $('.es-faces', c);
+        s.pets.forEach(function (id) { var a = el('div', 'art'); f.appendChild(a); UI.setArt(a, petArt(id), PETS[id].fallback); });
+        if (done) { c.classList.add('is-done'); $('button', c).addEventListener('click', function () { claimExped(i); }); }
+      }
+      box.appendChild(c);
+    });
+    var cards = $('#expedCards'); cards.innerHTML = '';
+    var E = expedState();
+    if (!E.cards.length) cards.appendChild(el('p', 'exped-none', '夥伴回來後，明信片會收在這裡。'));
+    E.cards.slice(0, 6).forEach(function (k) {
+      var c = el('div', 'exped-card', '<div class="art"></div><div><small></small><p></p></div>');
+      UI.setArt($('.art', c), petArt(k.pet), PETS[k.pet] ? PETS[k.pet].fallback : null);
+      var dt = new Date(k.t); $('small', c).textContent = (dt.getMonth() + 1) + '/' + dt.getDate() + '・' + k.place; $('p', c).textContent = k.text;
+      cards.appendChild(c);
+    });
+  }
+  function openExpedPick(slot) {
+    expedPick = { slot: slot, place: expedPick.place, dur: expedPick.dur || 'long', pets: [] };
+    var ok = EX.places.filter(function (p) { return stageCleared(p.unlock); });
+    if (!expedPick.place || !ok.some(function (p) { return p.id === expedPick.place; })) expedPick.place = ok.length ? ok[ok.length - 1].id : null;
+    renderExpedPick(); UI.openModal('modalExped');
+  }
+  function renderExpedPick() {
+    var pl = $('#expedPlaces'); pl.innerHTML = '';
+    EX.places.forEach(function (P) {
+      var open = stageCleared(P.unlock), b = el('button', 'exped-place' + (expedPick.place === P.id ? ' is-active' : '') + (open ? '' : ' is-locked'));
+      var mats = Object.keys(P.mats).map(function (m) { return D.MATERIALS[m].name; }).join('、') + (P.items ? '、元氣森果' : '');
+      b.innerHTML = '<b>' + P.name + '</b><span class="el-chip" data-el="' + P.element + '">' + D.ELEMENTS[P.element].name + '</span><small>' + (open ? mats : '通關 ' + P.unlock + ' 後開放') + '</small>';
+      if (open) b.addEventListener('click', function () { expedPick.place = P.id; Sound.play('click'); renderExpedPick(); });
+      pl.appendChild(b);
+    });
+    $$('#expedDur button').forEach(function (b) { b.classList.toggle('is-active', b.dataset.dur === expedPick.dur); });
+    var P = placeOf(expedPick.place), pool = $('#expedPool'); pool.innerHTML = '';
+    var away = awayIds();
+    Object.keys(S.pets).forEach(function (id) {
+      if (away.indexOf(id) >= 0) return;
+      var c = petCard(id), k = expedPick.pets.indexOf(id);
+      c.appendChild(el('span', 'pick-no', k >= 0 ? String(k + 1) : ''));
+      if (k >= 0) c.classList.add('is-picked');
+      if (P && PETS[id].element === P.element) c.appendChild(el('span', 'exped-match', '同屬性'));
+      c.addEventListener('click', function () {
+        var j = expedPick.pets.indexOf(id);
+        if (j >= 0) expedPick.pets.splice(j, 1);
+        else if (expedPick.pets.length >= EX.maxPets) { UI.toast('一隊最多 ' + EX.maxPets + ' 隻'); Sound.play('bump'); return; }
+        else expedPick.pets.push(id);
+        renderExpedPick();
+      });
+      pool.appendChild(c);
+    });
+    var info = '';
+    if (P && expedPick.pets.length) {
+      var s = { place: P.id, dur: expedPick.dur, pets: expedPick.pets }, du = durOf(expedPick.dur);
+      info = '預估金幣約 ' + Math.round(P.coins * expedMul(s)) + '・每隻經驗 +' + EX.expPerHour * du.hours + (expedPick.pets.some(function (id) { return PETS[id].element === P.element; }) ? '・同屬性加成 +' + EX.elementBonusPct + '%' : '');
+    } else info = '選 1–' + EX.maxPets + ' 隻夥伴；同屬性收穫 +' + EX.elementBonusPct + '%，每多 1 隻再 +' + EX.petBonusPct + '%';
+    $('#expedInfo').textContent = info;
+    $('#btnExpedGo').disabled = !(P && expedPick.pets.length);
+  }
+  function startExped() {
+    var du = durOf(expedPick.dur), t = now();
+    expedState().slots[expedPick.slot] = { place: expedPick.place, dur: du.id, pets: expedPick.pets.slice(), start: t, end: t + du.hours * 3600000 };
+    S.team = S.team.filter(function (id) { return expedPick.pets.indexOf(id) < 0; });
+    markDirty(); UI.closeModal('modalExped'); Sound.play('click');
+    UI.toast(expedPick.pets.map(function (id) { return petName(id); }).join('和') + ' 出發去' + placeOf(expedPick.place).name + '了，' + du.hours + ' 小時後回來', 'good');
+    renderExped(); Camp.sync && Camp.sync();
+  }
+
+  /* ---------- 夥伴連攜 ---------- */
+  function synOf(id) { return D.SYNERGIES.filter(function (s) { return s.pets.indexOf(id) >= 0; }); }
+  function updateSynergies(dt) {
+    var alive = B.pets.filter(function (p) { return !p.dead; });
+    var key = alive.map(function (p) { return p.id; }).sort().join(',');
+    if (key !== B.synKey) {                          // 場上成員變了才重新計算
+      B.synKey = key;
+      var ids = alive.map(function (p) { return p.id; }), prev = B.synActive || [];
+      alive.forEach(function (p) { p.buffs = p.buffs.filter(function (b) { return !b.syn; }); });
+      B.synEnergy = 0; B.synRegen = 0;
+      B.synActive = D.SYNERGIES.filter(function (s) { return s.pets.every(function (id) { return ids.indexOf(id) >= 0; }); }).map(function (s) { return s.id; });
+      B.synActive.forEach(function (sid) {
+        var s = D.SYNERGIES.find(function (x) { return x.id === sid; }), e = s.eff;
+        var who = e.target === 'team' ? alive : alive.filter(function (p) { return s.pets.indexOf(p.id) >= 0; });
+        who.forEach(function (p) {
+          if (e.def) p.buffs.push({ type: 'buff', stat: 'def', pct: e.def, t: 1e9, syn: true });
+          if (e.atk) p.buffs.push({ type: 'synAtk', pct: e.atk, t: 1e9, syn: true });
+          if (e.aspd) p.buffs.push({ type: 'aspd', mul: 1 + e.aspd / 100, t: 1e9, syn: true });
+          if (e.dmgReduce) p.buffs.push({ type: 'synDR', pct: e.dmgReduce, t: 1e9, syn: true });
+        });
+        if (e.energy) B.synEnergy += e.energy;
+        if (e.regen) B.synRegen += e.regen;
+        if (prev.indexOf(sid) < 0) {                   // 新觸發：提示一下
+          alive.forEach(function (p) { if (s.pets.indexOf(p.id) >= 0) floatText(p.x, p.y - B.W * 0.2, '連攜！', 'is-text'); });
+          UI.toast('連攜「' + s.name + '」：' + s.desc.split('：').pop(), 'good');
+          S.synSeen = S.synSeen || {}; if (!S.synSeen[sid]) { S.synSeen[sid] = 1; markDirty(); }
+        }
+      });
+    }
+    if (B.synRegen) {
+      B.synRegenT = (B.synRegenT || 0) + dt;
+      if (B.synRegenT >= 2) { B.synRegenT -= 2; alive.forEach(function (q) { healPet(q, q.maxHp * B.synRegen / 100 * 2, true); }); }
+    }
+  }
+  function synHTML(list, ownedOnly) {                // 連攜清單（夥伴詳細頁、隊伍畫面共用）
+    return list.map(function (s) {
+      var names = s.pets.map(function (id) { var has = !!S.pets[id]; return '<span class="' + (has ? '' : 'is-missing') + '">' + (has ? petName(id) : '？？？') + '</span>'; }).join('＋');
+      return '<li><b>' + s.name + '</b>' + names + '<small>' + s.desc.split('：').pop() + '</small></li>';
+    }).join('');
   }
   function update(dt) {
     B.t += dt;
     var regen = BR.energy.regenPerSec + B.pets.reduce(function (a, p) {
       return a + (p.passive && p.passive.type === 'energyRegen' ? p.passive.add : 0) + (p.trait && p.trait.type === 'energyRegen' ? p.trait.add : 0);
     }, 0);
+    regen += B.synEnergy || 0;
     B.energy = Math.min(BR.energy.max, B.energy + regen * dt);
     if (B.replay) replayTick();
+    updateSynergies(dt);
 
     if (B.mode === 'endless' && B.t >= B.nextWaveT && !B.queue.length) queueEndlessWave();
     while (B.queue.length && B.queue[0].t <= B.t) {
@@ -2308,7 +2551,7 @@
         if (!hurt) { u.atkT = 0.25; return; }
         u.atkT = u.st.aspd;
         pulse(u.dom, 'is-attacking');
-        shootProj(u, hurt, function () { healPet(hurt, u.st.atk * (1 + u.st.healPct / 100)); });
+        shootProj(u, hurt, function () { healPet(hurt, u.st.atk * (1 + u.st.healPct / 100)); cheer(hurt, u); });
         Sound.play('heal');
         return;
       }
@@ -2327,7 +2570,7 @@
       lunge(u, targets[0], u.role === 'guardian' ? 0.32 : -0.08);
       var mul = targets.length > 1 && u.passive && u.passive.dmgPct ? u.passive.dmgPct / 100 : 1;
       targets.forEach(function (en) {
-        var res = calcDmg(u.st.atk, enemyDef(en), u.el, en.el, u.st.critRate, u.st.critDmg, mul);
+        var res = calcDmg(effAtk(u), enemyDef(en), u.el, en.el, u.st.critRate, u.st.critDmg, mul * traitMul(u, en));
         if (u.role === 'guardian') { hitEnemy(en, res, u); applyTrait(u, en); Sound.play('hit'); }
         else { shootProj(u, en, function () { hitEnemy(en, res, u); applyTrait(u, en); }); Sound.play('shoot'); }
       });
@@ -2370,7 +2613,35 @@
           en.sumT = enr ? sp.enrage.interval : sp.interval;
           var cnt = enr ? sp.enrage.count : sp.count;
           for (var k = 0; k < cnt; k++) { var m = spawnEnemy({ e: sp.enemy, lane: 1, elite: false, hpMul: 1 }, { path: en.path, prog: Math.max(0, en.prog - 0.025 - k * 0.015) }); m.lane += (k - (cnt - 1) / 2) * 0.03; }
-          floatText(en.x, en.y - B.W * 0.24, '召喚小栗球！', 'is-text'); Sound.play('crack');
+          floatText(en.x, en.y - B.W * 0.24, '召喚' + ENEMIES[sp.enemy].name + '！', 'is-text'); Sound.play('crack');
+        }
+      }
+      if (sp && sp.type === 'blink') {                  // 螢火迷光蟲：定時熄燈躲起來
+        if (en.hidden) { en.hideT -= dt; if (en.hideT <= 0) en.hidden = false; }
+        else { en.spT -= dt; if (en.spT <= 0) { en.spT = sp.interval; en.hidden = true; en.hideT = sp.sec; } }
+      }
+      if (sp && sp.type === 'healAura') {               // 打呼蘑菇：替附近怪物回血
+        en.spT -= dt;
+        if (en.spT <= 0) {
+          en.spT = sp.interval;
+          var hrad = sp.radiusPct / 100 * B.W, healed = 0;
+          B.enemies.forEach(function (o) {
+            if (o.dead || o.hp >= o.maxHp || dist(o, en) > hrad) return;
+            var add = Math.round(Math.min(o.maxHp - o.hp, o.maxHp * sp.pct / 100)); o.hp += add; healed++;
+            floatNum(o.x, o.y - B.W * 0.09, add, 'is-heal');
+          });
+          if (healed) { fxRing(en.x, en.y, hrad * 2, true); floatText(en.x, en.y - B.W * 0.18, '呼嚕～', 'is-text'); }
+        }
+      }
+      if (sp && sp.type === 'windPulse') {              // 蒲公英風暴女王：全場颳風
+        en.spT -= dt;
+        if (en.spT <= 0) {
+          en.spT = en.hp / en.maxHp <= sp.enrage.hpPctBelow / 100 ? sp.enrage.interval : sp.interval;
+          floatText(en.x, en.y - B.W * 0.3, '颳風了！', 'is-text'); Sound.play('shock'); pulse($('#bfield'), 'is-shake', 260);
+          B.pets.slice().forEach(function (p) {
+            var raw = Math.max(en.atk * sp.atkPct / 100 * 0.15, en.atk * sp.atkPct / 100 - effDef(p) * (1 - sp.defIgnorePct / 100));
+            hitPet(p, raw * elemMul(en.el, p.el));
+          });
         }
       }
       if (en.stunT > 0) return;
@@ -2382,6 +2653,11 @@
           var r = calcDmg(en.atk, effDef(bl), en.el, bl.el, 0, 100);
           lunge(en, bl, 0.25);
           hitPet(bl, r.dmg);
+          if (sp && sp.type === 'shockBlocker' && !bl.dead) {   // 靜電毛球：麻痺擋住牠的夥伴
+            if (!bl.buffs.some(function (b) { return b.shock; })) floatText(bl.x, bl.y - B.W * 0.2, '麻麻的…', 'is-text');
+            bl.buffs = bl.buffs.filter(function (b) { return !b.shock; });
+            bl.buffs.push({ type: 'aspd', mul: sp.aspdMul, t: sp.sec, shock: true });
+          }
           if (bl.passive && bl.passive.type === 'reflect' && !en.dead) hitEnemy(en, { dmg: Math.max(1, Math.round(r.dmg * bl.passive.pct / 100)), crit: false, em: 1 }, bl);
         }
         return;
@@ -2415,6 +2691,14 @@
       }
     });
     B.pets.forEach(function (p) { if (p.stunT > 0) p.stunT -= dt; });
+    B.pets.forEach(function (p) {                    // 雲鯨寶寶：鯨歌讓全隊慢慢回血（每 2 秒結算一次，不跳數字）
+      if (p.dead || !p.trait || p.trait.type !== 'teamRegen') return;
+      p.regenT = (p.regenT || 0) + dt;
+      if (p.regenT < 2) return;
+      p.regenT -= 2;
+      var pc = p.trait.pct + (p.passive && p.passive.type === 'teamRegen' ? p.passive.add : 0);
+      B.pets.forEach(function (q) { healPet(q, q.maxHp * pc / 100 * 2, true); });
+    });
     B.enemies = B.enemies.filter(function (e) { return !e.dead; });
     B.enemies.forEach(function (en) { var pp = enemyPos(en); en.x = pp.x; en.y = pp.y; });
 
@@ -2434,6 +2718,7 @@
       d.classList.toggle('is-stunned', en.stunT > 0);
       d.classList.toggle('is-slowed', en.slowPct > 0);
       d.classList.toggle('is-defdown', en.defDownT > 0);
+      d.classList.toggle('is-hidden', !!en.hidden);
     });
     B.pets.forEach(function (u) {
       var d = u.dom;
@@ -2504,6 +2789,15 @@
     $('#battleFx').appendChild(p);
     requestAnimationFrame(function () { requestAnimationFrame(function () { p.style.transform = 'translate(' + to.x + 'px,' + ty + 'px) rotate(' + ang + 'deg)'; }); });
     B.projs.push({ t: t, cb: function () { p.remove(); cb(); } });
+  }
+  function enemyTip(eid) {                         // 第一次遇到有特殊玩法的怪物：停一下，跳出一行說明
+    var E = ENEMIES[eid], box = $('#enemyTip');
+    if (!box) { box = el('div', 'enemy-tip', '<div class="art"></div><div><b></b><p></p></div>'); box.id = 'enemyTip'; $('#screen-battle').appendChild(box); }
+    UI.setArt($('.art', box), D.ASSETS.enemies[eid], E.fallback);
+    $('b', box).textContent = '新怪物：' + E.name; $('p', box).textContent = E.tip;
+    box.classList.remove('is-show'); void box.offsetWidth; box.classList.add('is-show');
+    clearTimeout(box._t); box._t = setTimeout(function () { box.classList.remove('is-show'); }, 3600);
+    B.hold = 1.2;
   }
   function banner(text, boss) {
     var b = $('#waveBanner'); $('#waveBannerText').textContent = text;
@@ -3075,6 +3369,7 @@
     $('#petSkillName').textContent = sk.name;
     $('#petSkillCd').textContent = '能量 ' + sk.cd + ' 秒充滿' + (sk.duration ? '・持續 ' + sk.duration + ' 秒' : '') + (P.trait ? '・特性：' + P.trait.desc : '');
     $('#petSkillDesc').textContent = P.skill.desc + (br ? '（路線強化：' + br.desc + '）' : '');
+    var sl = synOf(id); $('#petSyn').hidden = !sl.length; $('#petSyn').innerHTML = sl.length ? '<h6>夥伴連攜（一起在場上時觸發）</h6><ul>' + synHTML(sl) + '</ul>' : '';
     // 進化頁
     var track = $('#evoTrack'); track.innerHTML = '';
     (P.noEvolve ? [0] : [0, 1, 2]).forEach(function (k) {
@@ -3269,14 +3564,14 @@
 
     document.addEventListener('md:tab', function (e) {
       var t = e.detail.tab;
-      if (t === 'camp') { Camp.resize(); Camp.sync(); Camp.start(); } else Camp.stop();
+      if (t === 'camp') { Camp.resize(); Camp.sync(); Camp.start(); refreshDots(); } else Camp.stop();
       if (t === 'adventure') renderMap();
-      if (t === 'explore') { renderTrailEntrance(); renderForge(); }
+      if (t === 'explore') { renderTrailEntrance(); renderForge(); renderExped(); }
       if (t === 'pets') renderPets();
     });
     document.addEventListener('md:subtab', function (e) {
       if (e.detail.group === 'petfilter') { petFilter = e.detail.name; renderPets(); }
-      if (e.detail.group === 'explore') { if (e.detail.name === 'forge') renderForge(); else renderTrailEntrance(); }
+      if (e.detail.group === 'explore') { if (e.detail.name === 'forge') renderForge(); else if (e.detail.name === 'exped') renderExped(); else renderTrailEntrance(); }
       if (e.detail.group === 'quest') renderQuests();
     });
     document.addEventListener('md:modal-open', function (e) {
@@ -3311,6 +3606,10 @@
     $('#campBottle').addEventListener('click', function () { Camp.openBottle(); });
     $('#campBasket').addEventListener('click', function () { Camp.openBasket(); });
     $('#campClaimAll').addEventListener('click', claimAll);
+    $('#btnCrew').addEventListener('click', openCrew);
+    $$('#expedDur button').forEach(function (b) { b.addEventListener('click', function () { expedPick.dur = b.dataset.dur; renderExpedPick(); }); });
+    $('#btnExpedGo').addEventListener('click', startExped);
+    $('#btnCrewSave').addEventListener('click', saveCrew);
     $('#btnReplay').addEventListener('click', function (e) { e.stopPropagation(); if (B && B.active) toggleReplay(); });
     $('#btnZen').addEventListener('click', function () { setZen(true); });
     $('#btnSeasonClaim').addEventListener('click', claimSeason);
@@ -3479,6 +3778,25 @@
     renderPets(); refreshHUD();
   }
   /* 領主收服：通關 3-5／4-5／5-5 後獲得對應領主（舊存檔已通關者也會補發） */
+  function openNews() {
+    var N = D.META.whatsNew, box = $('#newsBody'); box.innerHTML = '';
+    function grid(title, ids, isPet) {
+      box.appendChild(el('h4', 'news-h', title));
+      var g = el('div', 'news-grid');
+      ids.forEach(function (id) {
+        var def = isPet ? PETS[id] : ENEMIES[id], c = el('div', 'news-card', '<div class="art"></div><span></span>');
+        UI.setArt($('.art', c), isPet ? D.ASSETS.pets[id] : D.ASSETS.enemies[id], def.fallback);
+        $('span', c).innerHTML = def.name + (isPet ? '<i>' + def.rarity + '</i>' : def.isBoss ? '<i>Boss</i>' : '');
+        g.appendChild(c);
+      });
+      box.appendChild(g);
+    }
+    grid('新夥伴', N.pets, true);
+    grid('新怪物', N.enemies, false);
+    box.appendChild(el('h4', 'news-h', '新玩法'));
+    var ul = el('ul', 'news-notes'); N.notes.forEach(function (t) { ul.appendChild(el('li', '', t)); }); box.appendChild(ul);
+    UI.openModal('modalNews');
+  }
   function checkLordClaims() {
     if (!S || busyNow()) return;
     var got = [];
@@ -3486,7 +3804,18 @@
       if (!st.lord || S.pets[st.lord] || !stageCleared(st.id)) return;
       obtainPet(st.lord, false); got.push({ k: 'pet', id: st.lord, n: 1, tag: '領主' });
     });
-    if (got.length) { markDirty(); renderPets(); showRewards('領主收服', got, 'hatch', '打倒關底領主後，牠被你的耐心打動，決定加入營地。'); }
+    var gifts = [];
+    STAGES.forEach(function (st) {                   // 第 3–5 章首次通關禮：指定新夥伴（已擁有就換成碎片）
+      if (!st.gift || !stageCleared(st.id)) return;
+      S.gifts = S.gifts || {}; if (S.gifts[st.id]) return;
+      S.gifts[st.id] = 1;
+      var r = obtainPet(st.gift, false);
+      gifts.push(r.isNew ? { k: 'pet', id: st.gift, n: 1, tag: '通關禮' } : { k: 'shard', id: st.gift, n: 1, tag: '通關禮' });
+    });
+    if (got.length || gifts.length) {
+      markDirty(); renderPets();
+      showRewards(got.length ? '領主收服' : '通關禮物', got.concat(gifts), 'hatch', got.length ? '打倒關底領主後，牠被你的耐心打動，決定加入營地。' : '一路走到這裡的你，遇見了新的旅伴。');
+    }
   }
 
   /* =================================================================
@@ -3547,7 +3876,7 @@
     S.weekShown = cur; markDirty();
     if (has) showWeekReview();
   }
-  function wellbeingTick() { checkWeekly(); checkSleep(); checkLordClaims(); }
+  function wellbeingTick() { checkWeekly(); checkSleep(); checkLordClaims(); refreshDots(); if ($('#exploreExped') && $('#exploreExped').classList.contains('is-active')) renderExped(); }
 
   function welcomeBack() {
     if (!S) return;
@@ -3569,8 +3898,10 @@
   }
   function prefetchArt() {                          // 營地顯示後，趁空檔先把其他畫面的背景和隊伍精靈載好，切換時不用等
     var list = [D.ASSETS.backgrounds.map, D.ASSETS.backgrounds.trail, D.ASSETS.backgrounds.battle];
+    var ss = { 3: 'spring', 4: 'spring', 5: 'spring', 9: 'autumn', 10: 'autumn', 11: 'autumn', 12: 'winter', 1: 'winter', 2: 'winter' }[new Date(now()).getMonth() + 1];
+    if (ss) list.unshift('./assets/bg_camp_' + ss + '.webp');
     Object.keys(S.pets).forEach(function (id) { list.push(petArt(id)); });
-    Object.keys(D.ASSETS.backgrounds).forEach(function (k) { if (/^battle_/.test(k)) list.push(D.ASSETS.backgrounds[k]); });
+    Object.keys(D.ASSETS.backgrounds).forEach(function (k) { if (/^(battle|map)_/.test(k)) list.push(D.ASSETS.backgrounds[k]); });
     var i = 0;
     (function next() { if (i >= list.length) return; var im = new Image(); im.onload = im.onerror = function () { setTimeout(next, 60); }; im.src = list[i++]; })();
   }
@@ -3580,6 +3911,12 @@
     if (!S.settings.soundOffOnce) { S.settings.soundOffOnce = true; S.settings.sound = false; markDirty(); }   // 改版：音效預設關閉，舊存檔也先關一次
     Sound.on = S.settings.sound === true;
     $('#btnSound').setAttribute('aria-pressed', Sound.on ? 'true' : 'false');
+    if (!S.seenEnemies) {
+      S.seenEnemies = {};
+      var OLD = /^enemy_0[1-9]$/;
+      STAGES.forEach(function (st) { if (!stageCleared(st.id)) return; st.waves.forEach(function (w) { w.spawns.forEach(function (sp) { if (OLD.test(sp.e)) S.seenEnemies[sp.e] = 1; }); }); });
+      markDirty();
+    }
     var off = isNew ? { gain: 0 } : settleOffline();
     checkDay();
     Object.keys(S.pets).forEach(queueEvoIfReady);
@@ -3591,12 +3928,16 @@
     setTimeout(function () {
       UI.hideSplash();
       if (!S.welcomed) {
-        S.welcomed = true; markDirty();
+        S.welcomed = true; S.newsSeen = D.META.whatsNew.id; markDirty();
         var starter = D.ECONOMY.newPlayer.pets.map(function (id) { return { k: 'pet', id: id, n: 1, tag: '夥伴' }; });
         showRewards('歡迎來到晨露森旅', [{ k: 'dew', n: D.ECONOMY.newPlayer.dew, tag: '新手禮' }].concat(starter), 'hatch');
         setTimeout(function () { UI.toast('點左上角「今日步數」記錄步數換露水', 'good'); }, 2400);
+      } else if (S.newsSeen !== D.META.whatsNew.id) {
+        S.newsSeen = D.META.whatsNew.id; markDirty(); openNews();
       } else if (urlSteps != null) {
         openStepsPrefill(urlSteps);
+      } else if (expedReadyIdx().length) {
+        UI.toast('遠征的夥伴回來了，按「收下今天的」或到探索 › 夥伴遠征領取', 'good');
       } else if (off.basket) {
         UI.toast('營火旁出現了下班收成籃，點一下領取', 'good');
       } else if (off.gain > 0) {
@@ -3609,10 +3950,11 @@
 
   // 測試與除錯用（不影響遊戲）
   window.MorningDew = {
+    openNews: openNews, openTeam: openTeam, renderExped: function () { renderExped(); }, expedFinish: function () { expedState().slots.forEach(function (s) { if (s) s.end = now() - 1; }); markDirty(); refreshDots(); renderExped(); },
     get save() { return S; }, get battle() { return B; },
     startTrail: startTrail, chooseTrail: chooseTrail, trailEventModal: function () { return trailEventModal.apply(null, arguments); },
     ambient: Ambient, startBreath: startBreath, stopBreath: stopBreath, setZen: setZen, openStepsPrefill: openStepsPrefill, exportSave: exportSave,
-    claimAll: claimAll, claimables: claimables,
+    claimAll: claimAll, claimables: claimables, openCrew: openCrew, campCrew: campCrew,
     camp: Camp, bondTouch: bondTouch, bondInfo: bondInfo, openBondStory: openBondStory, renderBond: renderBond, openPet: openPet,
     step: function (sec, dt) { dt = dt || 0.05; for (var t = 0; t < sec && B.active; t += dt) update(dt); if (B.active) render(dt); },
     deploy: function (id, spotId) { var sp = B.spots.find(function (s) { return s.id === spotId; }); B.selected = id; onSpotTap(sp); },
