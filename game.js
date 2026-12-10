@@ -1140,7 +1140,7 @@
           c.fillStyle = g; c.beginPath(); c.arc(x, y - s * 0.45 - jumpH, s * 0.6, 0, 7); c.fill();
         }
         var sx = 1 + breath * 0.035, sy = 1 - breath * 0.035, jx = 0;
-        if (p.asleep) { var sb = Math.sin(t * 1.3 + p.ph); sx = 1.06 + sb * 0.02; sy = 0.9 - sb * 0.02; }
+        if (p.asleep) { var sb = Math.sin(t * 1.3 + p.ph); sx = 1.01 + sb * 0.012; sy = 0.985 - sb * 0.012; }   // 睡覺：只有很輕的呼吸起伏，不再壓扁
         if (p.dragging) { sx = 0.96; sy = 1.08; }
         if (p.act && p.act.k === 'stretch') { var k2 = Math.sin((1 - p.act.t / p.act.d) * Math.PI); sy *= 1 + k2 * 0.14; sx *= 1 - k2 * 0.06; }
         if (p.act && p.act.k === 'shiver') jx = Math.sin(t * 60) * s * 0.012;
@@ -1796,7 +1796,10 @@
     });
     var ready = D.SYNERGIES.filter(function (s) { return s.pets.every(function (id) { return teamPick.indexOf(id) >= 0; }); });
     var near = D.SYNERGIES.filter(function (s) { var n = s.pets.filter(function (id) { return teamPick.indexOf(id) < 0; }); return n.length === 1 && S.pets[n[0]]; });
-    $('#teamSyn').innerHTML = ready.length || near.length ? (ready.length ? '<p class="ts-h">可以觸發的連攜（一起派上場）</p><ul>' + synHTML(ready) + '</ul>' : '') + (near.length ? '<p class="ts-h is-soft">再帶 1 隻就能觸發</p><ul class="is-near">' + synHTML(near) + '</ul>' : '') : '';
+    var chips = ready.slice(0, 4).map(function (s) { return '<div class="syn-chip"><b>✦ ' + s.name + '</b><span>' + s.desc.split('：').pop().replace(/。$/, '') + '</span></div>'; })
+      .concat(near.slice(0, 2).map(function (s) { var miss = s.pets.filter(function (id) { return teamPick.indexOf(id) < 0; })[0]; return '<div class="syn-chip is-near"><b>' + s.name + '</b><span>再帶 ' + petName(miss) + '</span></div>'; }));
+    var more = Math.max(0, ready.length - 4) + Math.max(0, near.length - 2);
+    $('#teamSyn').innerHTML = chips.length ? '<div class="syn-chips">' + chips.join('') + '</div>' + (more ? '<p class="syn-more">還有 ' + more + ' 組，夥伴詳細頁看得到</p>' : '') : '';
     $('#btnTeamGo').disabled = !teamPick.length;
   }
 
@@ -3313,7 +3316,16 @@
   }
   function renderPets() {
     var grid = $('#petGrid'); grid.innerHTML = '';
-    D.PETS.filter(function (p) { return petFilter === 'all' || p.role === petFilter; }).forEach(function (P) {
+    var sortBy = S.settings.petSort || 'default', RANK = { R: 1, SR: 2, SSR: 3, UR: 4 };
+    $$('#petSort button').forEach(function (b) { b.classList.toggle('is-active', b.dataset.subtab === 'petsort:' + sortBy); });
+    var list = D.PETS.filter(function (p) { return petFilter === 'all' || p.role === petFilter; });
+    if (sortBy !== 'default') list = list.map(function (p, i) { return { P: p, i: i }; }).sort(function (a, b) {   // 已擁有在前；等級或稀有度由高到低，同分照原順序
+      var sa = S.pets[a.P.id], sb = S.pets[b.P.id];
+      if (!!sa !== !!sb) return sa ? -1 : 1;
+      var lv = (sb ? sb.lv : 0) - (sa ? sa.lv : 0), rr = RANK[b.P.rarity] - RANK[a.P.rarity];
+      return (sortBy === 'level' ? lv || rr : rr || lv) || a.i - b.i;
+    }).map(function (x) { return x.P; });
+    list.forEach(function (P) {
       var c = petCard(P.id);
       if (S.pets[P.id] && evoReady(P.id)) c.classList.add('dot-host', 'has-dot');
       c.addEventListener('click', function () {
@@ -3571,6 +3583,7 @@
     });
     document.addEventListener('md:subtab', function (e) {
       if (e.detail.group === 'petfilter') { petFilter = e.detail.name; renderPets(); }
+      if (e.detail.group === 'petsort') { S.settings.petSort = e.detail.name; markDirty(); renderPets(); }
       if (e.detail.group === 'explore') { if (e.detail.name === 'forge') renderForge(); else if (e.detail.name === 'exped') renderExped(); else renderTrailEntrance(); }
       if (e.detail.group === 'quest') renderQuests();
     });
