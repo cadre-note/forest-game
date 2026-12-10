@@ -1621,8 +1621,23 @@
   function stageUnlocked(st) { var i = STAGES.indexOf(st); return i === 0 || stageCleared(STAGES[i - 1].id); }
   function chapterAllClear(ci) { return D.CHAPTERS[ci].stages.every(function (s) { return stageCleared(s.id); }); }
   function hardUnlocked(st) { return chapterAllClear(st.ci); }
+  var mapBgShown = null;
+  function setMapBg(key) {                          // 每章有自己的選關地圖；切換時淡出再淡入
+    var url = D.ASSETS.backgrounds[key] || D.ASSETS.backgrounds.map;
+    if (mapBgShown === url) return;
+    var first = mapBgShown === null; mapBgShown = url;
+    $$('.scene-img.bg-map').forEach(function (el) {
+      if (first) { el.style.backgroundImage = 'url("' + url + '")'; return; }
+      el.classList.add('is-swap');
+      var im = new Image();
+      im.onload = im.onerror = function () { setTimeout(function () { el.style.backgroundImage = 'url("' + url + '")'; el.classList.remove('is-swap'); }, 120); };
+      im.src = url;
+    });
+  }
   function renderMap() {
     var ch = D.CHAPTERS[mapChapter];
+    setMapBg(ch.mapBg || 'map');
+    $('#screen-adventure').dataset.chapter = mapChapter + 1;
     $('#chapterTitle').innerHTML = ch.name + '<small id="chapterSub">第 ' + (mapChapter + 1) + ' 章</small>';
     $('#btnChapterPrev').disabled = mapChapter === 0;
     $('#btnChapterNext').disabled = mapChapter === D.CHAPTERS.length - 1;
@@ -2184,9 +2199,16 @@
     return { dmg: Math.max(1, Math.round(base)), crit: isCrit, em: em };
   }
   function applyTrait(u, en) {
-    var t = u.trait; if (!t || en.dead) return;
-    if (t.type === 'onHitSlow') { en.slowT = Math.max(en.slowT, t.sec); en.slowPct = Math.max(en.slowPct, t.pct); }
-    if (t.type === 'onHitDefDown') { en.defDownT = Math.max(en.defDownT, t.sec); en.defDownPct = Math.max(en.defDownPct, t.pct); }
+    var t = u.trait; if (!t) return;
+    if (t.type === 'onHitSlow' && !en.dead) { en.slowT = Math.max(en.slowT, t.sec); en.slowPct = Math.max(en.slowPct, t.pct); }
+    if (t.type === 'onHitDefDown' && !en.dead) { en.defDownT = Math.max(en.defDownT, t.sec); en.defDownPct = Math.max(en.defDownPct, t.pct); }
+    if (t.type === 'splash') {                        // 燈籠小熊貓：普攻波及旁邊的怪物
+      var pct = t.pct + (u.passive && u.passive.type === 'splashAdd' ? u.passive.add : 0), r = t.radiusPct / 100 * B.W;
+      B.enemies.forEach(function (o) {
+        if (o === en || o.dead || o.hidden || dist(o, en) > r) return;
+        hitEnemy(o, calcDmg(effAtk(u) * pct / 100, enemyDef(o), u.el, o.el, 0, 100, traitMul(u, o)), u);
+      });
+    }
   }
 
   /* ---------- 傷害與治療 ---------- */
@@ -3659,7 +3681,7 @@
     var ss = { 3: 'spring', 4: 'spring', 5: 'spring', 9: 'autumn', 10: 'autumn', 11: 'autumn', 12: 'winter', 1: 'winter', 2: 'winter' }[new Date(now()).getMonth() + 1];
     if (ss) list.unshift('./assets/bg_camp_' + ss + '.webp');
     Object.keys(S.pets).forEach(function (id) { list.push(petArt(id)); });
-    Object.keys(D.ASSETS.backgrounds).forEach(function (k) { if (/^battle_/.test(k)) list.push(D.ASSETS.backgrounds[k]); });
+    Object.keys(D.ASSETS.backgrounds).forEach(function (k) { if (/^(battle|map)_/.test(k)) list.push(D.ASSETS.backgrounds[k]); });
     var i = 0;
     (function next() { if (i >= list.length) return; var im = new Image(); im.onload = im.onerror = function () { setTimeout(next, 60); }; im.src = list[i++]; })();
   }

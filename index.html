@@ -331,6 +331,8 @@ input, textarea { -webkit-user-select: text; user-select: text; font: inherit; }
 .scene-img.bg-map    { background-image: url("./assets/bg_map.webp"); background-position: center; }
 #screen-adventure > .scene { background: linear-gradient(180deg, #DCD3F0 0 50%, #C7BD87 50% 100%); }
 #screen-adventure .scene-img.bg-map { background-repeat: no-repeat; }
+.scene-img.bg-map { transition: opacity .22s ease; }
+.scene-img.bg-map.is-swap { opacity: 0 !important; }
 .scene-img.bg-battle { background-image: url("./assets/bg_battle.webp"); background-position: center; }
 
 /* 戰場後備：草地條紋＋邊緣樹影 */
@@ -2823,7 +2825,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
   window.UI = UI;
 })();
 </script>
-<script src="data.js?v=20"></script>
-<script src="game.js?v=20"></script>
+<script src="data.js?v=21"></script>
+<script src="game.js?v=21"></script>
 </body>
 </html>

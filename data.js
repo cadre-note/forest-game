@@ -17,7 +17,7 @@
   const META = {
     title: '晨露森旅',
     dataVersion: '2.0.0',
-    build: '第 20 版・12/10',          // 畫面上顯示的版本，用來確認手機是否已更新
+    build: '第 21 版・12/10',          // 畫面上顯示的版本，用來確認手機是否已更新
     saveKey: 'morningdew_save_v1',   // localStorage key；改結構時升版並在 game.js 做遷移
     dailyResetHour: 4                // 每日任務／每日步數於本地時間 04:00 重置（避開 23:00 前後仍在玩的時段）
   };
@@ -49,7 +49,8 @@
       pet_19: ASSET_DIR + 'pet_19.webp',
       pet_20: ASSET_DIR + 'pet_20.webp',
       pet_21: ASSET_DIR + 'pet_21.webp',
-      pet_22: ASSET_DIR + 'pet_22.webp'
+      pet_22: ASSET_DIR + 'pet_22.webp',
+      pet_23: ASSET_DIR + 'pet_23.webp'
     },
     // 進化立繪：[一階 Lv.10, 二階 Lv.30]
     petEvo: {
@@ -67,7 +68,8 @@
       pet_19: [ASSET_DIR + 'pet_19_evo1.webp', ASSET_DIR + 'pet_19_evo2.webp'],
       pet_20: [ASSET_DIR + 'pet_20_evo1.webp', ASSET_DIR + 'pet_20_evo2.webp'],
       pet_21: [ASSET_DIR + 'pet_21_evo1.webp', ASSET_DIR + 'pet_21_evo2.webp'],
-      pet_22: [ASSET_DIR + 'pet_22_evo1.webp', ASSET_DIR + 'pet_22_evo2.webp']
+      pet_22: [ASSET_DIR + 'pet_22_evo1.webp', ASSET_DIR + 'pet_22_evo2.webp'],
+      pet_23: [ASSET_DIR + 'pet_23_evo1.webp', ASSET_DIR + 'pet_23_evo2.webp']
     },
     enemies: {
       enemy_01: ASSET_DIR + 'enemy_01.webp',
@@ -115,7 +117,11 @@
       battle_ch3: ASSET_DIR + 'bg_battle_ch3.webp',
       battle_ch4: ASSET_DIR + 'bg_battle_ch4.webp',
       battle_ch5: ASSET_DIR + 'bg_battle_ch5.webp',
-      battle_mist: ASSET_DIR + 'bg_battle_mist.webp'
+      battle_mist: ASSET_DIR + 'bg_battle_mist.webp',
+      map_ch2: ASSET_DIR + 'bg_map_ch2.webp',
+      map_ch3: ASSET_DIR + 'bg_map_ch3.webp',
+      map_ch4: ASSET_DIR + 'bg_map_ch4.webp',
+      map_ch5: ASSET_DIR + 'bg_map_ch5.webp'
     }
   };
 
@@ -184,7 +190,7 @@
     rates: { R: 55, SR: 36, SSR: 7, UR: 2 },      // 基礎機率 %，加總 100（UR＝傳說）
     poolByRarity: {
       R:   ['pet_01', 'pet_02', 'pet_08', 'pet_19', 'pet_21'],
-      SR:  ['pet_03', 'pet_04', 'pet_05', 'pet_07', 'pet_09'],
+      SR:  ['pet_03', 'pet_04', 'pet_05', 'pet_07', 'pet_09', 'pet_23'],
       SSR: ['pet_06', 'pet_18', 'pet_20'],
       UR:  ['pet_10', 'pet_22']
     },
@@ -224,7 +230,8 @@
       pet_19: ['星羽貓頭鷹', '月冠夜梟'],
       pet_20: ['荷葉水獺', '泉語水獺王'],
       pet_21: ['鐵盾礦工鼴鼠', '金燈寶石鼴鼠'],
-      pet_22: ['貝殼盔雲鯨', '珊瑚冠天空鯨']
+      pet_22: ['貝殼盔雲鯨', '珊瑚冠天空鯨'],
+      pet_23: ['雙燈小熊貓', '祭典燈籠熊貓']
     }
   };
 
@@ -861,6 +868,29 @@
         ]
       },
       fallback: { color: '#9FC2DE', glyph: '鯨' }
+    },
+    {
+      id: 'pet_23', name: '燈籠小熊貓', role: 'ranged', element: 'light', rarity: 'SR',
+      lore: '提著小紙燈籠到處散步的小熊貓，燈光照到的地方，連怪物都會停下來看一眼。',
+      base: { hp: 470, atk: 118, def: 30, aspd: 1.2, range: 3, block: 0, critRate: 8 },
+      growth: { hp: 22, atk: 6, def: 1.5 },
+      cost: 12,
+      trait: { type: 'splash', pct: 40, radiusPct: 12, desc: '燈火四濺：普攻會波及目標旁邊的怪物（40% 傷害）' },
+      skill: {
+        id: 'sk_lantern_fest', name: '燈籠祭', cd: 18, initialCd: 6, duration: 0, target: 'enemiesInRange',
+        desc: '對射程內所有怪物造成攻擊力 160% 傷害，並緩速 20%（3 秒）。',
+        effects: [{ type: 'damage', atkPct: 160 }, { type: 'slow', pct: 20, sec: 3 }]
+      },
+      classChange: {
+        cost: { coins: 2500, mats: { mat_03: 10, mat_02: 6 } },
+        branches: [
+          { id: 'pet_23_a', name: '祭典燈火', desc: '更大的光：普攻波及傷害提高到 70%。',
+            statMul: {}, skillMod: {}, passive: { type: 'splashAdd', add: 30 } },
+          { id: 'pet_23_b', name: '長明燈', desc: '照得更遠：射程 +1，技能傷害提高到 220%。',
+            statMul: {}, skillMod: { effectOverride: { damage: { atkPct: 220 } } }, passive: { type: 'rangeAdd', add: 1 } }
+        ]
+      },
+      fallback: { color: '#D9895A', glyph: '貓' }
     }
   ];
 
@@ -1500,7 +1530,8 @@
           }
         }
       ],
-      battlefield: 'ch2'
+      battlefield: 'ch2',
+      mapBg: 'map_ch2'
     },
     {
       id: 'ch3',
@@ -1768,7 +1799,8 @@
           }
         }
       ],
-      battlefield: 'ch3'
+      battlefield: 'ch3',
+      mapBg: 'map_ch3'
     },
     {
       id: 'ch4',
@@ -1988,7 +2020,8 @@
           lord: 'pet_12'
         }
       ],
-      battlefield: 'ch4'
+      battlefield: 'ch4',
+      mapBg: 'map_ch4'
     },
     {
       id: 'ch5',
@@ -2222,7 +2255,8 @@
           lord: 'pet_13'
         }
       ],
-      battlefield: 'ch5'
+      battlefield: 'ch5',
+      mapBg: 'map_ch5'
     }
   ];
 
@@ -2599,7 +2633,8 @@
       pet_19: ['橡帽貓頭鷹白天常常打瞌睡，帽子會慢慢滑下來。', '它說看得遠不是為了比較，是為了早一點發現誰需要幫忙。', '它把撿到最漂亮的葉子夾進你的書裡當書籤。', '它整晚守在樹枝上，說只要你睡得好，它就不睏。'],
       pet_20: ['河石小水獺有一顆最喜歡的石頭，睡覺時也抱著。', '它說石頭被河水磨了很久才變得這麼圓，慢慢來也很好。', '它在你手心放了一顆小石頭，說握著會比較安心。', '它朝你潑了一點水花，說笑一下，今天就會順一點。'],
       pet_21: ['礦燈小鼴鼠的頭燈其實是螢火蟲朋友送的，它每天都會擦得亮亮的。', '它說土裡很暗，所以更要記得帶一盞燈。', '它挖到一顆小水晶，偷偷放在你的枕頭旁邊。', '它說挖累了就躺一下，寶石又不會跑掉。'],
-      pet_22: ['雲鯨寶寶最喜歡趴在雲上，被太陽曬得暖呼呼就會睡著。', '它說唱歌不是為了好聽，是想讓累的人聽了能鬆一口氣。', '它朝天空噴了一道小彩虹，說今天的份送給你。', '它說不管飄多遠，只要抬頭就能找到回營地的路。']
+      pet_22: ['雲鯨寶寶最喜歡趴在雲上，被太陽曬得暖呼呼就會睡著。', '它說唱歌不是為了好聽，是想讓累的人聽了能鬆一口氣。', '它朝天空噴了一道小彩虹，說今天的份送給你。', '它說不管飄多遠，只要抬頭就能找到回營地的路。'],
+      pet_23: ['燈籠小熊貓的燈籠是奶奶親手糊的，破了也捨不得換。', '它說晚上走路不用怕，只要手上有一盞小小的光。', '它把一盞小燈籠掛在你的帳篷門口，說這樣回來就找得到。', '它說燈籠要一盞一盞點，日子也是一天一天過。']
     }
   };
 
