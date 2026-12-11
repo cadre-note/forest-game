@@ -1749,6 +1749,29 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* 新戰場（v2）：站位平時完全隱藏，部署時只亮可放的位置 */
+.bf.is-v2.is-placing .bf-spot:not(.is-avail) { opacity: 0; }
+.bf.is-v2.is-placing .bf-spot.is-support.is-avail { border-color: rgba(214,240,190,.95); background: rgba(214,240,190,.34); box-shadow: 0 0 14px rgba(214,240,190,.9); }
+/* 地圖機關：疊在背景圖的物件上，準備好時發光 */
+.bf-mech { position: absolute; z-index: 4; width: calc(var(--bw) * .2); height: calc(var(--bw) * .2); transform: translate(-50%, -50%); border: 0; padding: 0; background: none; border-radius: 50%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.bf-mech .mech-ring { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(255,236,170,.85) var(--cd, 0%), rgba(60,60,60,.18) 0); -webkit-mask: radial-gradient(closest-side, transparent 82%, #000 84%); mask: radial-gradient(closest-side, transparent 82%, #000 84%); opacity: .75; }
+.bf-mech.is-ready .mech-ring { background: rgba(255,236,170,.95); opacity: 1; box-shadow: 0 0 16px rgba(255,230,150,.9); animation: mechGlow 1.4s ease-in-out infinite; }
+@keyframes mechGlow { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+.bf-mech .mech-label { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 2px; padding: 1px 8px; border-radius: 10px; font-size: 12px; line-height: 18px; white-space: nowrap; color: #fff; background: rgba(92,78,60,.78); }
+.bf-mech.is-ready .mech-label { background: rgba(196,140,52,.95); }
+.bf-mech.is-used .mech-ring { animation: none; transform: scale(1.25); transition: transform .4s; }
+/* 菁英怪：金紅光暈＋詞綴名牌 */
+.unit.elite .u-body { filter: drop-shadow(0 0 5px rgba(242,193,78,.95)) drop-shadow(0 0 9px rgba(233,96,79,.6)); }
+.unit .u-affix { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: -2px; z-index: 2; padding: 0 6px; border-radius: 8px; font-size: 10px; line-height: 16px; white-space: nowrap; color: #fff; background: linear-gradient(90deg, #D9822B, #C9563F); box-shadow: 0 1px 3px rgba(0,0,0,.25); pointer-events: none; }
+/* 選關：規則卡 */
+.stage-rule { display: grid; gap: 6px; margin: 6px 0 2px; }
+.stage-rule .rule-card { display: flex; align-items: baseline; gap: 8px; padding: 8px 12px; border-radius: 12px; font-size: 14px; }
+.stage-rule .rule-card b { white-space: nowrap; }
+.stage-rule .rule-card.is-buff { background: #EAF3DF; color: #4E6B3A; }
+.stage-rule .rule-card.is-challenge { background: #FBEBDD; color: #8A4E26; }
+.stage-rule .rule-row { display: flex; gap: 8px; font-size: 13px; line-height: 1.45; color: var(--ink-soft, #6b6355); }
+.stage-rule .rule-row i { font-style: normal; flex: none; padding: 0 6px; border-radius: 6px; background: rgba(140,120,90,.12); color: var(--ink, #4a4237); height: 19px; font-size: 12px; }
 </style>
 </head>
 <body>
@@ -2424,6 +2447,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
             <span class="chip">三星費用 ≤ <b class="t-num" id="stageCostCap">30</b></span>
           </div>
           <p class="t-small t-soft" style="text-align:center" id="stageTip"></p>
+          <div class="stage-rule" id="stageRule" hidden></div>
           <div class="section-label">出沒的怪物</div>
           <div class="enemy-preview" id="stageEnemies"></div>
           <div class="section-label">星級條件</div>
@@ -2994,7 +3018,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
   window.UI = UI;
 })();
 </script>
-<script src="data.js?v=29"></script>
-<script src="game.js?v=29"></script>
+<script src="data.js?v=30"></script>
+<script src="game.js?v=30"></script>
 </body>
 </html>
