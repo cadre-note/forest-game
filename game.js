@@ -1639,6 +1639,10 @@
       im.src = url;
     });
   }
+  function progressChapter() {                     // 目前進度所在章節：第一個已解鎖未通關的關卡；全破則停在最後一章
+    var st = STAGES.find(function (s) { return stageUnlocked(s) && !stageCleared(s.id); });
+    return st ? st.ci : STAGES[STAGES.length - 1].ci;
+  }
   function renderMap() {
     var ch = D.CHAPTERS[mapChapter];
     setMapBg(ch.mapBg || 'map');
@@ -1717,6 +1721,18 @@
     var sw = $('#btnSweep'); sw.hidden = rec.stars < 3;
     sw.innerHTML = '掃蕩 <span class="sub"><svg class="ico" style="font-size:14px"><use href="#i-dew"/></svg> ' + D.SWEEP.costDew + '</span>';
     var bf = D.BATTLEFIELDS[D.CHAPTERS[st.ci].battlefield];
+    var rb = $('#stageRule');
+    if (rb) {
+      var h = '', rl = st.rule, ec = (D.CHAPTERS[st.ci].eliteChance || 0) + (rl ? rl.fx.reduce(function (a, f) { return a + (f.type === 'eliteAdd' ? f.add : 0); }, 0) : 0) + (diff === 'hard' ? 0.25 : 0);
+      if (rl) h += '<div class="rule-card is-' + rl.kind + '"><b>' + (rl.kind === 'buff' ? '✿ ' : '⚑ ') + rl.name + '</b><span>' + rl.desc + '</span></div>';
+      var rows = [];
+      if (bf.v2 && st.layout && bf.pathNames) rows.push(['路線', st.layout.paths.length === 1 ? '只走' + bf.pathNames[st.layout.paths[0]] : st.layout.paths.length + ' 條路一起來（' + st.layout.paths.map(function (i) { return bf.pathNames[i]; }).join('、') + '）']);
+      if (bf.mech) rows.push(['機關', bf.mech.name + '：' + bf.mech.desc]);
+      if (bf.v2 && st.ci !== 3) rows.push(['時段', rec.stars >= 3 || stageRec(st.id, 'normal').stars >= 3 ? '每次隨機：清晨、白天、黃昏或夜晚，各有小加成' : '拿到三星後，重玩時會隨機變成清晨、黃昏或夜晚']);
+      if (ec > 0 && ['1-1', '1-2'].indexOf(st.id) < 0) rows.push(['菁英', '每波約 ' + Math.round(Math.min(2, ec) * 100) + '% 機會出現帶詞綴的菁英怪']);
+      h += rows.map(function (r) { return '<div class="rule-row"><i>' + r[0] + '</i><span>' + r[1] + '</span></div>'; }).join('');
+      rb.innerHTML = h; rb.hidden = !h;
+    }
     $('#stageTip').textContent = st.tip + (bf.weather ? '（' + bf.weather.name + '：' + bf.weather.desc + '）' : bf.terrain ? '（' + bf.terrain.name + '：' + bf.terrain.desc + '）' : '');
   }
   function grantPreview(r, mul, tag, list) {
@@ -1844,7 +1860,7 @@
     f.style.setProperty('--bf-w', w + 'px'); f.style.setProperty('--bf-h', h + 'px'); f.style.setProperty('--bw', w + 'px');
     f.style.left = (W - w) / 2 + 'px'; f.style.top = top + 'px';
     f.classList.toggle('is-full', full);
-    var EC = { battle: ['#AEAE82', '#B8B98B'], battle_ch2: ['#A8AD83', '#AEA07A'], battle_ch3: ['#A2A77D', '#AA9C76'], battle_ch4: ['#5B756B', '#566F64'], battle_ch5: ['#E1DAE9', '#EADEC7'], battle_mist: ['#A0A994', '#BEC4B0'] }[B.BF.bg] || ['#A8AD83', '#AEA07A'];
+    var EC = { battle: ['#AEAE82', '#B8B98B'], battle_ch2: ['#A8AD83', '#AEA07A'], battle_ch3: ['#A2A77D', '#AA9C76'], battle_ch4: ['#5B756B', '#566F64'], battle_ch5: ['#E1DAE9', '#EADEC7'], battle_mist: ['#A0A994', '#BEC4B0'], battle_v_ch1: ['#C2C38B', '#ABB081'], battle_v_ch2: ['#BCC194', '#98A079'], battle_v_ch3: ['#E8E4EC', '#889565'], battle_v_ch4: ['#51766C', '#4A655C'], battle_v_ch5: ['#DFD9EB', '#E9DBCD'], battle_v_mist: ['#DEE0CE', '#C4C7AD'] }[B.BF.bg] || ['#A8AD83', '#AEA07A'];
     $('#screen-battle').style.setProperty('--bf-edge-t', EC[0]); $('#screen-battle').style.setProperty('--bf-edge-b', EC[1]);
     $('.bf-img', f).style.backgroundImage = 'url("' + D.ASSETS.backgrounds[B.BF.bg] + '")';
     B.W = w; B.H = h;
@@ -1898,11 +1914,22 @@
   }
   function buildSpots() {
     var box = $('#bfSpots'); box.innerHTML = ''; B.spots = [];
-    var pad = B.BF.paintedTiles ? '' : ' is-pad';
-    B.BF.guardianSpots.forEach(function (g) { B.spots.push({ id: g.id, type: 'guard', xp: g.x, yp: g.y, el: el('div', 'bf-spot is-guard'), unit: null }); });
-    B.BF.supportSpots.forEach(function (s) { B.spots.push({ id: s.id, type: 'support', xp: s.x, yp: s.y, el: el('div', 'bf-spot is-support' + pad), unit: null }); });
+    var pad = B.BF.paintedTiles || B.BF.v2 ? '' : ' is-pad', LY = B.layout;
+    var use = function (key) { return function (s) { return !LY || LY[key].indexOf(s.id) >= 0; }; };
+    $('#bfield').classList.toggle('is-v2', !!B.BF.v2);
+    B.activePaths = LY ? LY.paths.slice() : B.BF.paths.map(function (_, i) { return i; });
+    B.BF.guardianSpots.filter(use('guard')).forEach(function (g) { B.spots.push({ id: g.id, type: 'guard', xp: g.x, yp: g.y, el: el('div', 'bf-spot is-guard'), unit: null }); });
+    B.BF.supportSpots.filter(use('support')).forEach(function (s) { B.spots.push({ id: s.id, type: 'support', xp: s.x, yp: s.y, el: el('div', 'bf-spot is-support' + pad), unit: null }); });
     (B.BF.springSpots || []).forEach(function (s) { B.spots.push({ id: s.id, type: 'spring', xp: s.x, yp: s.y, heal: s.healPctPerSec, el: el('div', 'bf-spot is-spring'), unit: null }); });
     B.spots.forEach(function (sp) { box.appendChild(sp.el); sp.el.addEventListener('click', function (ev) { ev.stopPropagation(); onSpotTap(sp); }); });
+    B.mech = null;
+    if (B.BF.mech) {
+      var md = B.BF.mech, me = el('button', 'bf-mech', '<span class="mech-ring"></span><span class="mech-label">' + md.label + '</span>');
+      me.type = 'button'; me.dataset.type = md.type; me.style.left = md.x + '%'; me.style.top = md.y + '%';
+      me.addEventListener('click', function (ev) { ev.stopPropagation(); useMech(false); });
+      box.appendChild(me);
+      B.mech = { def: md, el: me, cdT: 4, x: 0, y: 0 };
+    }
     var wbox = $('#bfWeather'); if (wbox) wbox.remove();
     if (B.BF.weather) {
       var wd = el('div', 'bf-weather'); wd.id = 'bfWeather';
@@ -1920,6 +1947,7 @@
       if (sp.type !== 'support') B.paths.forEach(function (P, pi) { var pr = projectOnPath(pi, sp.x, sp.y); if (pr.d <= snap * (sp.type === 'spring' ? 2 : 1)) sp.progs[pi] = pr.prog; });
       if (sp.unit) { sp.unit.x = sp.x; sp.unit.y = sp.y; }
     });
+    if (B.mech) { B.mech.x = B.mech.def.x / 100 * B.W; B.mech.y = B.mech.def.y / 100 * B.H; }
   }
   function spotFits(sp, role) {
     if (sp.unit) return false;
@@ -1935,10 +1963,14 @@
       lives: ctx.mode === 'endless' ? D.ENDLESS_MODE.lives : BR.lives, livesMax: ctx.mode === 'endless' ? D.ENDLESS_MODE.lives : BR.lives,
       energy: BR.energy.start, pets: [], enemies: [], projs: [], selected: null, totalCost: 0, loot: { coins: 0, mats: {} },
       waveShown: 0, kills: 0, team: S.team.filter(function (id) { return S.pets[id]; }).slice(0, BR.teamSize), cards: {}, uiT: 0, hintHidden: false,
-      laneFlip: 0, blessing: S.blessing || null, log: [], replay: null };
+      laneFlip: 0, laneRot: 0, layout: null, ruleFx: [], mech: null, revealT: 0, tod: null, pickT: 14, pick: null, blessing: S.blessing || null, log: [], replay: null };
     if (B.blessing) { S.blessing = null; markDirty(); if (B.blessing.energy) B.energy += B.blessing.energy; }
     if (ctx.mode === 'stage') {
       B.stage = STAGE(ctx.id); B.diff = ctx.diff;
+      B.layout = B.BF.v2 && B.stage.layout ? B.stage.layout : null;
+      B.ruleFx = (B.stage.rule && B.stage.rule.fx) || [];
+      var la = ruleSum('livesAdd', 'add'); if (la) { B.lives = B.livesMax = Math.max(1, B.lives + la); }
+      B.energy += ruleSum('energyStart', 'add');
       B.queue = buildSchedule(B.stage); B.waveTotal = B.stage.waves.length;
     } else { B.diff = 'normal'; B.queue = []; B.waveTotal = 0; B.endlessWave = 0; B.nextWaveT = 4; }
     B.team.forEach(function (id) { B.cards[id] = { cdUntil: 0, deployed: null }; });
@@ -1951,9 +1983,16 @@
     UI.openOverlay('screen-battle');
     Camp.stop();
     requestAnimationFrame(function () {
+      B.tod = B.BF.v2 ? pickTime() : null; if (B.tod) B.ruleFx = B.ruleFx.concat(B.tod.fx);
+      var tint = $('#bfield .bf-tint'); if (!tint) { tint = el('div', 'bf-tint'); $('.bf-img', $('#bfield')).after(tint); } tint.dataset.tod = B.tod ? B.tod.id : '';
       layoutField(); buildSpots(); positionSpots(); renderDeployBar(); renderBattleHUD(); renderDeployCount(); renderReplayBtn();
-      if (B.BF.weather) setTimeout(function () { if (B.active) banner(B.BF.weather.name + '：' + B.BF.weather.desc.split('，').pop(), false); }, 300);
-      else if (B.BF.terrain) setTimeout(function () { if (B.active) banner(B.BF.terrain.name + '：' + B.BF.terrain.desc, false); }, 300);
+      var B0 = B, rl = B.mode === 'stage' && B.stage.rule, d0 = 300;
+      if (rl) { var rt = (rl.name + '：' + rl.desc).length <= 15 ? rl.name + '：' + rl.desc : rl.name; setTimeout(function () { if (B === B0 && B.active) { banner(rt, false); if (rt === rl.name) UI.toast(rl.desc); } }, d0); d0 += 1800; }
+      var td = B.tod; if (td) { setTimeout(function () { if (B === B0 && B.active) banner(td.name + '：' + td.desc, false); }, d0); d0 += 1800; }
+      var wx = B.BF.weather, tr = B.BF.terrain, md = B.mech && B.mech.def;   // 計時器只對這一場戰鬥有效
+      if (wx) setTimeout(function () { if (B === B0 && B.active) banner(wx.name + '：' + wx.desc.split('，').pop(), false); }, d0);
+      else if (tr) setTimeout(function () { if (B === B0 && B.active) banner(tr.name + '：' + tr.desc, false); }, d0);
+      if (md) { S.seenMech = S.seenMech || {}; if (!S.seenMech[md.type]) { S.seenMech[md.type] = 1; markDirty(); setTimeout(function () { if (B === B0 && B.active) fieldTip('地圖機關：' + md.name, md.desc + '。準備好時會發光，冷卻 ' + md.cd + ' 秒。'); }, 1200); } }
       B.lastTs = performance.now();
       requestAnimationFrame(battleLoop);
     });
@@ -1974,6 +2013,18 @@
       });
       lastSpawn = maxT;
     });
+    var ch = chapterOf(st) || {}, chance = (ch.eliteChance || 0) + ruleSum('eliteAdd', 'add') + (B && B.diff === 'hard' ? 0.25 : 0);
+    if (chance > 0 && ['1-1', '1-2'].indexOf(st.id) < 0) {
+      st.waves.forEach(function (w, wi) {
+        var n = Math.min(2, Math.floor(chance) + (Math.random() < chance % 1 ? 1 : 0));
+        for (var k = 0; k < n; k++) {
+          var cand = q.filter(function (it) { return it.wave === wi + 1 && !it.elite && !(ENEMIES[it.e] && ENEMIES[it.e].isBoss); });
+          if (!cand.length) break;
+          var it = cand[Math.floor(Math.random() * cand.length)];
+          it.elite = true; it.affix = D.ELITE_AFFIXES[Math.floor(Math.random() * D.ELITE_AFFIXES.length)].id;
+        }
+      });
+    }
     return q.sort(function (a, b) { return a.t - b.t; });
   }
   function queueEndlessWave() {
@@ -1982,7 +2033,7 @@
     var pool = C.weights.filter(function (x) { return w >= x.fromWave; }).map(function (x) { return [x.e, x.weight]; });
     var t0 = B.t, items = [];
     for (var i = 0; i < n; i++) items.push({ t: t0 + i * 1.3, wave: w, e: weighted(pool), lane: i % 3, elite: false, hpMul: 1 });
-    if (w % EM.eliteEvery === 0) items.push({ t: t0 + n * 1.3, wave: w, e: EM.eliteEnemy, lane: 1, elite: true, hpMul: 1 });
+    if (w % EM.eliteEvery === 0) items.push({ t: t0 + n * 1.3, wave: w, e: EM.eliteEnemy, lane: 1, elite: true, hpMul: 1, affix: D.ELITE_AFFIXES[(w / EM.eliteEvery - 1) % D.ELITE_AFFIXES.length].id });
     if (w % EM.bossEvery === 0) {
       var k = w / EM.bossEvery, hm = Math.min(EM.bossHpMul.max, EM.bossHpMul.start + EM.bossHpMul.step * (k - 1));
       items.push({ t: t0 + n * 1.3 + 2, wave: w, e: EM.bossEnemies[(k - 1) % EM.bossEnemies.length], lane: 1, elite: false, hpMul: hm });
@@ -1999,22 +2050,24 @@
     return { hp: m * dm.hpMul * (ch.enemyHpMul || 1), atk: m * dm.atkMul, def: m * dm.defMul, spd: dm.speedMul };
   }
   function lanePath(lane) {
-    if (B.paths.length < 2) return 0;
-    if (lane === 0) return 0;
-    if (lane === 2) return 1;
-    B.laneFlip ^= 1; return B.laneFlip;
+    var A = B.activePaths && B.activePaths.length ? B.activePaths : B.paths.map(function (_, i) { return i; });
+    if (A.length === 1) return A[0];
+    if (lane === 0) return A[0];
+    if (lane === 2) return A[A.length - 1];
+    return A[(B.laneRot++) % A.length];
   }
   function spawnEnemy(item, from) {
     var E = ENEMIES[item.e], M = enemyMul(), EL = item.elite ? D.ELITE_MODIFIER : null;
+    var AF = item.affix ? D.ELITE_AFFIXES.filter(function (a) { return a.id === item.affix; })[0] : null, af = function (k) { return AF && AF[k] || 1; };
     var VR = (!E.isBoss && !item.child && !from && Math.random() * 100 < D.ENEMY_VARIANTS.chancePct) ? D.ENEMY_VARIANTS[seasonNow().def.id] : null;
-    var hp = E.stats.hp * M.hp * (EL ? EL.hpMul : 1) * item.hpMul * (VR ? VR.hpMul : 1);
+    var hp = E.stats.hp * M.hp * (EL ? EL.hpMul : 1) * item.hpMul * (VR ? VR.hpMul : 1) * af('hpMul');
     var pi = from ? from.path : lanePath(item.lane);
     var en = {
       uid: uidSeq++, id: item.e, E: E, side: 'enemy', el: E.element, elite: item.elite, boss: E.isBoss, flying: !!E.flying, child: !!item.child,
-      hp: hp, maxHp: hp, atk: E.stats.atk * M.atk * (EL ? EL.atkMul : 1) * (item.atkMul || 1) * (VR ? VR.atkMul : 1), vr: VR, def: E.stats.def * M.def * (EL ? EL.defMul : 1),
-      speed: E.stats.speed * M.spd * (VR ? VR.spdMul : 1), atkInt: E.stats.atkInterval, atkT: E.stats.atkInterval * 0.5,
+      hp: hp, maxHp: hp, atk: E.stats.atk * M.atk * (EL ? EL.atkMul : 1) * (item.atkMul || 1) * (VR ? VR.atkMul : 1) * af('atkMul'), vr: VR, def: E.stats.def * M.def * (EL ? EL.defMul : 1) * af('defMul'),
+      speed: E.stats.speed * M.spd * (VR ? VR.spdMul : 1) * af('spdMul') * (1 + ruleSum('enemySpeed', 'pct') / 100), affix: AF, regenAcc: 0, atkInt: E.stats.atkInterval, atkT: E.stats.atkInterval * 0.5,
       path: pi, prog: from ? from.prog : 0,
-      lane: B.paths.length > 1 ? rand(-0.012, 0.012) : (item.lane - 1) * BR.laneOffsetPct / 100 + rand(-0.008, 0.008),
+      lane: (B.activePaths || B.paths).length > 1 ? rand(-0.012, 0.012) : (item.lane - 1) * BR.laneOffsetPct / 100 + rand(-0.008, 0.008),
       blockedBy: null, stunT: 0, slowT: 0, slowPct: 0, defDownT: 0, defDownPct: 0,
       shockT: E.special && E.special.type === 'shockwave' ? E.special.interval * 0.6 : 0,
       sumT: E.special && E.special.type === 'summon' ? E.special.interval * 0.7 : 0,
@@ -2023,8 +2076,14 @@
       dotAcc: 0, dotShow: 0, scale: M.atk, x: 0, y: 0, coinsOverride: item.coins
     };
     if (from) en.lane += rand(-0.03, 0.03);
+    if (AF && AF.shieldPct) { en.shield += hp * AF.shieldPct / 100; en.shieldReduce = 50; }
     var size = en.boss ? 0.27 : 0.135 * (EL ? 1.22 : 1) * (item.size || 1);
     en.dom = makeUnitDom(D.ASSETS.enemies[en.id], E.fallback, size, 'enemy' + (en.elite ? ' elite' : '') + (en.boss ? ' boss' : '') + (en.flying ? ' flying' : '') + (en.shield ? ' has-shield' : '') + ' is-spawn');
+    if (AF) {
+      en.dom.appendChild(el('span', 'u-affix', AF.name));
+      S.seenAffix = S.seenAffix || {};
+      if (!S.seenAffix[AF.id]) { S.seenAffix[AF.id] = 1; markDirty(); fieldTip('菁英怪：' + AF.name, AF.desc + '。打倒菁英怪金幣 ×3、掉寶率 ×2。', item.e); }
+    }
     if (VR) {
       en.dom.querySelector('.art').style.filter = VR.filter;
       if (S.variantTip !== seasonNow().key) { S.variantTip = seasonNow().key; markDirty(); UI.toast(VR.tip); }   // 每季只提示一次
@@ -2093,7 +2152,7 @@
   }
   function deployCap() {
     if (B.mode === 'endless') return BR.endlessDeployCap || 6;
-    var ch = chapterOf(B.stage); return Math.min(B.team.length, (ch && ch.deployCap) || BR.maxDeployed);
+    var ch = chapterOf(B.stage); return Math.min(B.team.length, Math.max(2, ((ch && ch.deployCap) || BR.maxDeployed) + ruleSum('deployCapAdd', 'add')));
   }
   function onFieldCount() { return B.pets.filter(function (u) { return !u.dead; }).length; }
   function renderDeployCount() {
@@ -2158,6 +2217,7 @@
     var open = $('.unit-actions', $('#battleFx'));
     var was = open && open.dataset.uid === String(u.uid);
     closeUnitActions(); if (was) return;
+    var tip = $('#enemyTip'); if (tip) tip.classList.remove('is-show');   // 開操作選單時收起說明卡，避免疊在一起
     var box = el('div', 'unit-actions');
     box.dataset.uid = u.uid;
     box.style.left = u.x + 'px'; box.style.top = (u.y - B.W * 0.13) + 'px';
@@ -2195,10 +2255,24 @@
   }
 
   /* ---------- 數值輔助 ---------- */
-  function unitRadius(u) { var k = BR.rangeUnitPct[u.role] || 12; return u.st.range * k / 100 * B.W; }
+  var TIMES = [
+    { id: 'dawn', name: '清晨', desc: '治療量 +10%', fx: [{ type: 'healPct', pct: 10 }] },
+    { id: 'day', name: '白天', desc: '', fx: [] },
+    { id: 'dusk', name: '黃昏', desc: '遠程攻擊 +10%', fx: [{ type: 'roleAtk', role: 'ranged', pct: 10 }] },
+    { id: 'night', name: '夜晚', desc: '怪物移動 −10%', fx: [{ type: 'enemySpeed', pct: -10 }] }
+  ];
+  function pickTime() {                            // 第一次打固定白天；拿到三星後重玩、無盡模式才隨機
+    if (B.BF.bg === 'battle_v_ch4') return null;     // 螢光夜林本來就是夜晚
+    if (B.mode === 'stage' && stageRec(B.stage.id, 'normal').stars < 3) return null;
+    var t = TIMES[Math.floor(Math.random() * TIMES.length)];
+    return t.id === 'day' ? null : t;
+  }
+  function ruleFx(type) { return (B && B.ruleFx || []).filter(function (f) { return f.type === type; }); }
+  function ruleSum(type, key, pred) { return ruleFx(type).reduce(function (a, f) { return a + (!pred || pred(f) ? (f[key] || 0) : 0); }, 0); }
+  function unitRadius(u) { var k = BR.rangeUnitPct[u.role] || 12; return u.st.range * k / 100 * B.W * (1 + ruleSum('rangePct', 'pct', function (f) { return f.role === u.role; }) / 100); }
   function buffSum(u, type, key) { return u.buffs.reduce(function (a, b) { return a + (b.type === type ? (b[key] || 0) : 0); }, 0); }
   function auraSum(stat) { return B.pets.reduce(function (a, p) { return a + (p.passive && p.passive.type === 'auraBuff' && p.passive.stat === stat ? p.passive.pct : 0); }, 0); }
-  function effAtk(u) { return u.st.atk * (1 + (u.buffs.reduce(function (a, b) { return b.type === 'atkUp' ? Math.max(a, b.pct) : a; }, 0) + buffSum(u, 'synAtk', 'pct')) / 100); }
+  function effAtk(u) { return u.st.atk * (1 + (u.buffs.reduce(function (a, b) { return b.type === 'atkUp' ? Math.max(a, b.pct) : a; }, 0) + buffSum(u, 'synAtk', 'pct') + ruleSum('elemAtk', 'pct', function (f) { return f.el === u.el; }) + ruleSum('roleAtk', 'pct', function (f) { return f.role === u.role; })) / 100); }
   function traitMul(u, en) { return u.trait && u.trait.type === 'vsFlying' && en.flying ? 1 + u.trait.pct / 100 : 1; }
   function cheer(p, src) {                          // 河石小水獺：被治療的夥伴攻擊上升
     var t = src.trait; if (!t || t.type !== 'healAtkUp' || p.dead) return;
@@ -2206,10 +2280,12 @@
     p.buffs.push({ type: 'atkUp', pct: t.pct, t: t.sec });
   }
   function effDef(u) { return u.st.def * (1 + (buffSum(u, 'buff', 'pct') + auraSum('def')) / 100); }
-  function effBlock(u) { return u.role === 'guardian' ? u.st.block + buffSum(u, 'block', 'add') : 0; }
+  function effBlock(u) { return u.role === 'guardian' ? u.st.block + buffSum(u, 'block', 'add') + ruleSum('blockAdd', 'add') : 0; }
   function effAspdMul(u) {
     var m = u.buffs.reduce(function (a, b) { return b.type === 'aspd' ? a * b.mul : a; }, 1);
     var w = B.BF.weather; if (w && w.element === u.el) m *= 1 + w.aspdPct / 100;
+    m *= 1 + ruleSum('roleAspd', 'pct', function (f) { return f.role === u.role; }) / 100;
+    var mc = B.mech; if (mc && mc.def.type === 'lightningRod' && Math.hypot(u.x - mc.x, u.y - mc.y) <= (mc.def.pr || mc.def.r) / 100 * B.W) m *= 1.2;   // 避雷針旁攻速 +20%
     return m;
   }
   function dmgReducePct(u) {
@@ -2249,7 +2325,7 @@
     if (rs && rs.type === 'rangedResist' && src && src.role !== 'guardian') { dmg = Math.max(1, Math.round(dmg * (1 - rs.pct / 100))); cls = 'is-weak'; }   // 棉花雲羊：遠程打牠比較不痛
     if (en.shield > 0) {                              // 護盾岩龜：護盾吸收並大幅減傷
       en.shield -= dmg;
-      dmg = Math.max(1, Math.round(dmg * (1 - en.E.special.reducePct / 100)));
+      dmg = Math.max(1, Math.round(dmg * (1 - ((en.E.special && en.E.special.reducePct) || en.shieldReduce || 50) / 100)));
       cls = 'is-weak';
       if (en.shield <= 0) { en.dom.classList.remove('has-shield'); floatText(en.x, en.y - B.W * 0.16, '護盾破裂！', 'is-text'); Sound.play('crack'); }
     }
@@ -2280,6 +2356,13 @@
       }
       floatText(en.x, en.y - B.W * 0.2, '分裂！', 'is-text'); Sound.play('pop');
     }
+    if (en.affix && en.affix.split && !en.child) {   // 菁英詞綴「分裂」
+      for (var j = 0; j < en.affix.split; j++) {
+        var cc = spawnEnemy({ e: en.id, lane: 1, elite: false, hpMul: 1, child: true, size: 0.75 }, { path: en.path, prog: Math.max(0, en.prog - 0.012 * j) });
+        cc.hp = cc.maxHp = Math.max(1, Math.round(en.maxHp * 0.3)); cc.atk = en.atk * 0.5; cc.lane += (j - 0.5) * 0.03;
+      }
+      floatText(en.x, en.y - B.W * 0.2, '分裂！', 'is-text'); Sound.play('pop');
+    }
     en.dom.classList.add('is-dying'); setTimeout(function () { en.dom.remove(); }, 420);
   }
   function hitPet(u, raw, opt) {
@@ -2295,6 +2378,7 @@
   }
   function healPet(u, amt, quiet) {
     if (u.dead) return;
+    amt *= 1 + ruleSum('healPct', 'pct') / 100;
     var real = Math.min(Math.round(amt), u.maxHp - u.hp);
     if (real <= 0) return;
     u.hp += real;
@@ -2532,10 +2616,17 @@
       return a + (p.passive && p.passive.type === 'energyRegen' ? p.passive.add : 0) + (p.trait && p.trait.type === 'energyRegen' ? p.trait.add : 0);
     }, 0);
     regen += B.synEnergy || 0;
+    regen *= 1 + ruleSum('energyRegen', 'pct') / 100;
     B.energy = Math.min(BR.energy.max, B.energy + regen * dt);
     if (B.replay) replayTick();
     updateSynergies(dt);
 
+    if (B.revealT > 0) B.revealT -= dt;
+    if (B.mech) {
+      if (B.mech.cdT > 0) B.mech.cdT = Math.max(0, B.mech.cdT - dt);
+      else if (S.settings.auto && mechWants()) useMech(true);
+    }
+    if (B.BF.v2) pickupTick(dt);
     if (B.mode === 'endless' && B.t >= B.nextWaveT && !B.queue.length) queueEndlessWave();
     while (B.queue.length && B.queue[0].t <= B.t) {
       var it = B.queue.shift();
@@ -2599,6 +2690,11 @@
       if (en.stunT > 0) en.stunT -= dt;
       if (en.slowT > 0) { en.slowT -= dt; if (en.slowT <= 0) en.slowPct = 0; }
       if (en.defDownT > 0) { en.defDownT -= dt; if (en.defDownT <= 0) en.defDownPct = 0; }
+      if (en.affix && en.affix.regenPct && en.hp < en.maxHp) {   // 菁英詞綴「再生」
+        en.regenAcc += dt;
+        if (en.regenAcc >= 1) { en.regenAcc -= 1; var rg = Math.round(Math.min(en.maxHp - en.hp, en.maxHp * en.affix.regenPct / 100)); if (rg > 0) { en.hp += rg; floatNum(en.x, en.y - B.W * 0.09, rg, 'is-heal'); } }
+      }
+      if (B.revealT > 0 && en.hidden) { en.hidden = false; en.hideT = 0; }
       var bl = en.blockedBy;
       if (bl && bl.dead) { en.blockedBy = bl = null; }
       if (bl && bl.passive && bl.passive.type === 'slowBlocked') { en.slowT = Math.max(en.slowT, 0.3); en.slowPct = Math.max(en.slowPct, bl.passive.pct); }
@@ -2681,7 +2777,7 @@
       var dp = en.speed * BR.speedUnitPct / 100 * B.W / P.total * dt * rate;
       if (!en.flying && B.BF.slowZones) {                // 地形：泥沼等區域讓地面怪減速
         var ey = en.y / B.H * 100;
-        B.BF.slowZones.forEach(function (z) { if (ey >= z.y0 && ey <= z.y1) dp *= 1 - z.slowPct / 100; });
+        B.BF.slowZones.forEach(function (z) { if ((z.path == null || z.path === en.path) && ey >= z.y0 && ey <= z.y1) dp *= 1 - z.slowPct / 100; });
       }
       var np = en.prog + dp;
       if (!en.flying) {                               // 飛行怪無視地面阻擋
@@ -2745,6 +2841,11 @@
       d.classList.toggle('is-stunned', u.stunT > 0);
       d.classList.toggle('buff-def', u.buffs.some(function (b) { return b.type === 'buff' || b.type === 'dmgReduce'; }));
     });
+    if (B.mech) {
+      var mcd = mechCd();
+      B.mech.el.style.setProperty('--cd', (B.mech.cdT > 0 ? (1 - B.mech.cdT / mcd) * 100 : 100) + '%');
+      B.mech.el.classList.toggle('is-ready', B.mech.cdT <= 0);
+    }
     B.uiT -= dt;
     if (B.uiT <= 0) { B.uiT = 0.1; renderBattleHUD(); }
   }
@@ -2805,9 +2906,90 @@
     requestAnimationFrame(function () { requestAnimationFrame(function () { p.style.transform = 'translate(' + to.x + 'px,' + ty + 'px) rotate(' + ang + 'deg)'; }); });
     B.projs.push({ t: t, cb: function () { p.remove(); cb(); } });
   }
+  /* ---------- 戰場上可以點的小東西（隨機長出來，點一下有小獎勵） ---------- */
+  var PICKUPS = [
+    { id: 'mush', icon: '🍄', name: '發光蘑菇', w: 4 },
+    { id: 'dew', icon: '💧', name: '露珠花', w: 3 },
+    { id: 'clover', icon: '🍀', name: '四葉草', w: 3 }
+  ];
+  function fieldDewLeft() { var k = dayKey(now()); if (!S.fieldDew || S.fieldDew.day !== k) S.fieldDew = { day: k, n: 0 }; return 10 - S.fieldDew.n; }
+  function pickupTick(dt) {
+    if (B.pick) { B.pick.t -= dt; if (B.pick.t <= 0) { var o = B.pick.el; o.classList.add('is-gone'); setTimeout(function () { o.remove(); }, 400); B.pick = null; } return; }
+    B.pickT -= dt; if (B.pickT > 0) return;
+    B.pickT = rand(22, 34);
+    var free = B.spots.filter(function (sp) { return sp.type === 'support' && !sp.unit; });
+    if (!free.length) return;
+    var sp = free[Math.floor(Math.random() * free.length)], tot = 0, r;
+    PICKUPS.forEach(function (p) { tot += p.w; }); r = Math.random() * tot;
+    var P = PICKUPS.filter(function (p) { r -= p.w; return r < 0; })[0] || PICKUPS[0];
+    if (P.id === 'dew' && fieldDewLeft() <= 0) P = PICKUPS[2];
+    var e = el('button', 'bf-pick', '<span>' + P.icon + '</span>'); e.type = 'button';
+    e.style.left = (sp.xp + rand(-3, 3)) + '%'; e.style.top = (sp.yp + rand(-2, 2)) + '%';
+    e.addEventListener('click', function (ev) { ev.stopPropagation(); takePickup(); });
+    $('#bfSpots').appendChild(e);
+    B.pick = { P: P, el: e, t: 9, x: 0, y: 0 };
+  }
+  function takePickup() {
+    var k = B.pick; if (!k || !B.active) return;
+    B.pick = null;
+    var x = parseFloat(k.el.style.left) / 100 * B.W, y = parseFloat(k.el.style.top) / 100 * B.H, txt;
+    if (k.P.id === 'mush') { B.energy = Math.min(BR.energy.max, B.energy + 8); txt = '+8 能量'; }
+    else if (k.P.id === 'dew' && fieldDewLeft() > 0) { S.fieldDew.n++; B.loot.dew = (B.loot.dew || 0) + 1; markDirty(); txt = '+1 露水'; }
+    else { var c = 10 + 5 * (B.mode === 'stage' ? B.stage.ci + 1 : 3); B.loot.coins += c; txt = '+' + c + ' 金幣'; }
+    floatText(x, y - B.W * 0.08, txt, 'is-text'); Sound.play('pop');
+    k.el.classList.add('is-taken'); setTimeout(function () { k.el.remove(); }, 450);
+  }
+
+  /* ---------- 地圖機關 ---------- */
+  function mechCd() { return B.mech.def.cd * Math.max(0.3, 1 + ruleSum('mechCd', 'pct') / 100); }
+  function mechFoes() { var M = B.mech, r = M.def.r / 100 * B.W; return B.enemies.filter(function (e) { return !e.dead && Math.hypot(e.x - M.x, e.y - M.y) <= r; }); }
+  function mechWants() {
+    var t = B.mech.def.type, live = B.enemies.filter(function (e) { return !e.dead; });
+    if (t === 'fireflyLamp') return live.some(function (e) { return e.hidden; }) || live.length >= 5;
+    if (t === 'lightningRod') return live.filter(function (e) { return e.prog > 0.45; }).length >= 2 || live.some(function (e) { return e.boss; });
+    return mechFoes().length >= 3;
+  }
+  function useMech(auto) {
+    var M = B.mech; if (!M || !B.active) return;
+    if (M.cdT > 0) { if (!auto) { UI.toast(M.def.name + ' 還要 ' + Math.ceil(M.cdT) + ' 秒'); Sound.play('bump'); } return; }
+    var t = M.def.type, r = M.def.r / 100 * B.W, foes = mechFoes(), hit = 0;
+    var pctHit = function (e, pct, bossPct) { hitEnemy(e, { dmg: Math.max(1, Math.round(e.maxHp * (e.boss ? bossPct : pct) / 100)), crit: false, em: 1 }, null); hit++; };
+    if (t === 'appleTree') { foes.forEach(function (e) { e.stunT = Math.max(e.stunT, 0.8); pctHit(e, 22, 5); }); floatText(M.x, M.y - B.W * 0.12, '蘋果雨！', 'is-text'); }
+    else if (t === 'mossStone') { foes.forEach(function (e) { e.slowT = Math.max(e.slowT, 6); e.slowPct = Math.max(e.slowPct, 50); hit++; }); floatText(M.x, M.y - B.W * 0.12, '青苔纏住了！', 'is-text'); }
+    else if (t === 'lightningRod') {
+      B.enemies.filter(function (e) { return !e.dead; }).sort(function (a, b) { return b.prog - a.prog; }).slice(0, 3).forEach(function (e) { fxRing(e.x, e.y, B.W * 0.14, false); pctHit(e, 28, 6); });
+      floatText(M.x, M.y - B.W * 0.12, '落雷！', 'is-text'); pulse($('#bfield'), 'is-shake', 260);
+    }
+    else if (t === 'fireflyLamp') {
+      B.revealT = 8;
+      B.enemies.forEach(function (e) { if (e.dead) return; e.hidden = false; e.hideT = 0; e.defDownT = Math.max(e.defDownT, 8); e.defDownPct = Math.max(e.defDownPct, 30); hit++; });
+      floatText(M.x, M.y - B.W * 0.12, '點亮了！', 'is-text');
+    }
+    else if (t === 'windVent') {
+      foes.forEach(function (e) {
+        if (e.blockedBy) { e.blockedBy.blocking = e.blockedBy.blocking.filter(function (x) { return x !== e; }); e.blockedBy = null; }
+        e.prog = Math.max(0, e.prog - (e.boss ? 0.03 : 0.09)); e.stunT = Math.max(e.stunT, 0.4); hit++;
+      });
+      floatText(M.x, M.y - B.W * 0.12, '呼——', 'is-text');
+    }
+    if (t !== 'lightningRod' && t !== 'fireflyLamp') fxRing(M.x, M.y, r * 2, true);
+    M.cdT = mechCd(); pulse(M.el, 'is-used', 500); Sound.play(t === 'lightningRod' ? 'shock' : 'skill');
+    if (!auto && !hit) UI.toast('附近沒有怪物，機關空放了');
+  }
+  function fieldTip(title, text, eid) {           // 戰鬥中的一行說明（機關、菁英詞綴等）
+    var box = $('#enemyTip');
+    if (!box) { box = el('div', 'enemy-tip', '<div class="art"></div><div><b></b><p></p></div>'); box.id = 'enemyTip'; $('#screen-battle').appendChild(box); }
+    var art = $('.art', box); art.style.display = eid ? '' : 'none';
+    if (eid) UI.setArt(art, D.ASSETS.enemies[eid], ENEMIES[eid].fallback);
+    $('b', box).textContent = title; $('p', box).textContent = text;
+    box.classList.remove('is-show'); void box.offsetWidth; box.classList.add('is-show');
+    clearTimeout(box._t); box._t = setTimeout(function () { box.classList.remove('is-show'); }, 4200);
+    B.hold = 1.2;
+  }
   function enemyTip(eid) {                         // 第一次遇到有特殊玩法的怪物：停一下，跳出一行說明
     var E = ENEMIES[eid], box = $('#enemyTip');
     if (!box) { box = el('div', 'enemy-tip', '<div class="art"></div><div><b></b><p></p></div>'); box.id = 'enemyTip'; $('#screen-battle').appendChild(box); }
+    $('.art', box).style.display = '';
     UI.setArt($('.art', box), D.ASSETS.enemies[eid], E.fallback);
     $('b', box).textContent = '新怪物：' + E.name; $('p', box).textContent = E.tip;
     box.classList.remove('is-show'); void box.offsetWidth; box.classList.add('is-show');
@@ -2828,7 +3010,7 @@
     closeUnitActions();
     if (quiet) return;
     var team = B.team.slice(), list = [];
-    var lootList = grant({ coins: B.loot.coins, mats: B.loot.mats });
+    var lootList = grant({ coins: B.loot.coins, mats: B.loot.mats, dew: B.loot.dew || 0 });
     lootList.forEach(function (r) { r.tag = '拾取'; });
     var stars = 0, title, sub;
     if (B.mode === 'stage') {
@@ -3592,7 +3774,7 @@
     document.addEventListener('md:tab', function (e) {
       var t = e.detail.tab;
       if (t === 'camp') { Camp.resize(); Camp.sync(); Camp.start(); refreshDots(); } else Camp.stop();
-      if (t === 'adventure') renderMap();
+      if (t === 'adventure') { mapChapter = progressChapter(); renderMap(); }
       if (t === 'explore') { renderTrailEntrance(); renderForge(); renderExped(); }
       if (t === 'pets') renderPets();
     });
@@ -3922,7 +4104,7 @@
   function renderAll() {
     $$('.build-tag').forEach(function (b) { b.textContent = '版本：' + (D.META.build || D.META.dataVersion) + (document.documentElement.dataset.vh ? '・畫面 ' + document.documentElement.dataset.vh + (document.documentElement.classList.contains('ios-fill') ? ' 已補滿' : '') : ''); });
     refreshHUD(); refreshBuildingLabels(); refreshDots();
-    renderMap(); renderTrailEntrance(); renderForge(); renderPets();
+    mapChapter = progressChapter(); renderMap(); renderTrailEntrance(); renderForge(); renderPets();
   }
   function prefetchArt() {                          // 營地顯示後，趁空檔先把其他畫面的背景和隊伍精靈載好，切換時不用等
     var list = [D.ASSETS.backgrounds.map, D.ASSETS.backgrounds.trail, D.ASSETS.backgrounds.battle];
@@ -3985,7 +4167,7 @@
     claimAll: claimAll, claimables: claimables, openCrew: openCrew, campCrew: campCrew,
     camp: Camp, bondTouch: bondTouch, bondInfo: bondInfo, openBondStory: openBondStory, renderBond: renderBond, openPet: openPet,
     step: function (sec, dt) { dt = dt || 0.05; for (var t = 0; t < sec && B.active; t += dt) update(dt); if (B.active) render(dt); },
-    deploy: function (id, spotId) { var sp = B.spots.find(function (s) { return s.id === spotId; }); B.selected = id; onSpotTap(sp); },
+    deploy: function (id, spotId) { var role = PETS[id].role, sp = B.spots.find(function (s) { return s.id === spotId; }); if (!sp || !spotFits(sp, role)) sp = B.spots.find(function (s) { return spotFits(s, role); }); if (!sp) return false; B.selected = id; onSpotTap(sp); return true; },
     cast: function (id) { var u = B.pets.find(function (p) { return p.id === id; }); if (u) { u.sp = u.skill.cd; castSkill(u); } },
     spawn: function (eid, lane) { return spawnEnemy({ e: eid, lane: lane == null ? 1 : lane, elite: false, hpMul: 1 }); },
     startBattle: startBattle, doSummon: doSummon, craft: craft, feed: function (id, m) { curPet = id; feed(m); },
