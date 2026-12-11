@@ -1728,6 +1728,7 @@
       var rows = [];
       if (bf.v2 && st.layout && bf.pathNames) rows.push(['路線', st.layout.paths.length === 1 ? '只走' + bf.pathNames[st.layout.paths[0]] : st.layout.paths.length + ' 條路一起來（' + st.layout.paths.map(function (i) { return bf.pathNames[i]; }).join('、') + '）']);
       if (bf.mech) rows.push(['機關', bf.mech.name + '：' + bf.mech.desc]);
+      if (bf.v2 && st.ci !== 3) rows.push(['時段', rec.stars >= 3 || stageRec(st.id, 'normal').stars >= 3 ? '每次隨機：清晨、白天、黃昏或夜晚，各有小加成' : '拿到三星後，重玩時會隨機變成清晨、黃昏或夜晚']);
       if (ec > 0 && ['1-1', '1-2'].indexOf(st.id) < 0) rows.push(['菁英', '每波約 ' + Math.round(Math.min(2, ec) * 100) + '% 機會出現帶詞綴的菁英怪']);
       h += rows.map(function (r) { return '<div class="rule-row"><i>' + r[0] + '</i><span>' + r[1] + '</span></div>'; }).join('');
       rb.innerHTML = h; rb.hidden = !h;
@@ -1859,7 +1860,7 @@
     f.style.setProperty('--bf-w', w + 'px'); f.style.setProperty('--bf-h', h + 'px'); f.style.setProperty('--bw', w + 'px');
     f.style.left = (W - w) / 2 + 'px'; f.style.top = top + 'px';
     f.classList.toggle('is-full', full);
-    var EC = { battle: ['#AEAE82', '#B8B98B'], battle_ch2: ['#A8AD83', '#AEA07A'], battle_ch3: ['#A2A77D', '#AA9C76'], battle_ch4: ['#5B756B', '#566F64'], battle_ch5: ['#E1DAE9', '#EADEC7'], battle_mist: ['#A0A994', '#BEC4B0'], battle_v_ch1: ['#9DBF7E', '#9DBF7E'], battle_v_ch2: ['#9DBF7E', '#9DBF7E'], battle_v_ch3: ['#9DBF7E', '#9DBF7E'], battle_v_ch4: ['#9DBF7E', '#9DBF7E'], battle_v_ch5: ['#9DBF7E', '#9DBF7E'], battle_v_mist: ['#9DBF7E', '#9DBF7E'] }[B.BF.bg] || ['#A8AD83', '#AEA07A'];
+    var EC = { battle: ['#AEAE82', '#B8B98B'], battle_ch2: ['#A8AD83', '#AEA07A'], battle_ch3: ['#A2A77D', '#AA9C76'], battle_ch4: ['#5B756B', '#566F64'], battle_ch5: ['#E1DAE9', '#EADEC7'], battle_mist: ['#A0A994', '#BEC4B0'], battle_v_ch1: ['#C2C38B', '#ABB081'], battle_v_ch2: ['#BCC194', '#98A079'], battle_v_ch3: ['#E8E4EC', '#889565'], battle_v_ch4: ['#51766C', '#4A655C'], battle_v_ch5: ['#DFD9EB', '#E9DBCD'], battle_v_mist: ['#DEE0CE', '#C4C7AD'] }[B.BF.bg] || ['#A8AD83', '#AEA07A'];
     $('#screen-battle').style.setProperty('--bf-edge-t', EC[0]); $('#screen-battle').style.setProperty('--bf-edge-b', EC[1]);
     $('.bf-img', f).style.backgroundImage = 'url("' + D.ASSETS.backgrounds[B.BF.bg] + '")';
     B.W = w; B.H = h;
@@ -1962,7 +1963,7 @@
       lives: ctx.mode === 'endless' ? D.ENDLESS_MODE.lives : BR.lives, livesMax: ctx.mode === 'endless' ? D.ENDLESS_MODE.lives : BR.lives,
       energy: BR.energy.start, pets: [], enemies: [], projs: [], selected: null, totalCost: 0, loot: { coins: 0, mats: {} },
       waveShown: 0, kills: 0, team: S.team.filter(function (id) { return S.pets[id]; }).slice(0, BR.teamSize), cards: {}, uiT: 0, hintHidden: false,
-      laneFlip: 0, laneRot: 0, layout: null, ruleFx: [], mech: null, revealT: 0, blessing: S.blessing || null, log: [], replay: null };
+      laneFlip: 0, laneRot: 0, layout: null, ruleFx: [], mech: null, revealT: 0, tod: null, pickT: 14, pick: null, blessing: S.blessing || null, log: [], replay: null };
     if (B.blessing) { S.blessing = null; markDirty(); if (B.blessing.energy) B.energy += B.blessing.energy; }
     if (ctx.mode === 'stage') {
       B.stage = STAGE(ctx.id); B.diff = ctx.diff;
@@ -1982,9 +1983,12 @@
     UI.openOverlay('screen-battle');
     Camp.stop();
     requestAnimationFrame(function () {
+      B.tod = B.BF.v2 ? pickTime() : null; if (B.tod) B.ruleFx = B.ruleFx.concat(B.tod.fx);
+      var tint = $('#bfield .bf-tint'); if (!tint) { tint = el('div', 'bf-tint'); $('.bf-img', $('#bfield')).after(tint); } tint.dataset.tod = B.tod ? B.tod.id : '';
       layoutField(); buildSpots(); positionSpots(); renderDeployBar(); renderBattleHUD(); renderDeployCount(); renderReplayBtn();
       var B0 = B, rl = B.mode === 'stage' && B.stage.rule, d0 = 300;
-      if (rl) { setTimeout(function () { if (B === B0 && B.active) banner(rl.name + '：' + rl.desc, false); }, d0); d0 = 2100; }
+      if (rl) { var rt = (rl.name + '：' + rl.desc).length <= 15 ? rl.name + '：' + rl.desc : rl.name; setTimeout(function () { if (B === B0 && B.active) { banner(rt, false); if (rt === rl.name) UI.toast(rl.desc); } }, d0); d0 += 1800; }
+      var td = B.tod; if (td) { setTimeout(function () { if (B === B0 && B.active) banner(td.name + '：' + td.desc, false); }, d0); d0 += 1800; }
       var wx = B.BF.weather, tr = B.BF.terrain, md = B.mech && B.mech.def;   // 計時器只對這一場戰鬥有效
       if (wx) setTimeout(function () { if (B === B0 && B.active) banner(wx.name + '：' + wx.desc.split('，').pop(), false); }, d0);
       else if (tr) setTimeout(function () { if (B === B0 && B.active) banner(tr.name + '：' + tr.desc, false); }, d0);
@@ -2251,12 +2255,24 @@
   }
 
   /* ---------- 數值輔助 ---------- */
+  var TIMES = [
+    { id: 'dawn', name: '清晨', desc: '治療量 +10%', fx: [{ type: 'healPct', pct: 10 }] },
+    { id: 'day', name: '白天', desc: '', fx: [] },
+    { id: 'dusk', name: '黃昏', desc: '遠程攻擊 +10%', fx: [{ type: 'roleAtk', role: 'ranged', pct: 10 }] },
+    { id: 'night', name: '夜晚', desc: '怪物移動 −10%', fx: [{ type: 'enemySpeed', pct: -10 }] }
+  ];
+  function pickTime() {                            // 第一次打固定白天；拿到三星後重玩、無盡模式才隨機
+    if (B.BF.bg === 'battle_v_ch4') return null;     // 螢光夜林本來就是夜晚
+    if (B.mode === 'stage' && stageRec(B.stage.id, 'normal').stars < 3) return null;
+    var t = TIMES[Math.floor(Math.random() * TIMES.length)];
+    return t.id === 'day' ? null : t;
+  }
   function ruleFx(type) { return (B && B.ruleFx || []).filter(function (f) { return f.type === type; }); }
   function ruleSum(type, key, pred) { return ruleFx(type).reduce(function (a, f) { return a + (!pred || pred(f) ? (f[key] || 0) : 0); }, 0); }
   function unitRadius(u) { var k = BR.rangeUnitPct[u.role] || 12; return u.st.range * k / 100 * B.W * (1 + ruleSum('rangePct', 'pct', function (f) { return f.role === u.role; }) / 100); }
   function buffSum(u, type, key) { return u.buffs.reduce(function (a, b) { return a + (b.type === type ? (b[key] || 0) : 0); }, 0); }
   function auraSum(stat) { return B.pets.reduce(function (a, p) { return a + (p.passive && p.passive.type === 'auraBuff' && p.passive.stat === stat ? p.passive.pct : 0); }, 0); }
-  function effAtk(u) { return u.st.atk * (1 + (u.buffs.reduce(function (a, b) { return b.type === 'atkUp' ? Math.max(a, b.pct) : a; }, 0) + buffSum(u, 'synAtk', 'pct') + ruleSum('elemAtk', 'pct', function (f) { return f.el === u.el; })) / 100); }
+  function effAtk(u) { return u.st.atk * (1 + (u.buffs.reduce(function (a, b) { return b.type === 'atkUp' ? Math.max(a, b.pct) : a; }, 0) + buffSum(u, 'synAtk', 'pct') + ruleSum('elemAtk', 'pct', function (f) { return f.el === u.el; }) + ruleSum('roleAtk', 'pct', function (f) { return f.role === u.role; })) / 100); }
   function traitMul(u, en) { return u.trait && u.trait.type === 'vsFlying' && en.flying ? 1 + u.trait.pct / 100 : 1; }
   function cheer(p, src) {                          // 河石小水獺：被治療的夥伴攻擊上升
     var t = src.trait; if (!t || t.type !== 'healAtkUp' || p.dead) return;
@@ -2610,6 +2626,7 @@
       if (B.mech.cdT > 0) B.mech.cdT = Math.max(0, B.mech.cdT - dt);
       else if (S.settings.auto && mechWants()) useMech(true);
     }
+    if (B.BF.v2) pickupTick(dt);
     if (B.mode === 'endless' && B.t >= B.nextWaveT && !B.queue.length) queueEndlessWave();
     while (B.queue.length && B.queue[0].t <= B.t) {
       var it = B.queue.shift();
@@ -2889,6 +2906,40 @@
     requestAnimationFrame(function () { requestAnimationFrame(function () { p.style.transform = 'translate(' + to.x + 'px,' + ty + 'px) rotate(' + ang + 'deg)'; }); });
     B.projs.push({ t: t, cb: function () { p.remove(); cb(); } });
   }
+  /* ---------- 戰場上可以點的小東西（隨機長出來，點一下有小獎勵） ---------- */
+  var PICKUPS = [
+    { id: 'mush', icon: '🍄', name: '發光蘑菇', w: 4 },
+    { id: 'dew', icon: '💧', name: '露珠花', w: 3 },
+    { id: 'clover', icon: '🍀', name: '四葉草', w: 3 }
+  ];
+  function fieldDewLeft() { var k = dayKey(now()); if (!S.fieldDew || S.fieldDew.day !== k) S.fieldDew = { day: k, n: 0 }; return 10 - S.fieldDew.n; }
+  function pickupTick(dt) {
+    if (B.pick) { B.pick.t -= dt; if (B.pick.t <= 0) { var o = B.pick.el; o.classList.add('is-gone'); setTimeout(function () { o.remove(); }, 400); B.pick = null; } return; }
+    B.pickT -= dt; if (B.pickT > 0) return;
+    B.pickT = rand(22, 34);
+    var free = B.spots.filter(function (sp) { return sp.type === 'support' && !sp.unit; });
+    if (!free.length) return;
+    var sp = free[Math.floor(Math.random() * free.length)], tot = 0, r;
+    PICKUPS.forEach(function (p) { tot += p.w; }); r = Math.random() * tot;
+    var P = PICKUPS.filter(function (p) { r -= p.w; return r < 0; })[0] || PICKUPS[0];
+    if (P.id === 'dew' && fieldDewLeft() <= 0) P = PICKUPS[2];
+    var e = el('button', 'bf-pick', '<span>' + P.icon + '</span>'); e.type = 'button';
+    e.style.left = (sp.xp + rand(-3, 3)) + '%'; e.style.top = (sp.yp + rand(-2, 2)) + '%';
+    e.addEventListener('click', function (ev) { ev.stopPropagation(); takePickup(); });
+    $('#bfSpots').appendChild(e);
+    B.pick = { P: P, el: e, t: 9, x: 0, y: 0 };
+  }
+  function takePickup() {
+    var k = B.pick; if (!k || !B.active) return;
+    B.pick = null;
+    var x = parseFloat(k.el.style.left) / 100 * B.W, y = parseFloat(k.el.style.top) / 100 * B.H, txt;
+    if (k.P.id === 'mush') { B.energy = Math.min(BR.energy.max, B.energy + 8); txt = '+8 能量'; }
+    else if (k.P.id === 'dew' && fieldDewLeft() > 0) { S.fieldDew.n++; B.loot.dew = (B.loot.dew || 0) + 1; markDirty(); txt = '+1 露水'; }
+    else { var c = 10 + 5 * (B.mode === 'stage' ? B.stage.ci + 1 : 3); B.loot.coins += c; txt = '+' + c + ' 金幣'; }
+    floatText(x, y - B.W * 0.08, txt, 'is-text'); Sound.play('pop');
+    k.el.classList.add('is-taken'); setTimeout(function () { k.el.remove(); }, 450);
+  }
+
   /* ---------- 地圖機關 ---------- */
   function mechCd() { return B.mech.def.cd * Math.max(0.3, 1 + ruleSum('mechCd', 'pct') / 100); }
   function mechFoes() { var M = B.mech, r = M.def.r / 100 * B.W; return B.enemies.filter(function (e) { return !e.dead && Math.hypot(e.x - M.x, e.y - M.y) <= r; }); }
@@ -2959,7 +3010,7 @@
     closeUnitActions();
     if (quiet) return;
     var team = B.team.slice(), list = [];
-    var lootList = grant({ coins: B.loot.coins, mats: B.loot.mats });
+    var lootList = grant({ coins: B.loot.coins, mats: B.loot.mats, dew: B.loot.dew || 0 });
     lootList.forEach(function (r) { r.tag = '拾取'; });
     var stars = 0, title, sub;
     if (B.mode === 'stage') {
