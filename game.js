@@ -1792,7 +1792,11 @@
     var slots = $('#teamSlots'); slots.innerHTML = '';
     for (var i = 0; i < D.BATTLE_RULES.teamSize; i++) {
       var id = teamPick[i], s = el('div', 'team-slot' + (id ? ' is-filled' : ''), id ? '<div class="art"></div><span class="ts-cost">' + petStats(id).cost + '</span><span class="ts-role" data-role="' + PETS[id].role + '"><svg class="ico"><use href="#i-role-' + PETS[id].role + '"/></svg></span>' : '空位');
-      if (id) { UI.setArt(s.querySelector('.art'), D.ASSETS.pets[id], PETS[id].fallback); s.dataset.el = PETS[id].element; }
+      if (id) {
+        UI.setArt(s.querySelector('.art'), D.ASSETS.pets[id], PETS[id].fallback); s.dataset.el = PETS[id].element;
+        s.appendChild(el('span', 'ts-x', '×')); s.setAttribute('role', 'button'); s.setAttribute('aria-label', '移出隊伍：' + petName(id));
+        s.addEventListener('click', (function (pid) { return function () { var j = teamPick.indexOf(pid); if (j >= 0) { teamPick.splice(j, 1); Sound.play('pop'); renderTeam(); } }; })(id));
+      }
       slots.appendChild(s);
     }
     // 隊伍分布：職業（可點來篩選下方夥伴）＋屬性
@@ -1806,7 +1810,9 @@
     var warn = teamPick.length ? (!cnt.guardian ? '沒有守護型，怪物會直接走過去' : !cnt.healer ? '沒有療癒型，受傷了沒人補血' : '') : '';
     $('#teamWarn').textContent = warn; $('#teamWarn').hidden = !warn;
     var pool = $('#teamPool'); pool.innerHTML = '';
-    Object.keys(S.pets).forEach(function (id) {
+    var tsort = S.settings.teamSort || 'level';
+    $$('#teamSort button').forEach(function (b) { b.classList.toggle('is-active', b.dataset.subtab === 'teamsort:' + tsort); });
+    sortPetList(D.PETS.filter(function (P) { return S.pets[P.id]; }), tsort).map(function (P) { return P.id; }).forEach(function (id) {
       if (teamRole && PETS[id].role !== teamRole) return;
       var c = petCard(id), k = teamPick.indexOf(id);
       c.appendChild(el('span', 'pick-no', k >= 0 ? String(k + 1) : ''));
@@ -3511,17 +3517,22 @@
     Sound.play('shiny'); UI.toast('星願幸運草生效！下一次召喚每顆蛋閃光機率 ' + D.SHINY.charmRatePct + '%', 'good');
     markDirty(); renderPets(); renderTrailEntrance();
   }
-  function renderPets() {
-    var grid = $('#petGrid'); grid.innerHTML = '';
-    var sortBy = S.settings.petSort || 'default', RANK = { R: 1, SR: 2, SSR: 3, UR: 4 };
-    $$('#petSort button').forEach(function (b) { b.classList.toggle('is-active', b.dataset.subtab === 'petsort:' + sortBy); });
-    var list = D.PETS.filter(function (p) { return petFilter === 'all' || p.role === petFilter; });
-    if (sortBy !== 'default') list = list.map(function (p, i) { return { P: p, i: i }; }).sort(function (a, b) {   // 已擁有在前；等級或稀有度由高到低，同分照原順序
+  function sortPetList(list, sortBy) {               // 已擁有在前；等級或稀有度由高到低，同分照原順序（精靈屋與出戰挑選共用）
+    if (!sortBy || sortBy === 'default') return list;
+    var RANK = { R: 1, SR: 2, SSR: 3, UR: 4 };
+    return list.map(function (p, i) { return { P: p, i: i }; }).sort(function (a, b) {
       var sa = S.pets[a.P.id], sb = S.pets[b.P.id];
       if (!!sa !== !!sb) return sa ? -1 : 1;
       var lv = (sb ? sb.lv : 0) - (sa ? sa.lv : 0), rr = RANK[b.P.rarity] - RANK[a.P.rarity];
       return (sortBy === 'level' ? lv || rr : rr || lv) || a.i - b.i;
     }).map(function (x) { return x.P; });
+  }
+  function renderPets() {
+    var grid = $('#petGrid'); grid.innerHTML = '';
+    var sortBy = S.settings.petSort || 'default', RANK = { R: 1, SR: 2, SSR: 3, UR: 4 };
+    $$('#petSort button').forEach(function (b) { b.classList.toggle('is-active', b.dataset.subtab === 'petsort:' + sortBy); });
+    var list = D.PETS.filter(function (p) { return petFilter === 'all' || p.role === petFilter; });
+    list = sortPetList(list, sortBy);
     list.forEach(function (P) {
       var c = petCard(P.id);
       if (S.pets[P.id] && evoReady(P.id)) c.classList.add('dot-host', 'has-dot');
@@ -3781,6 +3792,7 @@
     document.addEventListener('md:subtab', function (e) {
       if (e.detail.group === 'petfilter') { petFilter = e.detail.name; renderPets(); }
       if (e.detail.group === 'petsort') { S.settings.petSort = e.detail.name; markDirty(); renderPets(); }
+      if (e.detail.group === 'teamsort') { S.settings.teamSort = e.detail.name; markDirty(); renderTeam(); }
       if (e.detail.group === 'explore') { if (e.detail.name === 'forge') renderForge(); else if (e.detail.name === 'exped') renderExped(); else renderTrailEntrance(); }
       if (e.detail.group === 'quest') renderQuests();
     });

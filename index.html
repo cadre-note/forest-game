@@ -1786,6 +1786,12 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
 @keyframes pickIn { from { transform: translate(-50%, -50%) scale(.2); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 @keyframes pickBob { 0%,100% { margin-top: 0; } 50% { margin-top: -4px; } }
 @keyframes pickTake { to { transform: translate(-50%, -110%) scale(1.5); opacity: 0; } }
+
+/* 出戰挑選：排序列（跟著清單捲動、黏在上方）、隊伍格可點移除 */
+.team-sortbar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 4px 2px 8px; background: linear-gradient(180deg, var(--paper, #FBF6EA) 75%, rgba(251,246,234,0)); font-size: 13px; color: var(--ink-soft, #6b6355); }
+.team-slot.is-filled { cursor: pointer; }
+.team-slot .ts-x { position: absolute; left: -5px; top: -6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #C9776A; color: #fff; border: 2px solid #fff; font-size: 14px; line-height: 1; font-weight: 700; }
+.team-slot.is-filled:active { transform: scale(.94); }
 </style>
 </head>
 <body>
@@ -2727,7 +2733,10 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
         <div class="team-dist" id="teamDist"></div>
         <p class="team-warn" id="teamWarn" hidden></p>
         <div class="team-syn" id="teamSyn"></div>
-        <div class="modal-body"><div class="pet-grid team-pool" id="teamPool"></div></div>
+        <div class="modal-body">
+          <div class="team-sortbar"><span>排序</span><div class="seg seg-sm" data-subtab-group="teamsort" id="teamSort"><button data-subtab="teamsort:default">預設</button><button class="is-active" data-subtab="teamsort:level">等級</button><button data-subtab="teamsort:rarity">稀有度</button></div></div>
+          <div class="pet-grid team-pool" id="teamPool"></div>
+        </div>
         <div class="modal-foot"><button class="btn btn-honey btn-lg" id="btnTeamGo"><svg class="ico"><use href="#i-swords"/></svg>出發</button></div>
       </div>
     </div>
@@ -3032,7 +3041,7 @@ html.ios-fill body { position: absolute; top: 0; left: 0; right: 0; bottom: auto
   window.UI = UI;
 })();
 </script>
-<script src="data.js?v=30"></script>
-<script src="game.js?v=30"></script>
+<script src="data.js?v=31"></script>
+<script src="game.js?v=31"></script>
 </body>
 </html>
